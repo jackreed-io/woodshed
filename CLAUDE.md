@@ -6,7 +6,7 @@ Jam-along practice aid (see README.md and docs/VISION.md for the why).
 
 - **Concert pitch is the source of truth.** Charts and chord symbols are stored in concert pitch. Each instrument translates with `writtenContext()` (`written = concert + transpose`). Never store written-pitch harmony.
 - **Theory code stays pure.** `src/theory/`, `src/instruments/` (except components) and `src/audio/patterns.ts` have no DOM or audio imports and are unit-tested. New musical behaviour gets a test.
-- **Colour = function** (`src/theme.ts`). Every view uses the same role colours.
+- **Colour = function** (`src/theme.ts`). Every view uses the same role colours. Night Keys is the exception: it has its own night palette in `src/components/highway.ts` (one hue per chord, or `JOB_HUES` per chord degree).
 - Clarinet fingerings live in `src/instruments/clarinetFingerings.ts`; `tests/clarinet-reference.test.ts` cross-checks them against the Woodwind Fingering Guide. Keep both in step.
 - VexFlow is pinned to 4.2.x on purpose (glyphs are embedded, rendering is synchronous). `StaffRow` positions notes by hand; see the constants at the top of that file before touching it.
 

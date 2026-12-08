@@ -6,7 +6,7 @@
 
 ## What works today (v0.9)
 
-- **Night Keys** — full-screen 3D piano highway: voicings roll towards the keys, coloured per chord, shaped per chord tone, with the tune, note names, fingering and the current cadence and its key overlaid. Voicings can shuffle. The keys run up the road as lanes, the keyboard zooms to the tune, and a View panel switches road look, camera height, shapes, beams and key dimming.
+- **Night Keys** — full-screen 3D piano highway: voicings roll towards the keys, coloured per chord, shaped per chord tone, with the tune, note names, fingering and the current cadence and its key overlaid. Voicings can shuffle. The keys run up the road as lanes, the keyboard zooms to the tune, note names ride on the notes, and a View panel switches road look, camera height, colour (per chord or per note job), what each note carries, beams and key dimming.
 - **Bye Bye Blackbird** (1926, US public domain) with melody; **Jazz ballad** band feel; recorded drum kit; band volume sliders.
 
 - **Instrument-first layout** — welcome screen, then four tabs: Play along, Scales & drills, Chords & harmony, Games.

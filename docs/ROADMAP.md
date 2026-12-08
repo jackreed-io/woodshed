@@ -22,7 +22,7 @@ Sampled band with walking bass and voice-led comping; full-range clarinet drills
 
 ## v0.7–0.9 ✅ (Dec 2026)
 
-Piano track; instrument-first tabs; Reharm Rush; Night Keys; Bye Bye Blackbird; ballad feel and recorded kit; Night Keys key lanes, looks and View panel.
+Piano track; instrument-first tabs; Reharm Rush; Night Keys; Bye Bye Blackbird; ballad feel and recorded kit; Night Keys key lanes, looks and View panel; note names on notes and colour by note job.
 
 ## The queue (in order)
 

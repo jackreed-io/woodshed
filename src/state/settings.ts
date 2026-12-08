@@ -9,7 +9,7 @@ import { SubId } from '../theory/subs';
 import { LabelMode } from '../components/labels';
 import { DEFAULT_LEVELS, Levels, Mix } from '../audio/band';
 import { VoicingMode } from '../theory/voicingPlan';
-import { DEFAULT_VIEW, HighwayView } from '../components/highway';
+import { cleanView, DEFAULT_VIEW, HighwayView } from '../components/highway';
 
 export interface Settings {
   chartText: string;
@@ -102,7 +102,7 @@ function load(): Settings {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const saved = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...saved, mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) }, drill: { ...DEFAULT_DRILL, ...(saved.drill ?? {}) }, night: { ...DEFAULT_SETTINGS.night, ...(saved.night ?? {}), view: { ...DEFAULT_VIEW, ...(saved.night?.view ?? {}) } }, levels: { ...DEFAULT_LEVELS, ...(saved.levels ?? {}) } };
+    return { ...DEFAULT_SETTINGS, ...saved, mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) }, drill: { ...DEFAULT_DRILL, ...(saved.drill ?? {}) }, night: { ...DEFAULT_SETTINGS.night, ...(saved.night ?? {}), view: cleanView(saved.night?.view) }, levels: { ...DEFAULT_LEVELS, ...(saved.levels ?? {}) } };
   } catch {
     // Storage can be unavailable (private mode, sandboxed previews) — just use defaults.
     return DEFAULT_SETTINGS;

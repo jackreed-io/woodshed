@@ -1,5 +1,6 @@
+import { Note } from 'tonal';
 import { ParsedChord } from './chords';
-import { mod12 } from './keys';
+import { mod12, tidy } from './keys';
 
 /**
  * Jazz chord voicings for piano and guitar, built from formulas rather than
@@ -219,4 +220,26 @@ export function guitarVoicing(c: ParsedChord, shape: GuitarShape, tuning: number
     if (ok) return { shape, frets, notes };
   }
   return null;
+}
+
+/**
+ * The letter name of one note of a voicing, spelled the way its chord spells it
+ * (the ♭7 of F7 is E♭, not D♯). Chord tones come straight from the chord;
+ * added colours such as a 9th are built from the root. Awkward spellings
+ * (C♭, double flats) are simplified, since this is for reading at a glance.
+ */
+export function spellVoiced(c: ParsedChord, n: { midi: number; degree: string }): string {
+  const pc = mod12(n.midi);
+  const i = c.pcs.findIndex((p) => mod12(p) === pc);
+  if (i >= 0 && c.notes[i]) return tidy(c.notes[i]);
+  const num = parseInt(n.degree.replace(/[^0-9]/g, ''), 10);
+  if (num) {
+    const flat = /[♭b]/.test(n.degree);
+    const sharp = /[♯#]/.test(n.degree);
+    const perfect = [1, 4, 5, 8, 11, 12].includes(num);
+    const quality = sharp ? 'A' : flat ? (perfect ? 'd' : 'm') : perfect ? 'P' : 'M';
+    const built = Note.get(Note.transpose(c.root, `${num}${quality}`));
+    if (!built.empty && mod12(built.chroma ?? -1) === pc) return tidy(built.pc);
+  }
+  return Note.pitchClass(Note.fromMidi(n.midi));
 }

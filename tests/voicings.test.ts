@@ -113,3 +113,40 @@ describe('keyboard range for the voicing highway', () => {
     for (const c of plan) for (const n of c.voicing.notes) expect(n.midi >= r.low && n.midi <= r.high).toBe(true);
   });
 });
+
+import { spellVoiced } from '../src/theory/voicings';
+import { parseChord as parseChordForSpelling } from '../src/theory/chords';
+import { cleanView, DEFAULT_VIEW } from '../src/components/highway';
+
+describe('note names on a voicing', () => {
+  const name = (symbol: string, midi: number, degree: string) => spellVoiced(parseChordForSpelling(symbol)!, { midi, degree });
+  it('spells chord tones the way the chord does', () => {
+    expect(name('F7', 63, '♭7')).toBe('Eb');
+    expect(name('D7', 66, '3')).toBe('F#');
+    expect(name('Gm7', 70, '♭3')).toBe('Bb');
+    expect(name('Bbmaj7', 69, '7')).toBe('A');
+  });
+  it('builds added colours from the root', () => {
+    expect(name('Cmaj7', 62, '9')).toBe('D');
+    expect(name('C7', 61, '♭9')).toBe('Db');
+    expect(name('Fmaj7', 71, '♯11')).toBe('B');
+    expect(name('Eb7', 72, '13')).toBe('C');
+  });
+  it('simplifies spellings nobody wants to read on a moving note', () => {
+    expect(name('Abdim7', 71, '♭3')).toBe('B');
+    expect(name('Abdim7', 65, '6')).toBe('F');
+  });
+});
+
+describe('saved Night Keys view', () => {
+  it('fills in new options and drops looks that no longer exist', () => {
+    expect(cleanView(undefined)).toEqual(DEFAULT_VIEW);
+    const old = cleanView({ look: 'ivory', tilt: 'high', shapes: 'guide', dim: true } as never);
+    expect(old.look).toBe('lanes');
+    expect(old.tilt).toBe('high');
+    expect(old.dim).toBe(true);
+    expect(old.marks).toBe('names');
+    expect(old.colour).toBe('chord');
+    expect('shapes' in old).toBe(false);
+  });
+});

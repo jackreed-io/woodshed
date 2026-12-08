@@ -507,6 +507,7 @@ details.also { background: var(--panel); }
 .nv-phone { display: none; flex-direction: column; gap: 6px; }
 .nv-check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #dcd9ff; min-height: 34px; cursor: pointer; }
 .nv-check input { accent-color: #8f80ff; width: 18px; height: 18px; }
+.night-jobs i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 2px; }
 .night-legend { position: absolute; left: 16px; top: 190px; gap: 6px; padding: 8px 12px; font-size: 12px; color: #c9c6ee; white-space: nowrap; }
 .night-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .night-legend svg { fill: #fff; }
@@ -519,6 +520,8 @@ details.also { background: var(--panel); }
 .levels input { accent-color: #f2b84b; width: 100%; }
 @media (max-width: 800px) {
   .night-legend { display: none; }
+  .night-legend.night-jobs { display: flex; flex-direction: row; gap: 9px; left: 6px; top: 44px; padding: 3px 8px; font-size: 10.5px; background: rgba(8, 10, 32, 0.5); }
+  .night-jobs i { width: 9px; height: 9px; }
   .night-title { display: none; }
   .night-bar { gap: 6px; padding: 6px 8px; }
   .night-bar .night-check, .night-midi { display: none; }

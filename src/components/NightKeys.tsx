@@ -5,7 +5,7 @@ import { Chart } from '../theory/chart';
 import { keyLabel, mod12, pretty } from '../theory/keys';
 import { LineNote, noteAt } from '../theory/melody';
 import { keyboardRange, PlannedChord, planSpan, planVoicings, VOICING_MODES, VoicingMode } from '../theory/voicingPlan';
-import { chordColor, drawHighway, HighwayEvent, HighwayView, ROAD_LOOKS, TILTS } from './highway';
+import { chordColor, drawHighway, HighwayEvent, HighwayView, jobColor, ROAD_LOOKS, TILTS } from './highway';
 import { Player } from './Player';
 import { SheetMusic } from './SheetMusic';
 
@@ -148,7 +148,7 @@ export function NightKeys(p: Props) {
         const ctx = cv.getContext('2d');
         if (ctx && W > 0 && H > 0) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          drawHighway(ctx, W, H, { now, events, beatsPerBar: s.bpb, low: range.low, high: range.high, lookahead: LOOKAHEAD, showBass: s.showBass, held: held.current, results: results.current, look: v.look, tilt: v.tilt, beams: v.beams, dim: v.dim, shapes: v.shapes });
+          drawHighway(ctx, W, H, { now, events, beatsPerBar: s.bpb, low: range.low, high: range.high, lookahead: LOOKAHEAD, showBass: s.showBass, held: held.current, results: results.current, look: v.look, tilt: v.tilt, beams: v.beams, dim: v.dim, marks: v.marks, colour: v.colour });
         }
         const cur = [...events].reverse().find((e) => e.start <= now && e.end > now) ?? null;
         const next = events.find((e) => e.start > now) ?? null;
@@ -224,6 +224,9 @@ export function NightKeys(p: Props) {
   const { cur, next } = hud;
   const info = cur ? analysis[cur.bar]?.[cur.span] : null;
   const shuffling = mode.startsWith('shuffle');
+  const byJob = p.view.colour === 'job';
+  // Chord names keep their chord colour unless colour is doing the other job.
+  const nameColor = (rootPc: number, light: number) => (byJob ? '#f1efff' : chordColor(rootPc, 1, light));
 
   return (
     <div className="night">
@@ -314,11 +317,20 @@ export function NightKeys(p: Props) {
                 </button>
               ))}
             </div>
-            <span className="nv-label">Shapes</span>
+            <span className="nv-label">Colour</span>
             <div className="nv-row">
-              {(['all', 'guide', 'off'] as const).map((sh) => (
-                <button key={sh} className={p.view.shapes === sh ? 'on' : ''} onClick={() => p.onView({ ...p.view, shapes: sh })}>
-                  {sh === 'all' ? 'All' : sh === 'guide' ? '3rd & 7th' : 'None'}
+              <button className={p.view.colour === 'chord' ? 'on' : ''} onClick={() => p.onView({ ...p.view, colour: 'chord' })} title="Every chord has its own colour">
+                By chord
+              </button>
+              <button className={p.view.colour === 'job' ? 'on' : ''} onClick={() => p.onView({ ...p.view, colour: 'job' })} title="Root, 3rd and 7th, 5th and each extension always keep the same colour">
+                By note job
+              </button>
+            </div>
+            <span className="nv-label">On each note</span>
+            <div className="nv-row">
+              {(['names', 'degrees', 'shapes', 'none'] as const).map((m) => (
+                <button key={m} className={p.view.marks === m ? 'on' : ''} onClick={() => p.onView({ ...p.view, marks: m })}>
+                  {m === 'names' ? 'Note names' : m === 'degrees' ? '1 · 3 · 7' : m === 'shapes' ? 'Shapes' : 'Nothing'}
                 </button>
               ))}
             </div>
@@ -349,7 +361,7 @@ export function NightKeys(p: Props) {
           ) : cur ? (
             <>
               <span className="nh-label">Now</span>
-              <button className="nh-chord" style={{ color: chordColor(cur.chord.rootPc, 1, 70) }} onClick={() => p.onHearChord(cur.voicing.notes.map((n) => n.midi))} title="Tap to hear this voicing">
+              <button className="nh-chord" style={{ color: nameColor(cur.chord.rootPc, 70) }} onClick={() => p.onHearChord(cur.voicing.notes.map((n) => n.midi))} title="Tap to hear this voicing">
                 {pretty(cur.symbol)}
               </button>
               <span className="nh-voicing">{cur.voicing.name}</span>
@@ -368,7 +380,7 @@ export function NightKeys(p: Props) {
         {next && (
           <div className="night-hud night-next">
             <span className="nh-label">Next</span>
-            <span className="nh-next" style={{ color: chordColor(next.chord.rootPc, 1, 72) }}>
+            <span className="nh-next" style={{ color: nameColor(next.chord.rootPc, 72) }}>
               {pretty(next.symbol)}
             </span>
             <span className="nh-voicing">{next.voicing.name}</span>
@@ -399,23 +411,44 @@ export function NightKeys(p: Props) {
         </div>
         </div>
 
-        <div className="night-hud night-legend">
-          <span>
-            <Shape kind="root" /> root
-          </span>
-          <span>
-            <Shape kind="third" /> 3rd
-          </span>
-          <span>
-            <Shape kind="fifth" /> 5th
-          </span>
-          <span>
-            <Shape kind="seventh" /> 7th
-          </span>
-          <span>
-            <Shape kind="ext" /> 9 · 11 · 13
-          </span>
-        </div>
+        {byJob ? (
+          <div className="night-hud night-legend night-jobs">
+            {(
+              [
+                ['1', 'root'],
+                ['3', '3rd · 7th'],
+                ['5', '5th'],
+                ['9', '9'],
+                ['11', '11'],
+                ['13', '13'],
+              ] as const
+            ).map(([spec, label]) => (
+              <span key={spec}>
+                <i style={{ background: jobColor(spec) }} /> {label}
+              </span>
+            ))}
+          </div>
+        ) : (
+          p.view.marks === 'shapes' && (
+            <div className="night-hud night-legend">
+              <span>
+                <Shape kind="root" /> root
+              </span>
+              <span>
+                <Shape kind="third" /> 3rd
+              </span>
+              <span>
+                <Shape kind="fifth" /> 5th
+              </span>
+              <span>
+                <Shape kind="seventh" /> 7th
+              </span>
+              <span>
+                <Shape kind="ext" /> 9 · 11 · 13
+              </span>
+            </div>
+          )
+        )}
       </div>
     </div>
   );

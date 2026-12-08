@@ -2,6 +2,19 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.11 — Night Keys: note names on the notes, colour by note job, a keyboard that isn't stretched (8 Dec 2026)
+
+Jack's notes on v0.10: A or C are the keepers (raised black-key notes, or outlines); the ivory road was confusing; the shapes are too faint to mean anything; the keyboard looked stretched; try colouring by what each note does in the chord. Keep the night look.
+
+- **Note names ride on the notes.** Each approaching note carries a small tag with its letter name, accidental included (A♭, B♭, F♯), spelled the way the chord spells it. The **root's tag is filled in**, so it's the one that stands out. Black-key tags sit a row higher so neighbours never overlap. The keys being played show the same tags, with the chord degree in small print underneath.
+- **Colour by note job** (View → Colour). Instead of one colour per chord: the root is always coral, the 3rd and 7th always gold, the 5th green, and the 9th, 11th and 13th each have their own colour. A small key to the colours sits on screen. One colour per chord is still there and is still the default.
+- **The keyboard has real proportions.** Its depth now follows the width of its keys, so on a phone the keys no longer look long and thin, and the road gets the room.
+- **Tidied the View panel:** Piano road is gone. "On each note" chooses note names, chord degrees (1 · 3 · 7), shapes, or nothing.
+
+![Key lanes on a phone: one colour per chord, and colour by note job](screenshots/night-names-lanes.png)
+![Neon on a phone: one colour per chord, and colour by note job](screenshots/night-names-neon.png)
+![Colour by note job on a computer screen](screenshots/night-job-colours.png)
+
 ## v0.10 — Night Keys you can actually read: key lanes, looks and a View panel (8 Dec 2026)
 
 Jack's note from his phone: hard to tell black keys from white as the notes come down, and the keyboard is so wide the keys are tiny.
