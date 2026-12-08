@@ -3,11 +3,13 @@ import { Band, BandState } from './audio/band';
 import { ChartEditor } from './components/ChartEditor';
 import { ChartGrid } from './components/ChartGrid';
 import { InstrumentPanel } from './components/InstrumentPanel';
+import { Player } from './components/Player';
 import { YouTubePanel } from './components/YouTubePanel';
 import { PRESETS } from './data/presets';
-import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS } from './instruments/defs';
+import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS, registerOf } from './instruments/defs';
 import { writtenContext } from './instruments/transpose';
 import { locate, nextChange, parseChart, STYLES, StyleId } from './theory/chart';
+import { buildExercise, LINE_KINDS, LineKind } from './theory/exercises';
 import { keyLabel, pretty } from './theory/keys';
 import { LayerId, LAYERS, Role, ROLE_LABELS } from './theory/layers';
 import { useSettings } from './state/settings';
@@ -35,9 +37,21 @@ export function App() {
   const [editing, setEditing] = useState(false);
   const [ytControls, setYtControls] = useState<{ toggle: () => void } | null>(null);
 
+  // The scrolling player is written for the first instrument that is switched on.
+  const lead = INSTRUMENTS[settings.instruments[0] ?? 'clarinet'];
+  const leadRegister = registerOf(lead, settings.registers[lead.id]);
+  const hasMelody = chart.melody.length > 0;
+  const lineKind: LineKind = settings.lineKind === 'melody' && !hasMelody ? 'arpeggio' : settings.lineKind;
+  const line = useMemo(
+    () => (lineKind === 'melody' ? chart.melody : buildExercise(chart, chart.key, lineKind, leadRegister.low - lead.transpose)),
+    [chart, lineKind, leadRegister.low, lead.transpose],
+  );
+  const [lineNote, setLineNote] = useState<number | null>(null);
+  const ytBeat = useRef<number | null>(null);
+
   // The audio callbacks read the latest state through this ref.
-  const live = useRef<BandState>({ chart, style, tempo, mix: settings.mix, countIn: settings.countIn });
-  live.current = { chart, style, tempo, mix: settings.mix, countIn: settings.countIn };
+  const live = useRef<BandState>({ chart, style, tempo, mix: settings.mix, countIn: settings.countIn, line });
+  live.current = { chart, style, tempo, mix: settings.mix, countIn: settings.countIn, line };
 
   const setBeat = useCallback((beat: number) => {
     const c = live.current.chart;
@@ -113,6 +127,7 @@ export function App() {
 
   const onYouTubeBeat = useCallback(
     (beat: number | null, isPlaying: boolean) => {
+      ytBeat.current = beat;
       setPlaying(isPlaying);
       if (beat === null) return;
       if (beat < 0) setPos((p) => (p.bar === 0 && p.span === 0 && p.countIn === null && p.beatInBar === 0 ? p : { bar: 0, span: 0, beatInBar: 0, countIn: null }));
@@ -128,6 +143,14 @@ export function App() {
   };
 
   const safeBar = Math.min(pos.bar, chart.bars.length - 1);
+  // Smooth beat position for the scrolling player, whichever clock is running.
+  const beatSource = useRef<() => number>(() => 0);
+  beatSource.current = () => {
+    if (settings.source === 'youtube' && ytBeat.current !== null) return ytBeat.current;
+    const fromBand = settings.source === 'band' ? band.currentBeat() : null;
+    return fromBand ?? pos.bar * chart.beatsPerBar + pos.beatInBar;
+  };
+  const getBeat = useCallback(() => beatSource.current(), []);
   const safeSpan = Math.min(pos.span, chart.bars[safeBar].spans.length - 1);
   const current = chart.bars[safeBar].spans[safeSpan];
   const upcoming = useMemo(() => nextChange(chart, safeBar, safeSpan), [chart, safeBar, safeSpan]);
@@ -262,10 +285,10 @@ export function App() {
                   ))}
                 </select>
                 <div className="mix">
-                  {(['drums', 'bass', 'keys', 'click'] as const).map((part) => (
+                  {(['drums', 'bass', 'keys', 'melody', 'click'] as const).map((part) => (
                     <label key={part} className={`check${settings.mix[part] ? ' on' : ''}`}>
                       <input type="checkbox" checked={settings.mix[part]} onChange={() => update({ mix: { ...settings.mix, [part]: !settings.mix[part] } })} />
-                      {part}
+                      {part === 'melody' ? 'lead line' : part}
                     </label>
                   ))}
                   <label className={`check${settings.countIn ? ' on' : ''}`}>
@@ -288,6 +311,30 @@ export function App() {
               onControls={setYtControls}
             />
           )}
+        </section>
+
+        <section className="panel">
+          <div className="panel-head">
+            <h2>
+              Play along <span className="tag">{lead.short}{lead.transposingLabel ? ` ${lead.transposingLabel}` : ''}</span>
+            </h2>
+            <div className="seg" role="group" aria-label="What the lane shows">
+              {LINE_KINDS.map((k) => (
+                <button
+                  key={k.id}
+                  className={lineKind === k.id ? 'on' : ''}
+                  disabled={k.id === 'melody' && !hasMelody}
+                  title={k.id === 'melody' && !hasMelody ? 'This chart has no melody yet — add one in the editor or import MusicXML.' : k.hint}
+                  onClick={() => update({ lineKind: k.id })}
+                >
+                  {k.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="paper">
+            <Player chart={chart} line={line} def={lead} getBeat={getBeat} onNote={setLineNote} />
+          </div>
         </section>
 
         <section className="panel">
@@ -357,6 +404,7 @@ export function App() {
             labelMode={settings.labelMode}
             registerId={settings.registers[id]}
             focusFret={settings.focusFret[id] ?? null}
+            highlight={lineNote}
             onRegister={onRegister}
             onFocusFret={onFocusFret}
             onPlay={onPlayNote}

@@ -9,6 +9,8 @@ interface Props {
   high: number;
   tones: ToneInfo[];
   labelMode: LabelMode;
+  /** MIDI note to outline (the note the player is on). */
+  highlight?: number | null;
   onPlay: (midi: number) => void;
 }
 
@@ -18,7 +20,7 @@ const BLACK_W = 18;
 const BLACK_H = 72;
 const WHITE_PCS = [0, 2, 4, 5, 7, 9, 11];
 
-export function Keyboard({ low, high, tones, labelMode, onPlay }: Props) {
+export function Keyboard({ low, high, tones, labelMode, highlight, onPlay }: Props) {
   const byPc = new Map(tones.map((t) => [t.pc, t]));
   const start = low - mod12(low);
   const end = high + (11 - mod12(high));
@@ -38,7 +40,7 @@ export function Keyboard({ low, high, tones, labelMode, onPlay }: Props) {
           const x = 1 + i * WHITE_W;
           return (
             <g key={m} onClick={() => onPlay(m)} className="kb-key">
-              <rect x={x} y={1} width={WHITE_W - 1} height={WHITE_H} rx="3" fill={tone ? ROLE_COLORS[tone.role] : '#fbf8f1'} className="kb-white" />
+              <rect x={x} y={1} width={WHITE_W - 1} height={WHITE_H} rx="3" fill={tone ? ROLE_COLORS[tone.role] : '#fbf8f1'} className={m === highlight ? 'kb-white kb-hit' : 'kb-white'} />
               {tone && (
                 <text x={x + WHITE_W / 2 - 0.5} y={WHITE_H - 12} textAnchor="middle" className="kb-label">
                   {toneLabel(tone, labelMode)}
@@ -56,7 +58,7 @@ export function Keyboard({ low, high, tones, labelMode, onPlay }: Props) {
           const tone = byPc.get(mod12(midi));
           return (
             <g key={midi} onClick={() => onPlay(midi)} className="kb-key">
-              <rect x={x + 1} y={1} width={BLACK_W} height={BLACK_H} rx="2.5" fill={tone ? ROLE_COLORS[tone.role] : '#1d1b16'} className={tone ? 'kb-black kb-black-on' : 'kb-black'} />
+              <rect x={x + 1} y={1} width={BLACK_W} height={BLACK_H} rx="2.5" fill={tone ? ROLE_COLORS[tone.role] : '#1d1b16'} className={`${tone ? 'kb-black kb-black-on' : 'kb-black'}${midi === highlight ? ' kb-hit' : ''}`} />
               {tone && (
                 <text x={x + 1 + BLACK_W / 2} y={BLACK_H - 9} textAnchor="middle" className="kb-label kb-label-black">
                   {toneLabel(tone, labelMode)}

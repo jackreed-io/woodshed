@@ -1,5 +1,6 @@
 import { isNoChord, normalizeSymbol, parseChord } from './chords';
 import { Key, parseKey } from './keys';
+import { LineNote, parseMelody } from './melody';
 
 export type StyleId = 'swing' | 'shuffle' | 'straight' | 'bossa';
 export const STYLES: { id: StyleId; label: string }[] = [
@@ -29,6 +30,8 @@ export interface Chart {
   beatsPerBar: number;
   style: StyleId;
   bars: Bar[];
+  /** The tune, if the chart has `> …` melody lines. Concert pitch. */
+  melody: LineNote[];
 }
 
 export interface ParseResult {
@@ -60,10 +63,15 @@ export function parseChart(text: string): ParseResult {
   let beatsPerBar = 4;
   let style: StyleId = 'straight';
   const bars: Bar[] = [];
+  const melodyLines: string[] = [];
 
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
+    if (line.startsWith('>')) {
+      melodyLines.push(line.slice(1));
+      continue;
+    }
 
     const h = line.match(HEADER_RE);
     if (h && !line.includes('|')) {
@@ -154,7 +162,12 @@ export function parseChart(text: string): ParseResult {
     if (guess) key = guess;
   }
 
-  return { chart: { title, key, tempo, beatsPerBar, style, bars }, warnings };
+  const melody = parseMelody(melodyLines, beatsPerBar);
+  warnings.push(...melody.warnings);
+  const end = bars.length * beatsPerBar;
+  const notes = melody.notes.filter((n) => n.start < end).map((n) => ({ ...n, beats: Math.min(n.beats, end - n.start) }));
+
+  return { chart: { title, key, tempo, beatsPerBar, style, bars, melody: notes }, warnings };
 }
 
 /** Very small key guess when the chart doesn't say: last chord, else first chord. */

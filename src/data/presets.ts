@@ -6,6 +6,21 @@ export interface Preset {
 /** Starter charts. All chords are in concert pitch. */
 export const PRESETS: Preset[] = [
   {
+    // An original riff head written for this app (not a transcription of any tune),
+    // pitched to sit in the clarinet's low register.
+    id: 'woodshed-blues',
+    text: `title: Woodshed Blues (demo tune with melody)
+key: F
+tempo: 112
+style: swing
+| F7 | Bb7 | F7 | F7 |
+| Bb7 | Bb7 | F7 | D7 |
+| Gm7 | C7 | F7 D7 | Gm7 C7 |
+> r [C4 D4] [F4 D4] [C4 Ab3] | [Ab3 F3] . . r | r [C4 D4] [F4 D4] [C4 Ab3] | [A3 F3] . . r |
+> r [C4 D4] [F4 D4] [C4 Ab3] | [Bb3 Ab3] [F3 .] . r | r [C4 D4] [F4 D4] [C4 Ab3] | [A3 F#3] . . r |
+> r [Bb3 C4] [D4 F4] [D4 Bb3] | [C4 Bb3] [G3 E3] . r | F3 . r [A3 C4] | [D4 Bb3] [G3 .] [E3 G3] [Bb3 .] |`,
+  },
+  {
     id: 'blues-a',
     text: `title: 12-bar blues in A
 key: A

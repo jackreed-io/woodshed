@@ -16,6 +16,8 @@ interface Props {
   rangeHigh: number;
   /** Show clarinet fingering diagrams under each note. */
   fingerings: boolean;
+  /** Written MIDI note to spotlight (the note the player is on). */
+  highlight: number | null;
   onPlay: (writtenMidi: number) => void;
 }
 
@@ -26,7 +28,7 @@ const CLEF_W = 46;
  * and directly beneath each notehead a card with its name, its job in the chord
  * and (for clarinet) the fingering. Wraps onto several systems on narrow screens.
  */
-export function NoteStrip({ notes, clef, rangeLow, rangeHigh, fingerings, onPlay }: Props) {
+export function NoteStrip({ notes, clef, rangeLow, rangeHigh, fingerings, highlight, onPlay }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(360);
   const [alt, setAlt] = useState<Record<number, number>>({});
@@ -82,7 +84,7 @@ export function NoteStrip({ notes, clef, rangeLow, rangeHigh, fingerings, onPlay
               const words = fingering ? extraKeyWords(fingering) : [];
               const octave = Note.octave(Note.fromMidi(n.midi));
               return (
-                <div key={n.midi} className="card" style={{ width: colW }}>
+                <div key={n.midi} className={`card${n.midi === highlight ? ' hit' : ''}`} style={{ width: colW }}>
                   <button className="card-main" onClick={() => onPlay(n.midi)} title="Tap to hear this note">
                     <span className="chip" style={{ background: ROLE_COLORS[n.tone.role] }}>
                       {pretty(n.tone.name)}

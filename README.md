@@ -4,9 +4,14 @@
 
 ![Woodshed following a 12-bar blues, with B♭ clarinet and guitar panels](docs/screenshots/desktop.png)
 
-## What works today (v0.1)
+## What works today (v0.2)
 
-- **Chord charts in concert pitch** — plain-text format, nine starter charts, live editor with error messages.
+- **Play-along lane** — a Guitar-Hero-style scroll on a real staff: each note is a bar as long as it lasts, coloured by its job in the chord, sliding into a play line, with chord symbols riding above and the current + next fingering beside it. The band can play the line so you hear it.
+- **Lane content** — the tune's melody, or an exercise generated from the changes: arpeggios, chord scales, or a voice-led guide-tone line. Works on every chart.
+- **MusicXML import** — load a lead sheet (.musicxml, .xml, .mxl) from MuseScore, Songscription or iReal Pro's export: chords and melody come in, transposing parts are converted to concert pitch.
+- **Light-up current note** — the note under the play line is highlighted on the fingering cards, fretboard and keyboard.
+
+- **Chord charts in concert pitch** — plain-text format (chords and melody), ten starter charts, live editor with error messages.
 - **Built-in backing band** — drums, bass and keys that follow the chart in four feels (swing, blues shuffle, straight 8ths, bossa), any tempo, count-in, per-part mute, click.
 - **YouTube follow mode** — paste a link, slow it down, tap the tempo, tap "Bar 1 starts now", and the chart follows the video (including when you scrub).
 - **"What to show" checkboxes** — chord tones (arpeggio), guide tones, chord scale (the mode that fits each chord), key scale, major/minor pentatonic, blues scale. Mix freely; chord tones keep their colour inside a scale.
@@ -22,7 +27,7 @@
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 44 unit tests (theory, chart parser, fingerings, band patterns)
+npm test           # 57 unit tests (theory, charts, melody, MusicXML, fingerings, band patterns)
 npm run build      # production build in dist/
 npm run build:single   # one self-contained HTML file in dist-single/
 ```
@@ -39,6 +44,15 @@ style: swing            # swing | shuffle | straight | bossa
 | Gm7 | C7 | F7 D7 | Gm7 C7 |
 ```
 
+Add the tune with `>` lines under the chords, bar for bar:
+
+```
+| F7 | Bb7 |
+> r [C4 D4] [F4 D4] [C4 Ab3] | [Ab3 F3] . . r |
+```
+
+Melody notes are concert pitch with octaves (`C4` = middle C). Like chords, tokens share the bar equally; `.` holds, `r` rests, and `[a b]` fits several notes into one slot (two 8ths in a quarter, `[a b c]` a triplet).
+
 Chords are in **concert pitch**. Chords in a bar share it equally; `.` holds the previous chord one more slot (`| C . . G7 |`); `%` repeats the previous bar; `N.C.` is no chord; `[Verse]` at the start of a line names a section; `time: 3/4` changes the metre. Jazz shorthand (`C-7`, `C^7`, `Cø`, `C°7`) is understood.
 
 ## How it's put together
@@ -50,6 +64,8 @@ src/theory/        pure music logic (no UI, fully unit-tested)
   scales.ts        which scale fits which chord, and why
   layers.ts        the "what to show" checkboxes → a coloured set of notes
   chart.ts         chart text format, beat → bar/chord lookup
+  melody.ts        melody notation · exercises.ts  arpeggio/scale/guide-tone lines
+  musicxml.ts      MusicXML lead sheet → chart text
 src/instruments/   instrument definitions, clarinet fingering table, fretboard maths
 src/audio/         patterns.ts (pure band patterns) · band.ts (Tone.js) · youtube.ts (IFrame API sync)
 src/components/    staff (VexFlow), clarinet diagram, fretboard, keyboard, chart grid, editor
@@ -62,7 +78,9 @@ One rule runs through everything: **harmony is stored in concert pitch**, and ea
 
 - [VISION.md](docs/VISION.md) — every idea from the original brief, and where each one stands.
 - [POSSIBILITIES.md](docs/POSSIBILITIES.md) — what's technically feasible (YouTube, chord detection, transcription, sheet-music conversion), with sources.
-- [ROADMAP.md](docs/ROADMAP.md) — the phased plan.
+- [RESEARCH-learning-apps.md](docs/RESEARCH-learning-apps.md) — what the leading piano/jazz/wind learning apps do, and what we're borrowing.
+- [AUDIT.md](docs/AUDIT.md) — honest review of the current build.
+- [ROADMAP.md](docs/ROADMAP.md) — the queue and the phased plan.
 
 ## Credits
 

@@ -1,0 +1,240 @@
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { Renderer, Stave } from 'vexflow';
+import { Note } from 'tonal';
+import { clarinetFingerings } from '../instruments/clarinetFingerings';
+import { InstrumentDef } from '../instruments/defs';
+import { writtenContext } from '../instruments/transpose';
+import { Chart, totalBeats } from '../theory/chart';
+import { parseChord } from '../theory/chords';
+import { Key, mod12, octaveForSpelling, pretty, spellPcInKey } from '../theory/keys';
+import { buildToneSet, Role } from '../theory/layers';
+import { LineNote, noteAt } from '../theory/melody';
+import { INK, ROLE_COLORS } from '../theme';
+import { ClarinetDiagram, extraKeyWords } from './ClarinetDiagram';
+
+interface Props {
+  chart: Chart;
+  /** Notes to play, in sounding pitch. */
+  line: LineNote[];
+  /** The instrument the lane is written for. */
+  def: InstrumentDef;
+  /** Smooth beat position from the top of the chart. Called every animation frame. */
+  getBeat: () => number;
+  /** Reports the sounding MIDI note under the play line (null between notes). */
+  onNote: (soundingMidi: number | null) => void;
+}
+
+interface Drawn {
+  start: number;
+  beats: number;
+  written: number;
+  name: string;
+  color: string;
+  degree: string;
+  y: number;
+  step: number;
+}
+
+const GUTTER = 44;
+const CHORD_LANE = 30;
+const OUTSIDE = '#3f3b33';
+const LETTER_STEPS: Record<string, number> = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
+
+/**
+ * The play-along lane: real staff lines, with each note drawn as a bar whose
+ * length is its duration, scrolling right-to-left into a fixed play line.
+ * Chord symbols ride above. Colours show each note's job in the chord of the moment.
+ */
+function PlayerImpl({ chart, line, def, getBeat, onNote }: Props) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const scroller = useRef<SVGGElement>(null);
+  const gutter = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(360);
+  const [active, setActive] = useState(-1);
+  const total = totalBeats(chart);
+  const px = width < 560 ? 54 : 66;
+  const nowX = Math.max(GUTTER + 34, Math.round(width * 0.24));
+  const clef = def.clef;
+
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Everything about the notes that doesn't change while scrolling.
+  const layout = useMemo(() => {
+    const bottom = clef === 'treble' ? 4 * 7 + 2 : 2 * 7 + 4; // E4 / G2
+    const cache = new Map<string, Map<number, { name: string; role: Role; degree: string }>>();
+    const wKey: Key = writtenContext(def, chart.key, null).key;
+    const tonesFor = (symbol: string | null) => {
+      const k = symbol ?? '';
+      if (!cache.has(k)) {
+        const w = symbol ? writtenContext(def, chart.key, symbol).symbol : null;
+        const set = buildToneSet({ chord: w ? parseChord(w) : null, key: wKey, layers: ['chordTones', 'chordScale'] });
+        cache.set(k, new Map(set.tones.map((t) => [t.pc, { name: t.name, role: t.role, degree: (t.chordDegree ?? t.keyDegree).replace(/b/g, '♭').replace(/#/g, '♯') }])));
+      }
+      return cache.get(k)!;
+    };
+    const symbolAt = (beat: number) => {
+      const bar = chart.bars[Math.min(chart.bars.length - 1, Math.floor(beat / chart.beatsPerBar))];
+      const inBar = beat - Math.floor(beat / chart.beatsPerBar) * chart.beatsPerBar;
+      return [...bar.spans].reverse().find((s) => s.start <= inBar + 1e-6)?.symbol ?? null;
+    };
+    let maxStep = 8;
+    let minStep = 0;
+    const raw = line.map((n) => {
+      const written = n.midi + def.transpose;
+      const tone = tonesFor(symbolAt(n.start)).get(mod12(written));
+      const name = tone?.name ?? spellPcInKey(written, wKey);
+      const step = octaveForSpelling(written, name) * 7 + LETTER_STEPS[Note.get(name).letter] - bottom;
+      maxStep = Math.max(maxStep, step);
+      minStep = Math.min(minStep, step);
+      return { start: n.start, beats: n.beats, written, name, step, color: tone ? ROLE_COLORS[tone.role] : OUTSIDE, degree: tone?.degree ?? '' };
+    });
+    const padAbove = 26 + (maxStep - 8) * 5;
+    const padBelow = 14 + -minStep * 5;
+    const top = CHORD_LANE + padAbove;
+    const notes: Drawn[] = raw.map((n) => ({ ...n, y: top + 40 - n.step * 5 }));
+    const chords = chart.bars.flatMap((bar, b) =>
+      bar.spans.map((s) => ({ beat: b * chart.beatsPerBar + s.start, label: s.symbol ? pretty(writtenContext(def, chart.key, s.symbol).symbol ?? s.symbol) : 'N.C.' })),
+    );
+    return { notes, chords, top, padAbove, height: top + 40 + padBelow };
+  }, [chart, line, def, clef]);
+
+  // Clef in a fixed gutter, drawn by VexFlow so it matches the staff below.
+  useEffect(() => {
+    const el = gutter.current;
+    if (!el) return;
+    el.innerHTML = '';
+    const renderer = new Renderer(el, Renderer.Backends.SVG);
+    renderer.resize(GUTTER, layout.height);
+    const ctx = renderer.getContext();
+    const stave = new Stave(0, CHORD_LANE, GUTTER + 20, { space_above_staff_ln: layout.padAbove / 10, fill_style: '#5d584c', left_bar: false, right_bar: false });
+    stave.addClef(clef);
+    stave.setContext(ctx).draw();
+  }, [layout.height, layout.padAbove, clef]);
+
+  // Scroll on every animation frame without re-rendering React.
+  const live = useRef({ getBeat, onNote, line, total, px, nowX, layout });
+  live.current = { getBeat, onNote, line, total, px, nowX, layout };
+  useEffect(() => {
+    let raf = 0;
+    let last = -2;
+    const frame = () => {
+      const s = live.current;
+      const beat = s.getBeat();
+      const b = ((beat % s.total) + s.total) % s.total;
+      scroller.current?.setAttribute('transform', `translate(${(s.nowX - b * s.px).toFixed(1)},0)`);
+      // During the count-in (negative beats) nothing is under the play line yet.
+      const idx = beat < 0 ? -1 : noteAt(s.line, beat, s.total);
+      if (idx !== last) {
+        last = idx;
+        setActive(idx);
+        s.onNote(idx >= 0 ? s.line[idx].midi : null);
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const copies = useMemo(() => {
+    const ahead = Math.ceil(width / px / total) + 1;
+    return Array.from({ length: ahead + 1 }, (_, i) => i - 1);
+  }, [width, px, total]);
+
+  const { notes, chords, top, height } = layout;
+  const staffYs = [0, 1, 2, 3, 4].map((i) => top + i * 10);
+  const current = active >= 0 ? notes[active] : null;
+  const upcoming = notes.length ? notes[(active >= 0 ? active + 1 : notes.findIndex((n) => n.start >= (((getBeat() % total) + total) % total)) + notes.length) % notes.length] : null;
+
+  const ledger = (n: Drawn, x: number) => {
+    const out = [];
+    for (let s = -2; s >= n.step; s -= 2) out.push(s);
+    for (let s = 10; s <= n.step; s += 2) out.push(s);
+    return out.map((s) => <line key={s} x1={x - 3} x2={x + 19} y1={top + 40 - s * 5} y2={top + 40 - s * 5} stroke={INK} strokeWidth="1" />);
+  };
+
+  return (
+    <div className="player">
+      <div ref={wrap} className="lane" style={{ height }}>
+        <svg width={width} height={height} role="img" aria-label="Scrolling play-along lane">
+          {staffYs.map((y) => (
+            <line key={y} x1={0} x2={width} y1={y} y2={y} stroke="#5d584c" strokeWidth="1" />
+          ))}
+          <g ref={scroller}>
+            {copies.map((k) => (
+              <g key={k} transform={`translate(${k * total * px},0)`}>
+                {chart.bars.map((_, b) => (
+                  <g key={b}>
+                    <line x1={b * chart.beatsPerBar * px} x2={b * chart.beatsPerBar * px} y1={top} y2={top + 40} stroke={INK} strokeWidth={b === 0 ? 2.5 : 1} />
+                    <text x={b * chart.beatsPerBar * px + 4} y={height - 4} className="lane-barnum">
+                      {b + 1}
+                    </text>
+                  </g>
+                ))}
+                {chords.map((c, i) => (
+                  <text key={i} x={c.beat * px + 4} y={20} className="lane-chord">
+                    {c.label}
+                  </text>
+                ))}
+                {notes.map((n, i) => {
+                  const x = n.start * px + 2;
+                  const w = Math.max(11, n.beats * px - 5);
+                  const on = k === 0 && i === active;
+                  return (
+                    <g key={i}>
+                      {ledger(n, x)}
+                      <rect x={x} y={n.y - 5} width={w} height={10} rx={5} fill={n.color} opacity={on ? 1 : 0.9} stroke={on ? INK : 'none'} strokeWidth={on ? 2 : 0} />
+                      <text x={x + 1} y={n.y - 9} className="lane-note">
+                        {pretty(n.name)}
+                      </text>
+                    </g>
+                  );
+                })}
+              </g>
+            ))}
+          </g>
+          <rect x={0} y={0} width={GUTTER} height={height} fill="var(--paper)" />
+          <line x1={nowX} x2={nowX} y1={CHORD_LANE - 4} y2={height - 14} className="lane-now" />
+        </svg>
+        <div ref={gutter} className="lane-gutter" aria-hidden="true" />
+      </div>
+
+      <div className="nownext">
+        {[{ label: 'Play now', n: current }, { label: 'Next', n: upcoming }].map(({ label, n }) => {
+          const fingering = n && def.view === 'clarinet' ? clarinetFingerings(n.written)[0] : undefined;
+          return (
+            <div key={label} className={`nn${label === 'Next' ? ' nn-next' : ''}`}>
+              <span className="nn-label">{label}</span>
+              {n ? (
+                <>
+                  <span className="chip nn-chip" style={{ background: n.color }}>
+                    {pretty(n.name)}
+                    <sub>{Note.octave(Note.fromMidi(n.written))}</sub>
+                  </span>
+                  {n.degree && <span className="degree">{n.degree}</span>}
+                  {fingering && (
+                    <>
+                      <ClarinetDiagram fingering={fingering} width={label === 'Next' ? 40 : 54} />
+                      <span className="key-words">{extraKeyWords(fingering).join(' + ') || ' '}</span>
+                    </>
+                  )}
+                </>
+              ) : (
+                <span className="nn-rest">rest</span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export const Player = memo(PlayerImpl);

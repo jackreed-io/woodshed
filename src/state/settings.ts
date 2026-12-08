@@ -3,6 +3,7 @@ import { PRESETS } from '../data/presets';
 import { InstrumentId } from '../instruments/defs';
 import { StyleId } from '../theory/chart';
 import { LayerId } from '../theory/layers';
+import { LineKind } from '../theory/exercises';
 import { LabelMode } from '../components/labels';
 import { Mix } from '../audio/band';
 
@@ -24,6 +25,8 @@ export interface Settings {
   barOneAt: number;
   /** Show the chart in concert pitch or as read by the first transposing instrument. */
   chartPitch: 'concert' | 'written';
+  /** What the scrolling player shows: the tune, or an exercise generated from the chords. */
+  lineKind: LineKind;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -35,12 +38,13 @@ export const DEFAULT_SETTINGS: Settings = {
   registers: {},
   focusFret: {},
   labelMode: 'names',
-  mix: { drums: true, bass: true, keys: true, click: false },
+  mix: { drums: true, bass: true, keys: true, click: false, melody: true },
   countIn: true,
   source: 'band',
   youtubeUrl: '',
   barOneAt: 0,
   chartPitch: 'concert',
+  lineKind: 'melody',
 };
 
 const STORAGE_KEY = 'woodshed.settings.v1';

@@ -1,5 +1,6 @@
 import * as Tone from 'tone';
 import { Chart, StyleId } from '../theory/chart';
+import { LineNote } from '../theory/melody';
 import { eventsForStep } from './patterns';
 
 export interface Mix {
@@ -7,6 +8,8 @@ export interface Mix {
   bass: boolean;
   keys: boolean;
   click: boolean;
+  /** Play the melody / exercise line shown in the player. */
+  melody: boolean;
 }
 
 export interface BandState {
@@ -15,6 +18,8 @@ export interface BandState {
   tempo: number;
   mix: Mix;
   countIn: boolean;
+  /** The line the player is showing (sounding pitch), so the band can play it too. */
+  line: LineNote[];
 }
 
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
@@ -36,6 +41,9 @@ export class Band {
   private lead!: Tone.PolySynth;
   private repeatId: number | null = null;
   private step = 0;
+  private originBeat = 0;
+  private running = false;
+  private indexed: { line: LineNote[]; steps: number; map: Map<number, LineNote[]> } | null = null;
   private getState: () => BandState;
   private onStep: (step: number) => void;
 
@@ -92,6 +100,8 @@ export class Band {
     const st = this.getState();
     const stepsPerBar = st.chart.beatsPerBar * 2;
     this.step = fromBar * stepsPerBar - (st.countIn ? stepsPerBar : 0);
+    this.originBeat = this.step / 2;
+    this.running = true;
     this.applyFeel();
     this.repeatId = transport.scheduleRepeat((time) => this.tick(time), '8n', 0);
     transport.start('+0.08');
@@ -107,6 +117,7 @@ export class Band {
     if (this.repeatId !== null) transport.clear(this.repeatId);
     this.repeatId = null;
     transport.position = 0;
+    this.running = false;
     if (this.ready) this.keys.releaseAll();
   }
 
@@ -123,6 +134,31 @@ export class Band {
   seekBar(barIndex: number) {
     const st = this.getState();
     this.step = barIndex * st.chart.beatsPerBar * 2;
+    const transport = Tone.getTransport();
+    // Keep currentBeat() continuous with the step counter (the next tick is the new bar's downbeat).
+    const nextTickBeats = Math.ceil((transport.ticks / transport.PPQ) * 2) / 2;
+    this.originBeat = this.step / 2 - nextTickBeats;
+  }
+
+  /** Smooth beat position from the top of the chart (negative during the count-in), or null when stopped. */
+  currentBeat(): number | null {
+    if (!this.running) return null;
+    const transport = Tone.getTransport();
+    return transport.ticks / transport.PPQ + this.originBeat;
+  }
+
+  /** Notes of the lead line grouped by the 8th-note step they start in. */
+  private lineAt(step: number, st: BandState): LineNote[] {
+    const steps = st.chart.bars.length * st.chart.beatsPerBar * 2;
+    if (!this.indexed || this.indexed.line !== st.line || this.indexed.steps !== steps) {
+      const map = new Map<number, LineNote[]>();
+      for (const n of st.line) {
+        const key = Math.floor(n.start * 2 + 1e-6) % steps;
+        map.set(key, [...(map.get(key) ?? []), n]);
+      }
+      this.indexed = { line: st.line, steps, map };
+    }
+    return this.indexed.map.get(((step % steps) + steps) % steps) ?? [];
   }
 
   private tick(time: number) {
@@ -155,6 +191,12 @@ export class Band {
     }
     if (st.mix.keys && ev.chord) {
       this.keys.triggerAttackRelease(ev.chord.midis.map(hz), ev.chord.beats * beatSec, time, 0.55);
+    }
+    if (st.mix.melody) {
+      for (const n of this.lineAt(step, st)) {
+        const offset = (n.start * 2 - Math.floor(n.start * 2 + 1e-6)) / 2;
+        this.lead.triggerAttackRelease(hz(n.midi), Math.max(0.08, n.beats * beatSec * 0.92), time + offset * beatSec, 0.7);
+      }
     }
     Tone.getDraw().schedule(() => this.onStep(step), time);
   }

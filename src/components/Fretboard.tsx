@@ -13,6 +13,8 @@ interface Props {
   labelMode: LabelMode;
   /** First fret of a five-fret window to highlight, or null for the whole neck. */
   focus: number | null;
+  /** Sounding MIDI note to ring (the note the player is on). */
+  highlight?: number | null;
   onPlay: (soundingMidi: number) => void;
 }
 
@@ -23,7 +25,7 @@ const TOP = 16;
 const INLAYS = [3, 5, 7, 9, 12, 15];
 const OPEN_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 
-export function Fretboard({ strings, frets, tones, labelMode, focus, onPlay }: Props) {
+export function Fretboard({ strings, frets, tones, labelMode, focus, highlight, onPlay }: Props) {
   const dots = useMemo(() => fretDots(strings, frets, tones), [strings, frets, tones]);
   const n = strings.length;
   const boardH = (n - 1) * STRING_GAP;
@@ -85,6 +87,7 @@ export function Fretboard({ strings, frets, tones, labelMode, focus, onPlay }: P
               role="button"
               aria-label={`${pretty(d.tone.name)}, string ${n - d.string}, fret ${d.fret}`}
             >
+              {d.midi === highlight && <circle cx={xOf(d.fret)} cy={yOf(d.string)} r={14} className="fb-hit" />}
               <circle
                 cx={xOf(d.fret)}
                 cy={yOf(d.string)}

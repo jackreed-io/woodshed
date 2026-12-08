@@ -202,3 +202,32 @@ footer { text-align: center; color: #6f7686; font-size: 12px; padding: 22px 8px 
   .inst-chord-symbol { font-size: 26px; }
   .top-actions select { max-width: 160px; }
 }
+
+/* ── play-along lane ────────────────────────────────────── */
+.player { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: stretch; }
+.lane { position: relative; overflow: hidden; min-width: 0; }
+.lane svg { display: block; }
+.lane-gutter { position: absolute; left: 0; top: 0; pointer-events: none; }
+.lane-now { stroke: #e5484d; stroke-width: 2.5; opacity: 0.85; }
+.lane-chord { font-size: 17px; font-weight: 700; fill: var(--ink); }
+.lane-note { font-size: 10.5px; font-weight: 700; fill: rgba(29, 27, 22, 0.8); }
+.lane-barnum { font-size: 9.5px; fill: rgba(29, 27, 22, 0.45); }
+.nownext { display: flex; gap: 8px; align-items: flex-start; border-left: 1px solid rgba(29, 27, 22, 0.15); padding-left: 10px; }
+.nn { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 74px; }
+.nn-next { opacity: 0.6; width: 60px; }
+.nn-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.9px; color: rgba(29, 27, 22, 0.6); font-weight: 700; }
+.nn-chip { font-size: 18px; padding: 3px 9px; }
+.nn-next .nn-chip { font-size: 14px; }
+.nn-rest { font-size: 13px; color: rgba(29, 27, 22, 0.5); padding: 6px 0; }
+.seg button:disabled { opacity: 0.35; cursor: default; }
+.card.hit .card-main { background: rgba(229, 72, 77, 0.14); box-shadow: 0 0 0 2px #e5484d inset; }
+.fb-hit { fill: none; stroke: #fff; stroke-width: 2.5; }
+.kb-hit { stroke: #f2b84b; stroke-width: 4; }
+.file-btn { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.file-btn input { display: none; }
+.import-notes { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+@media (max-width: 560px) {
+  .player { grid-template-columns: minmax(0, 1fr); }
+  .nownext { border-left: none; padding-left: 0; border-top: 1px solid rgba(29, 27, 22, 0.15); padding-top: 8px; justify-content: center; }
+  .seg button { padding: 6px 8px; font-size: 13px; }
+}

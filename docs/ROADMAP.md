@@ -4,6 +4,25 @@
 
 Chart → follow it with the band or a YouTube video → see notes, notation and fingerings for clarinet, guitar, bass and keys → choose what to show with checkboxes. See the README for the full list.
 
+## v0.2 — the play-along lane ✅ (Dec 2026)
+
+Scrolling staff lane with melody or generated arpeggio / scale / guide-tone lines, audible lead line, current-note highlight in every view, MusicXML lead-sheet import, original demo tune.
+
+## The queue (in order)
+
+1. **It listens (clarinet first).** Microphone pitch detection → tuner, live "you're playing ___" on the lane and fingering chart, right/wrong colouring, then **wait mode** (the lane pauses until you play the note) and a per-chorus score.
+2. **Lane interactions.** Tap the lane to jump there, drag to loop a few bars, tempo trainer (start slow, +5 bpm each pass), swing-aware note positions.
+3. **Direct iReal Pro import.** Paste an `irealb://` link or load a playlist file → the standards library, chords only. (iReal Pro's own MusicXML export already imports today.)
+4. **Chart library.** Save, rename and search your charts; remember tempo and bar-1 offset per YouTube video.
+5. **MIDI keyboard input** for keys — same feedback and wait mode without the mic.
+6. **Falling-notes keyboard view** with the chord name always shown, driven by the same lane data.
+7. **Guide-tone targets** — hit the 3rd/7th on each change, graded (needs #1).
+8. **Play any chart in any key**; lead sheets shown in C, B♭ or E♭.
+9. **Guitar shapes** — CAGED / 3-note-per-string boxes and chord-shape diagrams.
+10. **Full-score view** for imported MusicXML (stems, beams, rests) with the same playhead; unroll repeats and codas.
+11. **Better band** — sampled piano/bass/drums, more feels, volume sliders.
+12. **Deploy + install as an app**; Playwright smoke test in CI.
+
 ## Phase 1 — daily driver
 
 Make it the app that's open during every practice session.

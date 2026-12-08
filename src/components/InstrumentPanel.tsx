@@ -17,6 +17,8 @@ interface Props {
   labelMode: LabelMode;
   registerId: string | undefined;
   focusFret: number | null;
+  /** Sounding MIDI note currently under the player's play line, if any. */
+  highlight: number | null;
   onRegister: (instrument: InstrumentId, registerId: string) => void;
   onFocusFret: (instrument: InstrumentId, fret: number | null) => void;
   /** Play a sounding (concert) MIDI note. */
@@ -33,7 +35,7 @@ const POSITIONS: { label: string; value: number | null }[] = [
   { label: '12th position', value: 12 },
 ];
 
-function InstrumentPanelImpl({ def, concertKey, concertSymbol, layers, labelMode, registerId, focusFret, onRegister, onFocusFret, onPlay }: Props) {
+function InstrumentPanelImpl({ def, concertKey, concertSymbol, layers, labelMode, registerId, focusFret, highlight, onRegister, onFocusFret, onPlay }: Props) {
   const ctx = useMemo(() => writtenContext(def, concertKey, concertSymbol), [def, concertKey, concertSymbol]);
   const chord = useMemo(() => (ctx.symbol ? parseChord(ctx.symbol) : null), [ctx.symbol]);
   const toneSet = useMemo(() => buildToneSet({ chord, key: ctx.key, layers }), [chord, ctx.key, layers]);
@@ -89,6 +91,7 @@ function InstrumentPanelImpl({ def, concertKey, concertSymbol, layers, labelMode
             rangeLow={register.low}
             rangeHigh={register.high}
             fingerings={def.view === 'clarinet'}
+            highlight={highlight === null ? null : highlight + def.transpose}
             onPlay={onPlayWritten}
           />
         ) : (
@@ -113,13 +116,13 @@ function InstrumentPanelImpl({ def, concertKey, concertSymbol, layers, labelMode
               ))}
             </select>
           </div>
-          <Fretboard strings={def.strings} frets={def.frets ?? 15} tones={toneSet.tones} labelMode={labelMode} focus={focusFret} onPlay={onPlay} />
+          <Fretboard strings={def.strings} frets={def.frets ?? 15} tones={toneSet.tones} labelMode={labelMode} focus={focusFret} highlight={highlight} onPlay={onPlay} />
         </div>
       )}
 
       {def.view === 'keyboard' && (
         <div className="neck">
-          <Keyboard low={register.low} high={register.high - 1} tones={toneSet.tones} labelMode={labelMode} onPlay={onPlay} />
+          <Keyboard low={register.low} high={register.high - 1} tones={toneSet.tones} labelMode={labelMode} highlight={highlight} onPlay={onPlay} />
         </div>
       )}
     </section>
