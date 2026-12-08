@@ -4,7 +4,10 @@
 
 ![Woodshed full-screen practice view: a G major drill in 3rds for B♭ clarinet, with lane, fingerings and sheet music](docs/screenshots/stage-clarinet.png)
 
-## What works today (v0.5)
+## What works today (v0.6)
+
+- **Substitution lab** — secondary dominants, ii–V, tritone subs, backdoor dominants, passing diminished, minor iv; each change explained and heard.
+- **Voicing trainer** — build the named voicing on piano or guitar, get it checked, keep a streak.
 
 See [docs/DEVLOG.md](docs/DEVLOG.md) for what each update added, with pictures.
 
@@ -41,7 +44,7 @@ See [docs/DEVLOG.md](docs/DEVLOG.md) for what each update added, with pictures.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 74 unit tests (theory, charts, melody, drills, engraving, voicings, MusicXML, fingerings, band)
+npm test           # 87 unit tests (theory, charts, melody, drills, engraving, voicings, MusicXML, fingerings, band)
 npm run build      # production build in dist/
 npm run build:single   # one self-contained HTML file in dist-single/
 ```

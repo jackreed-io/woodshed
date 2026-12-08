@@ -5,6 +5,7 @@ import { StyleId } from '../theory/chart';
 import { LayerId } from '../theory/layers';
 import { LineKind } from '../theory/exercises';
 import { DEFAULT_DRILL, DrillOptions } from '../theory/drills';
+import { SubId } from '../theory/subs';
 import { LabelMode } from '../components/labels';
 import { Mix } from '../audio/band';
 
@@ -40,6 +41,8 @@ export interface Settings {
   voicingTab: 'piano' | 'guitar';
   pianoVoicing: string;
   guitarVoicing: string;
+  /** Chord substitutions applied to the chart. */
+  subs: SubId[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -66,6 +69,7 @@ export const DEFAULT_SETTINGS: Settings = {
   voicingTab: 'piano',
   pianoVoicing: 'lush',
   guitarVoicing: 'shell6',
+  subs: [],
 };
 
 const STORAGE_KEY = 'woodshed.settings.v1';

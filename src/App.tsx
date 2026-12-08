@@ -7,6 +7,9 @@ import { Fretboard } from './components/Fretboard';
 import { Keyboard } from './components/Keyboard';
 import { SheetMusic } from './components/SheetMusic';
 import { VoicingsPanel } from './components/VoicingsPanel';
+import { SubsPanel } from './components/SubsPanel';
+import { TrainerPanel } from './components/TrainerPanel';
+import { reharmonise, SubId } from './theory/subs';
 import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
 import { YouTubePanel } from './components/YouTubePanel';
@@ -35,7 +38,8 @@ const LEGEND: Role[] = ['root', 'third', 'fifth', 'seventh', 'extension', 'blue'
 export function App() {
   const [settings, update] = useSettings();
   const parsed = useMemo(() => parseChart(settings.chartText), [settings.chartText]);
-  const chart = parsed.chart;
+  const reharm = useMemo(() => reharmonise(parsed.chart, settings.subs), [parsed.chart, settings.subs]);
+  const chart = reharm.chart;
   const tempo = settings.tempo ?? chart.tempo;
   const style: StyleId = settings.style ?? chart.style;
 
@@ -190,6 +194,7 @@ export function App() {
     update({ instruments: INSTRUMENT_ORDER.filter((i) => next.includes(i)) });
   };
   const onHearChord = useCallback((midis: number[]) => void (midis.length === 1 ? band.playNote(midis[0]) : band.playChord(midis)), [band]);
+  const chartSymbols = useMemo(() => [...new Set(chart.bars.flatMap((b) => b.spans.map((s) => s.symbol).filter((s): s is string => !!s)))], [chart]);
   const onPanelScale = useCallback((fingerScale: number) => update({ fingerScale }), [update]);
   const onPlayNote = useCallback((midi: number) => void band.playNote(midi), [band]);
   // Stable callbacks so instrument panels only re-render when their chord changes.
@@ -454,6 +459,14 @@ export function App() {
           onGuitar={(guitarVoicing) => update({ guitarVoicing })}
           onHear={onHearChord}
         />
+
+        <SubsPanel
+          active={settings.subs}
+          changes={reharm.changes}
+          onToggle={(id: SubId) => update({ subs: settings.subs.includes(id) ? settings.subs.filter((s) => s !== id) : [...settings.subs, id] })}
+        />
+
+        <TrainerPanel chartSymbols={chartSymbols} onHear={onHearChord} />
 
         <section className="panel">
           <div className="panel-head">

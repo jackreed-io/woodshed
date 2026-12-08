@@ -2,6 +2,15 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.6 — substitution lab and voicing trainer (8 Dec 2026)
+
+- **Substitution lab.** Tick a reharmonisation and the whole app uses the new chords: the chart, band, lane, sheet music and voicings. Six to start: secondary dominants, ii before every V, tritone substitution, backdoor dominant, passing diminished, minor iv. Every change is listed with a one-line reason ("D♭7 shares G7's 3rd and 7th, and its root slides down a half step into Cmaj7"), and substituted chords are underlined in the chart.
+- **Voicing trainer (piano and guitar).** It names a chord and a voicing ("F7, rootless, 3rd on the bottom"); you build it on the keyboard or neck and press Check. Right notes go green, wrong ones red, and it tells you what's missing and whether the bottom note is right. Streak and best score, chords from the current chart or random chords in all keys, "Show me" and "Hear the answer" when you're stuck.
+
+![Substitution lab with three substitutions on the B♭ turnaround](screenshots/subs-lab.png)
+![Voicing trainer on piano, after a wrong answer, with the answer shown in purple](screenshots/trainer-piano.png)
+![Voicing trainer on guitar](screenshots/trainer-guitar.png)
+
 ## v0.5 — a real-sounding band, full-range clarinet drills (8 Dec 2026)
 
 - **The band sounds like instruments now.** Sampled grand piano (Salamander Grand), upright bass and an acoustic drum kit in a small room, replacing the synths (which stay as a fallback while the samples load).

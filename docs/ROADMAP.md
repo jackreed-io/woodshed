@@ -16,7 +16,14 @@ Drill builder (scales, arpeggios, chromatics, six patterns, one key or all twelv
 
 Piano and guitar jazz voicings for every chord, fingerings under lane notes, resizable fingering panel, degree colours instead of grey, dev log.
 
+## v0.5–0.6 ✅ (Dec 2026)
+
+Sampled band with walking bass and voice-led comping; full-range clarinet drills; substitution lab; voicing trainer.
+
 ## The queue (in order)
+
+Next up: **MIDI keyboard + mic listening** (wait mode, scoring, trainer input from a real keyboard), then the **piano track** (finger numbers, left hand, grand staff), then a **substitution quiz** ("which sub is this?") and ii–V–I voicing runs against the band.
+
 
 00. **Voicing game.** "Play G13, rootless, 7th on the bottom" → tap it on the on-screen keyboard or fretboard (MIDI keyboard later), instant check, streaks; then whole ii–V–I's against the band.
 00b. **Substitution lab.** One-tap reharmonisations of any chart, each explained and audible: secondary dominants, tritone subs, added ii–Vs, backdoor dominants, passing diminished chords, borrowed minor iv; then a "spot / choose the substitution" quiz. Voicings shown in the full-screen view and used by the band's piano.

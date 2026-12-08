@@ -324,3 +324,28 @@ footer { text-align: center; color: #6f7686; font-size: 12px; padding: 22px 8px 
 .cb-degree { font-size: 10px; font-weight: 800; fill: #fff; }
 .cb-name { font-size: 10px; font-weight: 700; fill: #5d584c; }
 @media (max-width: 640px) { .voicing-body { grid-template-columns: 1fr; } .voicing-list { grid-template-columns: 1fr 1fr; } }
+
+/* ── substitution lab & voicing trainer ─────────────────── */
+.subs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.sub-card { display: grid; gap: 4px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.sub-card.on { border-color: var(--accent); background: rgba(242, 184, 75, 0.08); }
+.sub-top { display: flex; gap: 8px; align-items: center; }
+.sub-top input { accent-color: #f2b84b; width: 16px; height: 16px; }
+.sub-idea { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.sub-changes { margin: 12px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.6; }
+.sub-changes s { color: var(--muted); }
+.sub-bar { font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.6px; }
+.bar-chord.subbed { color: #7fd6c8; text-decoration: underline dotted rgba(127, 214, 200, 0.6); text-underline-offset: 4px; }
+.bar-chord.subbed.current { color: var(--accent); }
+.trainer-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.trainer-prompt { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 12px; }
+.tp-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); }
+.tp-chord { font-size: 40px; font-weight: 800; line-height: 1; }
+.tp-voicing { font-size: 16px; color: var(--accent); font-weight: 600; }
+.trainer-keys { display: block; width: 100%; min-width: 640px; height: auto; }
+.trainer-neck { display: block; width: 100%; min-width: 620px; max-width: 900px; height: auto; background: #2a221b; border-radius: 10px; }
+.tk-name { font-size: 9.5px; font-weight: 800; fill: #1d1b16; pointer-events: none; }
+.tk-name-black { fill: #fff; font-size: 7.5px; }
+.trainer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.trainer-result { margin-top: 10px; font-size: 15px; color: var(--danger); }
+.trainer-result.ok { color: #7fd6a2; font-weight: 700; }

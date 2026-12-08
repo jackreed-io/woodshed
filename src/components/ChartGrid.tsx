@@ -25,7 +25,8 @@ export function ChartGrid({ chart, display, bar, span, beatInBar, playing, onSel
               {b.spans.map((s, j) => (
                 <button
                   key={j}
-                  className={`bar-chord${active && j === span ? ' current' : ''}`}
+                  className={`bar-chord${active && j === span ? ' current' : ''}${s.sub ? ' subbed' : ''}`}
+                  title={s.sub ? `substituted for ${s.sub}` : undefined}
                   style={{ flexGrow: s.beats }}
                   onClick={() => onSelect(i, j)}
                 >

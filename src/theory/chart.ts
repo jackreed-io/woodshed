@@ -16,6 +16,8 @@ export interface ChordSpan {
   /** Beat offset inside the bar. */
   start: number;
   beats: number;
+  /** Set when a reharmonisation put this chord here (the original symbol it replaced or split). */
+  sub?: string;
 }
 
 export interface Bar {
