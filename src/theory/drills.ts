@@ -60,11 +60,12 @@ export const KEY_PLANS: { id: KeyPlan; label: string }[] = [
   { id: 'halfsteps', label: 'All 12 keys · up by half steps' },
 ];
 
-export type Span = '1' | '2' | 'register';
+export type Span = '1' | '2' | 'register' | 'full';
 export const SPANS: { id: Span; label: string }[] = [
   { id: '1', label: 'One octave' },
   { id: '2', label: 'Two octaves' },
   { id: 'register', label: 'Whole register' },
+  { id: 'full', label: 'Full range of the instrument' },
 ];
 
 /** Notes per bar of 4/4. */
@@ -96,6 +97,8 @@ export interface DrillInstrument {
   low: number;
   high: number;
   top: number;
+  /** Lowest written note the instrument can play. */
+  bottom?: number;
 }
 
 /** The ascending ladder of written MIDI notes a drill runs over. */
@@ -105,7 +108,11 @@ export function drillLadder(material: Material, tonicPc: number, span: Span, ins
   const pcs = new Set(names.map(pcOf));
   let low: number;
   let high: number;
-  if (span === 'register') {
+  if (span === 'full') {
+    // Every note of the scale from the bottom of the instrument to the top.
+    low = inst.bottom ?? inst.low;
+    high = inst.top;
+  } else if (span === 'register') {
     low = inst.low;
     high = inst.high;
   } else {

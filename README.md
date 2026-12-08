@@ -4,10 +4,12 @@
 
 ![Woodshed full-screen practice view: a G major drill in 3rds for B♭ clarinet, with lane, fingerings and sheet music](docs/screenshots/stage-clarinet.png)
 
-## What works today (v0.4)
+## What works today (v0.5)
 
 See [docs/DEVLOG.md](docs/DEVLOG.md) for what each update added, with pictures.
 
+- **Real-sounding band** — sampled grand piano, upright bass and drum kit; walking bass, voice-led rootless comping, ride-cymbal swing.
+- **Full-range drills** — clarinet scales and arpeggios from low E to high G with every register's fingerings.
 - **Chord voicings** — for the chord of the moment, on piano (shell, rootless A/B with smooth voice-leading, lush spread, stacked-5ths minor 11, "So What", 6/9, upper structure) or guitar (shells, 9th, 13th, drop 2, drop 3), each explained and playable.
 - **Fingerings under every lane note** (clarinet), a **draggable fingering panel**, and **no grey notes**: scale tones carry a soft shade of their degree's colour.
 
@@ -96,5 +98,7 @@ One rule runs through everything: **harmony is stored in concert pitch**, and ea
 - [ROADMAP.md](docs/ROADMAP.md) — the queue and the phased plan.
 
 ## Credits
+
+Band samples: Salamander Grand Piano by Alexander Holm (CC-BY 3.0) and drum kit, via [Tonejs/audio](https://github.com/Tonejs/audio); upright bass from FluidR3_GM by Frank Wen (MIT), via [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts). Re-download with `scripts/fetch_samples.sh`.
 
 Music theory by [tonal](https://github.com/tonaljs/tonal), audio by [Tone.js](https://tonejs.github.io/), notation by [VexFlow](https://www.vexflow.com/). Clarinet fingerings checked against the [Woodwind Fingering Guide](https://www.wfg.woodwind.org/clarinet/).

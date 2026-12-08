@@ -2,6 +2,15 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.5 — a real-sounding band, full-range clarinet drills (8 Dec 2026)
+
+- **The band sounds like instruments now.** Sampled grand piano (Salamander Grand), upright bass and an acoustic drum kit in a small room, replacing the synths (which stay as a fallback while the samples load).
+- **It plays more like people.** Walking bass that heads stepwise towards the next chord and slides in by a half step; piano comping with voice-led rootless voicings and rhythms that change every bar (Charleston, pushes, anticipating the next chord); ride cymbal "spang-a-lang" with the hi-hat on 2 and 4, light snare comping and a fill into the top. Swing relaxes as the tempo goes up. Tiny timing and volume variations so nothing sounds machine-perfect.
+- **The lead line and "tap to hear" use the piano** instead of a beep.
+- **Full-range clarinet drills.** New range option, *Full range of the instrument*: scales and arpeggios from low E to high G, with each note's own fingering under it, so the clarion and altissimo fingerings are drilled, not just the low register.
+
+![A major 7th arpeggio over the clarinet's full range, with the fingering for every note](screenshots/full-range-drill.png)
+
 ## v0.4 — voicings, fingerings under the notes, colour for every note (8 Dec 2026)
 
 - **Chord voicings panel (piano and guitar).** For whatever chord the chart is on: shell, two rootless shapes, a lush two-hand spread, stacked-5ths minor 11, "So What", 6/9 in 4ths and an upper-structure dominant on piano; shells, 9th, 13th, drop-2 and drop-3 grips on guitar. Each shows the degrees, says what it's for, and plays when you press "Hear it". "Rootless, smoothest move" picks whichever shape is closest to the last chord.

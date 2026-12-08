@@ -38,8 +38,8 @@ describe('band patterns', () => {
         expect(ev.bass.midi).toBeLessThanOrEqual(58);
       }
       ev.chord?.midis.forEach((m) => {
-        expect(m).toBeGreaterThanOrEqual(53);
-        expect(m).toBeLessThanOrEqual(64);
+        expect(m).toBeGreaterThanOrEqual(48);
+        expect(m).toBeLessThanOrEqual(74);
       });
     }
   });
@@ -56,6 +56,40 @@ describe('band patterns', () => {
     expect(eventsForStep(chart, 'straight', 8).bass).toBeUndefined();
     expect(eventsForStep(chart, 'straight', 8).kick).toBeDefined();
     expect(eventsForStep(chart, 'straight', 16)).toEqual(eventsForStep(chart, 'straight', 0));
+  });
+});
+
+describe('a more musical band', () => {
+  const { chart } = parseChart('key: C\n| Dm7 | G7 | Cmaj7 | Cmaj7 |\n| Dm7 | G7 | Cmaj7 | A7 |');
+
+  it('walking bass moves mostly by step and skip, never by huge leaps', () => {
+    const notes: number[] = [];
+    for (let step = 0; step < chart.bars.length * 8; step += 2) notes.push(eventsForStep(chart, 'swing', step).bass!.midi);
+    const leaps = notes.slice(1).map((m, i) => Math.abs(m - notes[i]));
+    expect(Math.max(...leaps)).toBeLessThanOrEqual(12);
+    expect(leaps.filter((l) => l <= 5).length / leaps.length).toBeGreaterThan(0.7);
+  });
+
+  it('swing comping uses voice-led rootless voicings and varies bar to bar', () => {
+    const hits = (bar: number) => [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => eventsForStep(chart, 'swing', bar * 8 + i).chord);
+    const shapes = new Set([0, 1, 2, 3].map((b) => hits(b).join(',')));
+    expect(shapes.size).toBeGreaterThanOrEqual(3);
+    const voicing = (bar: number) => {
+      const i = [0, 1, 2, 3, 4, 5, 6].find((k) => eventsForStep(chart, 'swing', bar * 8 + k).chord)!;
+      return eventsForStep(chart, 'swing', bar * 8 + i).chord!.midis;
+    };
+    expect(voicing(0)).toHaveLength(4);
+    // Dm7 → G7: the hands barely move
+    const moved = voicing(0).reduce((sum, m, i) => sum + Math.abs(m - voicing(1)[i]), 0);
+    expect(moved).toBeLessThanOrEqual(4);
+  });
+
+  it('ride on every beat with the hi-hat on 2 and 4', () => {
+    for (let i = 0; i < 8; i++) {
+      const ev = eventsForStep(chart, 'swing', 8 + i);
+      if (i % 2 === 0) expect(ev.ride).toBeGreaterThan(0);
+      expect(Boolean(ev.hatFoot)).toBe(i === 2 || i === 6);
+    }
   });
 });
 

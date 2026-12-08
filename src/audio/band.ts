@@ -23,22 +23,37 @@ export interface BandState {
 }
 
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
+const SAMPLES = `${import.meta.env.BASE_URL}samples/`;
+
+const PIANO_NOTES = ['A1', 'C2', 'Ds2', 'Fs2', 'A2', 'C3', 'Ds3', 'Fs3', 'A3', 'C4', 'Ds4', 'Fs4', 'A4', 'C5', 'Ds5', 'Fs5', 'A5', 'C6'];
+const BASS_NOTES = ['E1', 'G1', 'Bb1', 'Db2', 'E2', 'G2', 'Bb2', 'Db3', 'E3', 'G3', 'Bb3'];
+const urlMap = (names: string[]) => Object.fromEntries(names.map((n) => [n.replace('s', '#'), `${n}.mp3`]));
+
+/** Small random variation so the band doesn't sound like a machine. */
+const human = (time: number, amount = 0.008) => time + (Math.random() - 0.5) * amount;
+const vary = (v: number, amount = 0.12) => Math.max(0.05, Math.min(1, v * (1 + (Math.random() - 0.5) * amount)));
 
 /**
- * The built-in backing band: synthesised drums, bass and electric-piano comping
- * that follow the chart. Sounds are deliberately simple (no samples to download);
- * the chart-following and scheduling are what matter here.
+ * The built-in backing band: a sampled grand piano (Salamander), upright bass
+ * (FluidR3) and acoustic drum kit, in a small room. Until the samples have
+ * loaded — or if they can't be — simple synths stand in.
  */
 export class Band {
   private ready = false;
-  private kick!: Tone.MembraneSynth;
-  private snare!: Tone.NoiseSynth;
-  private hat!: Tone.NoiseSynth;
-  private ride!: Tone.NoiseSynth;
-  private bass!: Tone.MonoSynth;
-  private keys!: Tone.PolySynth;
+  private sampled = false;
+  private piano!: Tone.Sampler;
+  private lead!: Tone.Sampler;
+  private upright!: Tone.Sampler;
+  private kit!: Tone.Sampler;
+  private ride!: Tone.MetalSynth;
+  // Fallbacks
+  private synthKeys!: Tone.PolySynth;
+  private synthBass!: Tone.MonoSynth;
+  private synthLead!: Tone.PolySynth;
+  private synthKick!: Tone.MembraneSynth;
+  private synthNoise!: Tone.NoiseSynth;
   private click!: Tone.Synth;
-  private lead!: Tone.PolySynth;
+
   private repeatId: number | null = null;
   private step = 0;
   private originBeat = 0;
@@ -56,41 +71,71 @@ export class Band {
   private async init() {
     await Tone.start();
     if (this.ready) return;
-    const out = new Tone.Compressor(-18, 3).toDestination();
-    const drumBus = new Tone.Gain(0.8).connect(out);
+    const out = new Tone.Compressor({ threshold: -16, ratio: 2.5, attack: 0.01, release: 0.2 }).toDestination();
+    const room = new Tone.Reverb({ decay: 1.9, preDelay: 0.012, wet: 1 }).connect(out);
+    const send = (amount: number) => {
+      const g = new Tone.Gain(1).connect(out);
+      const s = new Tone.Gain(amount).connect(room);
+      g.connect(s);
+      return g;
+    };
+    const pianoBus = send(0.22);
+    const bassBus = send(0.06);
+    const drumBus = send(0.16);
+    const leadBus = send(0.2);
 
-    this.kick = new Tone.MembraneSynth({ pitchDecay: 0.03, octaves: 5, envelope: { attack: 0.001, decay: 0.28, sustain: 0 } }).connect(drumBus);
-    const snareFilter = new Tone.Filter(1800, 'bandpass').connect(drumBus);
-    this.snare = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.14, sustain: 0 } }).connect(snareFilter);
-    const hatFilter = new Tone.Filter(9000, 'highpass').connect(drumBus);
-    this.hat = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.04, sustain: 0 } }).connect(hatFilter);
-    const rideFilter = new Tone.Filter(6500, 'highpass').connect(drumBus);
-    this.ride = new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.001, decay: 0.22, sustain: 0 } }).connect(rideFilter);
+    // ── Samples ──
+    let pending = 4;
+    let failed = false;
+    const done = () => {
+      pending--;
+      if (pending === 0 && !failed) this.sampled = true;
+    };
+    const fail = () => {
+      failed = true;
+    };
+    this.piano = new Tone.Sampler({ urls: urlMap(PIANO_NOTES), baseUrl: `${SAMPLES}piano/`, release: 1.2, volume: -9, onload: done, onerror: fail }).connect(pianoBus);
+    this.lead = new Tone.Sampler({ urls: urlMap(PIANO_NOTES), baseUrl: `${SAMPLES}piano/`, release: 0.8, volume: -4, onload: done, onerror: fail }).connect(leadBus);
+    this.upright = new Tone.Sampler({ urls: urlMap(BASS_NOTES), baseUrl: `${SAMPLES}bass/`, release: 0.25, volume: 1, onload: done, onerror: fail }).connect(
+      new Tone.Filter({ frequency: 1800, type: 'lowpass', rolloff: -12 }).connect(bassBus),
+    );
+    this.kit = new Tone.Sampler({ urls: { C1: 'kick.mp3', D1: 'snare.mp3', 'F#1': 'hihat.mp3' }, baseUrl: `${SAMPLES}drums/`, release: 0.3, volume: -5, onload: done, onerror: fail }).connect(drumBus);
+    this.ride = new Tone.MetalSynth({
+      envelope: { attack: 0.001, decay: 1.1, release: 0.3 },
+      harmonicity: 5.1,
+      modulationIndex: 24,
+      resonance: 5200,
+      octaves: 1.2,
+      volume: -30,
+    }).connect(new Tone.Filter({ frequency: 3500, type: 'highpass' }).connect(drumBus));
+    this.ride.frequency.value = 330;
 
-    this.bass = new Tone.MonoSynth({
-      oscillator: { type: 'triangle' },
-      envelope: { attack: 0.008, decay: 0.25, sustain: 0.55, release: 0.12 },
-      filter: { type: 'lowpass', Q: 1 },
-      filterEnvelope: { attack: 0.005, decay: 0.15, sustain: 0.4, release: 0.2, baseFrequency: 180, octaves: 2.2 },
-    }).connect(new Tone.Gain(0.85).connect(out));
-
-    const keysBus = new Tone.Gain(0.3).connect(out);
-    this.keys = new Tone.PolySynth(Tone.FMSynth, {
+    // ── Fallback synths ──
+    this.synthKeys = new Tone.PolySynth(Tone.FMSynth, {
       harmonicity: 2,
-      modulationIndex: 1.6,
+      modulationIndex: 1.4,
       envelope: { attack: 0.006, decay: 0.9, sustain: 0.25, release: 0.5 },
-      modulationEnvelope: { attack: 0.004, decay: 0.3, sustain: 0.1, release: 0.3 },
-    }).connect(keysBus);
-
-    this.click = new Tone.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.001, decay: 0.03, sustain: 0, release: 0.01 } }).connect(new Tone.Gain(0.35).toDestination());
-
-    // Voice used when the player taps a note to hear it.
-    this.lead = new Tone.PolySynth(Tone.Synth, {
+    }).connect(new Tone.Gain(0.25).connect(pianoBus));
+    this.synthBass = new Tone.MonoSynth({
       oscillator: { type: 'triangle' },
-      envelope: { attack: 0.01, decay: 0.2, sustain: 0.5, release: 0.6 },
-    }).connect(new Tone.Gain(0.5).connect(out));
+      envelope: { attack: 0.008, decay: 0.25, sustain: 0.5, release: 0.12 },
+      filterEnvelope: { attack: 0.005, decay: 0.15, sustain: 0.4, release: 0.2, baseFrequency: 180, octaves: 2 },
+    }).connect(new Tone.Gain(0.8).connect(bassBus));
+    this.synthLead = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.01, decay: 0.2, sustain: 0.5, release: 0.6 } }).connect(
+      new Tone.Gain(0.45).connect(leadBus),
+    );
+    this.synthKick = new Tone.MembraneSynth({ pitchDecay: 0.03, octaves: 5, envelope: { attack: 0.001, decay: 0.28, sustain: 0 } }).connect(drumBus);
+    this.synthNoise = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.08, sustain: 0 }, volume: -12 }).connect(
+      new Tone.Filter(7000, 'highpass').connect(drumBus),
+    );
 
+    this.click = new Tone.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.001, decay: 0.03, sustain: 0, release: 0.01 } }).connect(new Tone.Gain(0.3).toDestination());
     this.ready = true;
+  }
+
+  /** True once the real instrument samples are loaded. */
+  get usingSamples() {
+    return this.sampled;
   }
 
   async start(fromBar = 0) {
@@ -118,16 +163,20 @@ export class Band {
     this.repeatId = null;
     transport.position = 0;
     this.running = false;
-    if (this.ready) this.keys.releaseAll();
+    if (this.ready) {
+      this.piano.releaseAll();
+      this.synthKeys.releaseAll();
+    }
   }
 
-  /** Tempo/swing follow the latest state on every call. */
+  /** Tempo and swing follow the latest state; swing relaxes as the tempo rises, like real players. */
   applyFeel() {
     const st = this.getState();
     const transport = Tone.getTransport();
     transport.bpm.value = st.tempo;
     transport.swingSubdivision = '8n';
-    transport.swing = st.style === 'swing' ? 0.5 : st.style === 'shuffle' ? 0.6 : 0;
+    const swingAt = Math.max(0.2, Math.min(0.55, 0.55 - (st.tempo - 110) / 450));
+    transport.swing = st.style === 'swing' ? swingAt : st.style === 'shuffle' ? 0.62 : 0;
   }
 
   /** Jump to the top of a bar while playing. */
@@ -135,7 +184,6 @@ export class Band {
     const st = this.getState();
     this.step = barIndex * st.chart.beatsPerBar * 2;
     const transport = Tone.getTransport();
-    // Keep currentBeat() continuous with the step counter (the next tick is the new bar's downbeat).
     const nextTickBeats = Math.ceil((transport.ticks / transport.PPQ) * 2) / 2;
     this.originBeat = this.step / 2 - nextTickBeats;
   }
@@ -147,7 +195,6 @@ export class Band {
     return transport.ticks / transport.PPQ + this.originBeat;
   }
 
-  /** Notes of the lead line grouped by the 8th-note step they start in. */
   private lineAt(step: number, st: BandState): LineNote[] {
     const steps = st.chart.bars.length * st.chart.beatsPerBar * 2;
     if (!this.indexed || this.indexed.line !== st.line || this.indexed.steps !== steps) {
@@ -169,8 +216,11 @@ export class Band {
     const stepsPerBar = st.chart.beatsPerBar * 2;
 
     if (step < 0) {
-      // Count-in bar: clicks only.
-      if (onBeat) this.click.triggerAttackRelease(step === -stepsPerBar ? 1760 : 1320, 0.03, time);
+      // Count-in: hi-hat on every beat (click if samples aren't ready).
+      if (onBeat) {
+        if (this.sampled) this.kit.triggerAttackRelease('F#1', 0.1, time, step === -stepsPerBar ? 0.8 : 0.55);
+        else this.click.triggerAttackRelease(step === -stepsPerBar ? 1760 : 1320, 0.03, time);
+      }
       Tone.getDraw().schedule(() => this.onStep(step), time);
       return;
     }
@@ -180,22 +230,43 @@ export class Band {
       const downbeat = step % stepsPerBar === 0;
       this.click.triggerAttackRelease(downbeat ? 1760 : 1320, 0.03, time, downbeat ? 0.9 : 0.5);
     }
+
     if (st.mix.drums) {
-      if (ev.kick) this.kick.triggerAttackRelease(52, 0.2, time, ev.kick);
-      if (ev.snare) this.snare.triggerAttackRelease(0.12, time, ev.snare);
-      if (ev.hat) this.hat.triggerAttackRelease(0.04, time, ev.hat);
-      if (ev.ride) this.ride.triggerAttackRelease(0.2, time, ev.ride);
+      if (this.sampled) {
+        if (ev.kick) this.kit.triggerAttackRelease('C1', 0.3, human(time, 0.006), vary(ev.kick));
+        if (ev.snare) this.kit.triggerAttackRelease('D1', 0.3, human(time, 0.01), vary(ev.snare));
+        if (ev.hat) this.kit.triggerAttackRelease('F#1', 0.1, human(time, 0.006), vary(ev.hat * 0.8));
+        if (ev.hatFoot) this.kit.triggerAttackRelease('F#1', 0.06, human(time, 0.004), vary(ev.hatFoot * 0.7));
+      } else {
+        if (ev.kick) this.synthKick.triggerAttackRelease(50, 0.2, time, ev.kick);
+        if (ev.snare || ev.hat || ev.hatFoot) this.synthNoise.triggerAttackRelease(0.05, time, ev.snare ?? ev.hat ?? ev.hatFoot);
+      }
+      if (ev.ride) this.ride.triggerAttackRelease(0.8, human(time, 0.004), vary(ev.ride, 0.18));
     }
+
     if (st.mix.bass && ev.bass) {
-      this.bass.triggerAttackRelease(hz(ev.bass.midi), ev.bass.beats * beatSec, time, 0.85);
+      const dur = ev.bass.beats * beatSec;
+      const vel = vary(ev.bass.velocity ?? 0.8, 0.1);
+      if (this.sampled) this.upright.triggerAttackRelease(hz(ev.bass.midi), dur, human(time, 0.006), vel);
+      else this.synthBass.triggerAttackRelease(hz(ev.bass.midi), dur, time, vel);
     }
+
     if (st.mix.keys && ev.chord) {
-      this.keys.triggerAttackRelease(ev.chord.midis.map(hz), ev.chord.beats * beatSec, time, 0.55);
+      const dur = ev.chord.beats * beatSec;
+      const vel = ev.chord.velocity ?? 0.45;
+      if (this.sampled) {
+        // Roll the chord very slightly, bottom to top, like a hand landing on the keys.
+        [...ev.chord.midis].sort((a, b) => a - b).forEach((m, i) => this.piano.triggerAttackRelease(hz(m), dur, human(time, 0.006) + i * 0.007, vary(vel, 0.16)));
+      } else this.synthKeys.triggerAttackRelease(ev.chord.midis.map(hz), dur, time, vel);
     }
+
     if (st.mix.melody) {
       for (const n of this.lineAt(step, st)) {
         const offset = (n.start * 2 - Math.floor(n.start * 2 + 1e-6)) / 2;
-        this.lead.triggerAttackRelease(hz(n.midi), Math.max(0.08, n.beats * beatSec * 0.92), time + offset * beatSec, 0.7);
+        const dur = Math.max(0.08, n.beats * beatSec * 0.95);
+        const at = time + offset * beatSec;
+        if (this.sampled) this.lead.triggerAttackRelease(hz(n.midi), dur, at, 0.6);
+        else this.synthLead.triggerAttackRelease(hz(n.midi), dur, at, 0.7);
       }
     }
     Tone.getDraw().schedule(() => this.onStep(step), time);
@@ -205,12 +276,21 @@ export class Band {
   async playChord(midis: number[]) {
     await this.init();
     const now = Tone.now();
-    [...midis].sort((a, b) => a - b).forEach((m, i) => this.lead.triggerAttackRelease(hz(m), 1.8, now + i * 0.07, 0.55));
+    [...midis].sort((a, b) => a - b).forEach((m, i) => {
+      if (this.sampled) this.lead.triggerAttackRelease(hz(m), 2.2, now + i * 0.06, 0.5);
+      else this.synthLead.triggerAttackRelease(hz(m), 1.8, now + i * 0.07, 0.55);
+    });
   }
 
   /** Play one note (sounding MIDI) so the player can hear what a dot/key/fingering sounds like. */
-  async playNote(midi: number, seconds = 0.7) {
+  async playNote(midi: number, seconds = 0.9) {
     await this.init();
-    this.lead.triggerAttackRelease(hz(midi), seconds, undefined, 0.8);
+    if (this.sampled) this.lead.triggerAttackRelease(hz(midi), seconds, undefined, 0.65);
+    else this.synthLead.triggerAttackRelease(hz(midi), seconds, undefined, 0.8);
+  }
+
+  /** Start loading samples early (after the first tap anywhere) so they're ready when Play is pressed. */
+  async warmUp() {
+    await this.init();
   }
 }

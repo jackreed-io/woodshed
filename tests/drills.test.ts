@@ -40,6 +40,28 @@ describe('drill ladders and patterns', () => {
   });
 });
 
+describe('full-range drills', () => {
+  const full = { ...clarinet, bottom: 52 };
+  it('a full-range clarinet scale runs E3 to G6 and every note has its own register fingering', async () => {
+    const { clarinetFingerings } = await import('../src/instruments/clarinetFingerings');
+    const ladder = drillLadder(material('major'), 0, 'full', full);
+    expect(ladder[0]).toBe(52); // written E3, lowest note
+    expect(ladder[ladder.length - 1]).toBe(91); // written G6, top of the table
+    for (const m of ladder) expect(clarinetFingerings(m).length, `midi ${m}`).toBeGreaterThan(0);
+    // same note name, different fingering in each register: written C4 vs C5 vs C6
+    const keys = (m: number) => clarinetFingerings(m)[0].keys.join(',');
+    expect(new Set([keys(60), keys(72), keys(84)]).size).toBe(3);
+  });
+  it('full-range arpeggios parse and stay on the instrument', () => {
+    const { chart, warnings } = parseChart(buildDrill({ ...DEFAULT_DRILL, material: 'arp-maj7', span: 'full', tonicPc: 7 }, full));
+    expect(warnings).toEqual([]);
+    const written = chart.melody.map((n) => n.midi + 2);
+    expect(Math.min(...written)).toBeGreaterThanOrEqual(52);
+    expect(Math.max(...written)).toBeLessThanOrEqual(91);
+    expect(Math.max(...written) - Math.min(...written)).toBeGreaterThanOrEqual(34);
+  });
+});
+
 describe('drill charts', () => {
   it('a clarinet "C major" drill is a concert B♭ chart whose notes read C D E…', () => {
     const { chart, warnings } = parseChart(buildDrill(DEFAULT_DRILL, clarinet));

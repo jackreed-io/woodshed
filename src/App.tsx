@@ -97,6 +97,13 @@ export function App() {
 
   useEffect(() => () => band.stop(), [band]);
 
+  // Load the instrument samples on the first tap anywhere, so Play starts with the real band.
+  useEffect(() => {
+    const warm = () => void band.warmUp().catch(() => undefined);
+    window.addEventListener('pointerdown', warm, { once: true });
+    return () => window.removeEventListener('pointerdown', warm);
+  }, [band]);
+
   const togglePlay = async () => {
     if (settings.source === 'youtube') {
       ytControls?.toggle();
@@ -194,7 +201,7 @@ export function App() {
 
   // ── Drills: a generated chart for the lead instrument ─────────────────
   const drillInstrument = useMemo(
-    () => ({ transpose: lead.transpose, low: leadRegister.low, high: leadRegister.high, top: Math.max(...lead.registers.map((r) => r.high)) }),
+    () => ({ transpose: lead.transpose, low: leadRegister.low, high: leadRegister.high, top: Math.max(...lead.registers.map((r) => r.high)), bottom: Math.min(...lead.registers.map((r) => r.low)) }),
     [lead, leadRegister],
   );
   const drillText = useMemo(() => buildDrill(settings.drill, drillInstrument), [settings.drill, drillInstrument]);
