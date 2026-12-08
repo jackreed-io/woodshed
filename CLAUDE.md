@@ -1,0 +1,23 @@
+# Woodshed — notes for future sessions
+
+Jam-along practice aid (see README.md and docs/VISION.md for the why).
+
+## Ground rules
+
+- **Concert pitch is the source of truth.** Charts and chord symbols are stored in concert pitch. Each instrument translates with `writtenContext()` (`written = concert + transpose`). Never store written-pitch harmony.
+- **Theory code stays pure.** `src/theory/`, `src/instruments/` (except components) and `src/audio/patterns.ts` have no DOM or audio imports and are unit-tested. New musical behaviour gets a test.
+- **Colour = function** (`src/theme.ts`). Every view uses the same role colours.
+- Clarinet fingerings live in `src/instruments/clarinetFingerings.ts`; `tests/clarinet-reference.test.ts` cross-checks them against the Woodwind Fingering Guide. Keep both in step.
+- VexFlow is pinned to 4.2.x on purpose (glyphs are embedded, rendering is synchronous). `StaffRow` positions notes by hand; see the constants at the top of that file before touching it.
+
+## Before calling something done
+
+```bash
+npm test && npm run build
+```
+
+Then look at it: run `npm run preview` and screenshot desktop (1180px) and phone (390px) widths. Jack likes seeing screenshots of each update — refresh `docs/screenshots/` when the UI changes.
+
+## Where next
+
+docs/ROADMAP.md, Phase 1. The first item is iReal Pro import.

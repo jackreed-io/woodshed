@@ -21,7 +21,7 @@ interface Position {
   countIn: number | null;
 }
 
-const LEGEND: Role[] = ['root', 'third', 'fifth', 'seventh', 'extension', 'blue', 'scale'];
+const LEGEND: Role[] = ['root', 'third', 'fifth', 'seventh', 'extension', 'blue', 'tonic', 'scale'];
 
 export function App() {
   const [settings, update] = useSettings();

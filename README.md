@@ -1,0 +1,69 @@
+# Woodshed
+
+**See what to play, while you play.** A jam-along practice aid: follow a chord chart (with the built-in band or any YouTube video) and, for the instrument in your hands, see the right notes on a staff, colour-coded by their job in the chord, with fingerings.
+
+![Woodshed following a 12-bar blues, with B♭ clarinet and guitar panels](docs/screenshots/desktop.png)
+
+## What works today (v0.1)
+
+- **Chord charts in concert pitch** — plain-text format, nine starter charts, live editor with error messages.
+- **Built-in backing band** — drums, bass and keys that follow the chart in four feels (swing, blues shuffle, straight 8ths, bossa), any tempo, count-in, per-part mute, click.
+- **YouTube follow mode** — paste a link, slow it down, tap the tempo, tap "Bar 1 starts now", and the chart follows the video (including when you scrub).
+- **"What to show" checkboxes** — chord tones (arpeggio), guide tones, chord scale (the mode that fits each chord), key scale, major/minor pentatonic, blues scale. Mix freely; chord tones keep their colour inside a scale.
+- **Instruments, several at once**
+  - **B♭ clarinet** — everything transposed for you (the band plays A7, you read B7), staff notation, and a fingering diagram under every note, E3–G6, with common alternates.
+  - **Guitar / bass** — staff plus a full fretboard with every matching note; focus on one position.
+  - **Keys** — staff plus coloured keyboard, with the chord name always shown.
+- **Tap anything to hear it** — every note card, fret dot and piano key plays at concert pitch.
+- Note names or scale degrees; chart shown in concert pitch or as the clarinet reads it.
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm test           # 44 unit tests (theory, chart parser, fingerings, band patterns)
+npm run build      # production build in dist/
+npm run build:single   # one self-contained HTML file in dist-single/
+```
+
+## Chart format
+
+```
+title: Jazz blues in F
+key: F
+tempo: 120
+style: swing            # swing | shuffle | straight | bossa
+| F7 | Bb7 | F7 | Cm7 F7 |
+| Bb7 | Bdim7 | F7 | Am7 D7 |
+| Gm7 | C7 | F7 D7 | Gm7 C7 |
+```
+
+Chords are in **concert pitch**. Chords in a bar share it equally; `.` holds the previous chord one more slot (`| C . . G7 |`); `%` repeats the previous bar; `N.C.` is no chord; `[Verse]` at the start of a line names a section; `time: 3/4` changes the metre. Jazz shorthand (`C-7`, `C^7`, `Cø`, `C°7`) is understood.
+
+## How it's put together
+
+```
+src/theory/        pure music logic (no UI, fully unit-tested)
+  keys.ts          keys, spelling, transposition
+  chords.ts        chord-symbol parsing and transposition
+  scales.ts        which scale fits which chord, and why
+  layers.ts        the "what to show" checkboxes → a coloured set of notes
+  chart.ts         chart text format, beat → bar/chord lookup
+src/instruments/   instrument definitions, clarinet fingering table, fretboard maths
+src/audio/         patterns.ts (pure band patterns) · band.ts (Tone.js) · youtube.ts (IFrame API sync)
+src/components/    staff (VexFlow), clarinet diagram, fretboard, keyboard, chart grid, editor
+docs/              VISION · POSSIBILITIES · ROADMAP
+```
+
+One rule runs through everything: **harmony is stored in concert pitch**, and each instrument panel translates it into what that player reads (`written = concert + transpose`).
+
+## Docs
+
+- [VISION.md](docs/VISION.md) — every idea from the original brief, and where each one stands.
+- [POSSIBILITIES.md](docs/POSSIBILITIES.md) — what's technically feasible (YouTube, chord detection, transcription, sheet-music conversion), with sources.
+- [ROADMAP.md](docs/ROADMAP.md) — the phased plan.
+
+## Credits
+
+Music theory by [tonal](https://github.com/tonaljs/tonal), audio by [Tone.js](https://tonejs.github.io/), notation by [VexFlow](https://www.vexflow.com/). Clarinet fingerings checked against the [Woodwind Fingering Guide](https://www.wfg.woodwind.org/clarinet/).

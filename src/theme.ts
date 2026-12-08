@@ -8,7 +8,7 @@ export const ROLE_COLORS: Record<Role, string> = {
   seventh: '#7c3aed',
   extension: '#0891b2',
   blue: '#2563eb',
-  tonic: '#1d1b16',
+  tonic: '#b3262c',
   scale: '#6b7280',
 };
 

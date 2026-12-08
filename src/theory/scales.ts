@@ -1,6 +1,6 @@
 import { Scale } from 'tonal';
 import { ParsedChord } from './chords';
-import { Key, keyScaleNotes, mod12, pcOf, pretty, tidyDoubles } from './keys';
+import { Key, keyScaleNotes, mod12, pcOf, pretty, tidy, tidyDoubles } from './keys';
 
 export interface ScaleChoice {
   /** tonal scale-type name, e.g. "dorian". */
@@ -162,7 +162,10 @@ export function chordScaleFor(chord: ParsedChord, key: Key): ScaleChoice {
   return { type, tonic: chord.root, label: `${pretty(chord.root)} ${scaleTypeLabel(type)}`, notes, why };
 }
 
-/** Named scale built on a tonic (for the key-wide layers). */
+/**
+ * Named scale built on a tonic (for the key-wide pentatonic/blues layers).
+ * Spelled the plain way players expect: the blue note of F is B, not C♭.
+ */
 export function scaleNotes(tonic: string, type: string): string[] {
-  return Scale.get(`${tonic} ${type}`).notes.map(tidyDoubles);
+  return Scale.get(`${tonic} ${type}`).notes.map(tidy);
 }

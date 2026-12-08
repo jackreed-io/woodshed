@@ -183,3 +183,17 @@ describe('tone layers', () => {
     expect(placeInRange(set.tones, 52, 70).map((n) => n.midi)).toEqual([52, 55, 59, 62, 64, 67]);
   });
 });
+
+describe('spelling of key-wide scales', () => {
+  it('avoids C♭/F♭/E♯/B♯ and double flats in blues and pentatonic scales', () => {
+    for (const tonic of ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']) {
+      const all = [
+        ...names('', tonic, ['blues']),
+        ...names('', tonic, ['minorPentatonic']),
+        ...names('', tonic, ['majorPentatonic']),
+      ];
+      for (const n of all) expect(n, `${tonic}: ${n}`).toMatch(/^([ACDG][#b]?|[EB]b?|F#?)$/);
+    }
+    expect(names('', 'F', ['blues'])).toContain('B');
+  });
+});
