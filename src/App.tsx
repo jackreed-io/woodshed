@@ -1,0 +1,384 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Band, BandState } from './audio/band';
+import { ChartEditor } from './components/ChartEditor';
+import { ChartGrid } from './components/ChartGrid';
+import { InstrumentPanel } from './components/InstrumentPanel';
+import { YouTubePanel } from './components/YouTubePanel';
+import { PRESETS } from './data/presets';
+import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS } from './instruments/defs';
+import { writtenContext } from './instruments/transpose';
+import { locate, nextChange, parseChart, STYLES, StyleId } from './theory/chart';
+import { keyLabel, pretty } from './theory/keys';
+import { LayerId, LAYERS, Role, ROLE_LABELS } from './theory/layers';
+import { useSettings } from './state/settings';
+import { ROLE_COLORS } from './theme';
+
+interface Position {
+  bar: number;
+  span: number;
+  beatInBar: number;
+  /** Beats left in the count-in, or null. */
+  countIn: number | null;
+}
+
+const LEGEND: Role[] = ['root', 'third', 'fifth', 'seventh', 'extension', 'blue', 'scale'];
+
+export function App() {
+  const [settings, update] = useSettings();
+  const parsed = useMemo(() => parseChart(settings.chartText), [settings.chartText]);
+  const chart = parsed.chart;
+  const tempo = settings.tempo ?? chart.tempo;
+  const style: StyleId = settings.style ?? chart.style;
+
+  const [playing, setPlaying] = useState(false);
+  const [pos, setPos] = useState<Position>({ bar: 0, span: 0, beatInBar: 0, countIn: null });
+  const [editing, setEditing] = useState(false);
+  const [ytControls, setYtControls] = useState<{ toggle: () => void } | null>(null);
+
+  // The audio callbacks read the latest state through this ref.
+  const live = useRef<BandState>({ chart, style, tempo, mix: settings.mix, countIn: settings.countIn });
+  live.current = { chart, style, tempo, mix: settings.mix, countIn: settings.countIn };
+
+  const setBeat = useCallback((beat: number) => {
+    const c = live.current.chart;
+    const at = locate(c, beat);
+    setPos((p) =>
+      p.bar === at.barIndex && p.span === at.spanIndex && Math.abs(p.beatInBar - at.beatInBar) < 0.01 && p.countIn === null
+        ? p
+        : { bar: at.barIndex, span: at.spanIndex, beatInBar: at.beatInBar, countIn: null },
+    );
+  }, []);
+
+  const bandRef = useRef<Band | null>(null);
+  if (!bandRef.current) {
+    bandRef.current = new Band(
+      () => live.current,
+      (step) => {
+        if (step < 0) setPos((p) => ({ ...p, countIn: Math.ceil(-step / 2) }));
+        else setBeat(step / 2);
+      },
+    );
+  }
+  const band = bandRef.current;
+
+  useEffect(() => {
+    if (playing && settings.source === 'band') band.applyFeel();
+  }, [band, playing, settings.source, tempo, style]);
+
+  // A different chart: stop and go back to the top.
+  useEffect(() => {
+    band.stop();
+    setPlaying(false);
+    setPos({ bar: 0, span: 0, beatInBar: 0, countIn: null });
+  }, [band, settings.chartText]);
+
+  useEffect(() => () => band.stop(), [band]);
+
+  const togglePlay = async () => {
+    if (settings.source === 'youtube') {
+      ytControls?.toggle();
+      return;
+    }
+    if (playing) {
+      band.stop();
+      setPlaying(false);
+      setPos((p) => ({ ...p, countIn: null }));
+    } else {
+      setPlaying(true);
+      try {
+        await band.start(pos.bar);
+      } catch {
+        setPlaying(false);
+      }
+    }
+  };
+
+  const selectSpan = (bar: number, span: number) => {
+    if (playing && settings.source === 'band') band.seekBar(bar);
+    setPos({ bar, span: playing ? 0 : span, beatInBar: playing ? 0 : chart.bars[bar].spans[span].start, countIn: null });
+  };
+
+  const step = (dir: 1 | -1) => {
+    let { bar, span } = pos;
+    span += dir;
+    if (span < 0) {
+      bar = (bar - 1 + chart.bars.length) % chart.bars.length;
+      span = chart.bars[bar].spans.length - 1;
+    } else if (span >= chart.bars[bar].spans.length) {
+      bar = (bar + 1) % chart.bars.length;
+      span = 0;
+    }
+    selectSpan(bar, span);
+  };
+
+  const onYouTubeBeat = useCallback(
+    (beat: number | null, isPlaying: boolean) => {
+      setPlaying(isPlaying);
+      if (beat === null) return;
+      if (beat < 0) setPos((p) => (p.bar === 0 && p.span === 0 && p.countIn === null && p.beatInBar === 0 ? p : { bar: 0, span: 0, beatInBar: 0, countIn: null }));
+      else setBeat(Math.floor(beat * 2) / 2);
+    },
+    [setBeat],
+  );
+
+  const switchSource = (source: 'band' | 'youtube') => {
+    band.stop();
+    setPlaying(false);
+    update({ source });
+  };
+
+  const safeBar = Math.min(pos.bar, chart.bars.length - 1);
+  const safeSpan = Math.min(pos.span, chart.bars[safeBar].spans.length - 1);
+  const current = chart.bars[safeBar].spans[safeSpan];
+  const upcoming = useMemo(() => nextChange(chart, safeBar, safeSpan), [chart, safeBar, safeSpan]);
+
+  const transposer = settings.instruments.map((id) => INSTRUMENTS[id]).find((d) => d.transpose % 12 !== 0);
+  const showWritten = settings.chartPitch === 'written' && !!transposer;
+  const display = useCallback(
+    (symbol: string) => (showWritten && transposer ? (writtenContext(transposer, chart.key, symbol).symbol ?? symbol) : symbol),
+    [showWritten, transposer, chart.key],
+  );
+  const shownKey = showWritten && transposer ? writtenContext(transposer, chart.key, null).key : chart.key;
+
+  const toggleLayer = (id: LayerId) =>
+    update({ layers: settings.layers.includes(id) ? settings.layers.filter((l) => l !== id) : [...settings.layers, id] });
+  const toggleInstrument = (id: InstrumentId) => {
+    const next = settings.instruments.includes(id) ? settings.instruments.filter((i) => i !== id) : [...settings.instruments, id];
+    update({ instruments: INSTRUMENT_ORDER.filter((i) => next.includes(i)) });
+  };
+  const onPlayNote = useCallback((midi: number) => void band.playNote(midi), [band]);
+  // Stable callbacks so instrument panels only re-render when their chord changes.
+  const latest = useRef(settings);
+  latest.current = settings;
+  const onRegister = useCallback((id: InstrumentId, reg: string) => update({ registers: { ...latest.current.registers, [id]: reg } }), [update]);
+  const onFocusFret = useCallback((id: InstrumentId, fret: number | null) => update({ focusFret: { ...latest.current.focusFret, [id]: fret } }), [update]);
+  const loadChart = (text: string) => update({ chartText: text, tempo: null, style: null, barOneAt: 0 });
+  const presetId = PRESETS.find((p) => p.text === settings.chartText)?.id ?? '';
+  const beatDots = Array.from({ length: chart.beatsPerBar }, (_, i) => i);
+  const ytWaiting = settings.source === 'youtube' && !ytControls;
+
+  return (
+    <div className="app">
+      <header className="top">
+        <div className="brand">
+          <span className="logo" aria-hidden="true">
+            ♪
+          </span>
+          <div>
+            <h1>Woodshed</h1>
+            <p>See what to play, while you play.</p>
+          </div>
+        </div>
+        <div className="top-actions">
+          <select value={presetId} onChange={(e) => { const p = PRESETS.find((x) => x.id === e.target.value); if (p) loadChart(p.text); }} aria-label="Choose a chart">
+            {!presetId && <option value="">{chart.title}</option>}
+            {PRESETS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {parseChart(p.text).chart.title}
+              </option>
+            ))}
+          </select>
+          <button className="btn" onClick={() => setEditing(true)}>
+            Edit chart
+          </button>
+        </div>
+      </header>
+
+      <div className="now">
+        <button className={`play${playing ? ' playing' : ''}`} onClick={togglePlay} disabled={ytWaiting} aria-label={playing ? 'Stop' : 'Play'}>
+          {playing ? '■' : '▶'}
+        </button>
+        <div className="now-chord">
+          <span className="now-label">{pos.countIn !== null ? 'Count-in' : 'Now'}</span>
+          <span className="now-symbol">{pos.countIn !== null ? pos.countIn : current.symbol ? pretty(display(current.symbol)) : 'N.C.'}</span>
+        </div>
+        <div className="now-next">
+          <span className="now-label">Next</span>
+          <span className="next-symbol">{upcoming ? (upcoming.symbol ? pretty(display(upcoming.symbol)) : 'N.C.') : '—'}</span>
+        </div>
+        <div className="beats" aria-hidden="true">
+          {beatDots.map((i) => (
+            <span key={i} className={`beat${playing && pos.countIn === null && Math.floor(pos.beatInBar) === i ? ' on' : ''}`} />
+          ))}
+        </div>
+        <div className="steppers">
+          <button className="btn" onClick={() => step(-1)} aria-label="Previous chord">
+            ‹
+          </button>
+          <button className="btn" onClick={() => step(1)} aria-label="Next chord">
+            ›
+          </button>
+        </div>
+      </div>
+
+      <main>
+        <section className="panel">
+          <div className="panel-head">
+            <h2>
+              {chart.title} <span className="tag">{keyLabel(shownKey)}</span>
+            </h2>
+            {transposer && (
+              <div className="seg" role="group" aria-label="Chart pitch">
+                <button className={settings.chartPitch === 'concert' ? 'on' : ''} onClick={() => update({ chartPitch: 'concert' })}>
+                  Concert
+                </button>
+                <button className={settings.chartPitch === 'written' ? 'on' : ''} onClick={() => update({ chartPitch: 'written' })}>
+                  {transposer.short} {transposer.transposingLabel}
+                </button>
+              </div>
+            )}
+          </div>
+          {parsed.warnings.length > 0 && <p className="warn">{parsed.warnings[0]}</p>}
+          <ChartGrid chart={chart} display={display} bar={safeBar} span={safeSpan} beatInBar={pos.beatInBar} playing={playing && pos.countIn === null} onSelect={selectSpan} />
+
+          <div className="transport">
+            <div className="seg" role="group" aria-label="Backing source">
+              <button className={settings.source === 'band' ? 'on' : ''} onClick={() => switchSource('band')}>
+                Built-in band
+              </button>
+              <button className={settings.source === 'youtube' ? 'on' : ''} onClick={() => switchSource('youtube')}>
+                YouTube
+              </button>
+            </div>
+            <div className="tempo">
+              <button className="btn" onClick={() => update({ tempo: Math.max(30, tempo - 4) })} aria-label="Slower">
+                −
+              </button>
+              <label>
+                <input type="number" min={30} max={320} value={tempo} onChange={(e) => { const t = Number(e.target.value); if (t >= 30 && t <= 320) update({ tempo: t }); }} aria-label="Tempo" />
+                <span>bpm</span>
+              </label>
+              <button className="btn" onClick={() => update({ tempo: Math.min(320, tempo + 4) })} aria-label="Faster">
+                +
+              </button>
+            </div>
+            {settings.source === 'band' && (
+              <>
+                <select value={style} onChange={(e) => update({ style: e.target.value as StyleId })} aria-label="Style">
+                  {STYLES.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+                <div className="mix">
+                  {(['drums', 'bass', 'keys', 'click'] as const).map((part) => (
+                    <label key={part} className={`check${settings.mix[part] ? ' on' : ''}`}>
+                      <input type="checkbox" checked={settings.mix[part]} onChange={() => update({ mix: { ...settings.mix, [part]: !settings.mix[part] } })} />
+                      {part}
+                    </label>
+                  ))}
+                  <label className={`check${settings.countIn ? ' on' : ''}`}>
+                    <input type="checkbox" checked={settings.countIn} onChange={() => update({ countIn: !settings.countIn })} />
+                    count-in
+                  </label>
+                </div>
+              </>
+            )}
+          </div>
+          {settings.source === 'youtube' && (
+            <YouTubePanel
+              url={settings.youtubeUrl}
+              barOneAt={settings.barOneAt}
+              tempo={tempo}
+              onUrl={(youtubeUrl) => update({ youtubeUrl, barOneAt: 0 })}
+              onBarOneAt={(barOneAt) => update({ barOneAt: Math.max(0, barOneAt) })}
+              onTempo={(t) => update({ tempo: t })}
+              onBeat={onYouTubeBeat}
+              onControls={setYtControls}
+            />
+          )}
+        </section>
+
+        <section className="panel">
+          <div className="panel-head">
+            <h2>What to show</h2>
+            <div className="seg" role="group" aria-label="Labels">
+              <button className={settings.labelMode === 'names' ? 'on' : ''} onClick={() => update({ labelMode: 'names' })}>
+                Note names
+              </button>
+              <button className={settings.labelMode === 'degrees' ? 'on' : ''} onClick={() => update({ labelMode: 'degrees' })}>
+                Degrees
+              </button>
+            </div>
+          </div>
+          <div className="layer-groups">
+            <div>
+              <h3>Follows each chord</h3>
+              <div className="checks">
+                {LAYERS.filter((l) => l.followsChord).map((l) => (
+                  <label key={l.id} className={`check${settings.layers.includes(l.id) ? ' on' : ''}`} title={l.hint}>
+                    <input type="checkbox" checked={settings.layers.includes(l.id)} onChange={() => toggleLayer(l.id)} />
+                    {l.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div>
+              <h3>Stays put for the whole tune</h3>
+              <div className="checks">
+                {LAYERS.filter((l) => !l.followsChord).map((l) => (
+                  <label key={l.id} className={`check${settings.layers.includes(l.id) ? ' on' : ''}`} title={l.hint}>
+                    <input type="checkbox" checked={settings.layers.includes(l.id)} onChange={() => toggleLayer(l.id)} />
+                    {l.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="legend">
+            {LEGEND.map((r) => (
+              <span key={r}>
+                <i style={{ background: ROLE_COLORS[r] }} />
+                {ROLE_LABELS[r]}
+              </span>
+            ))}
+          </div>
+          <div className="inst-pick">
+            <h3>Instruments</h3>
+            <div className="checks">
+              {INSTRUMENT_ORDER.map((id) => (
+                <label key={id} className={`check${settings.instruments.includes(id) ? ' on' : ''}`}>
+                  <input type="checkbox" checked={settings.instruments.includes(id)} onChange={() => toggleInstrument(id)} />
+                  {INSTRUMENTS[id].short}
+                </label>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {settings.instruments.map((id) => (
+          <InstrumentPanel
+            key={id}
+            def={INSTRUMENTS[id]}
+            concertKey={chart.key}
+            concertSymbol={current.symbol}
+            layers={settings.layers}
+            labelMode={settings.labelMode}
+            registerId={settings.registers[id]}
+            focusFret={settings.focusFret[id] ?? null}
+            onRegister={onRegister}
+            onFocusFret={onFocusFret}
+            onPlay={onPlayNote}
+          />
+        ))}
+        {settings.instruments.length === 0 && <p className="empty-app">Pick an instrument above to see its notes.</p>}
+      </main>
+
+      <footer>
+        Woodshed v0.1 · chords are entered in concert pitch · tap any note, key or dot to hear it
+      </footer>
+
+      {editing && (
+        <ChartEditor
+          text={settings.chartText}
+          onClose={() => setEditing(false)}
+          onApply={(text) => {
+            loadChart(text);
+            setEditing(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}

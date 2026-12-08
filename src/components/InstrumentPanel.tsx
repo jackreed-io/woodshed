@@ -1,0 +1,129 @@
+import { memo, useCallback, useMemo } from 'react';
+import { InstrumentDef, InstrumentId, registerOf } from '../instruments/defs';
+import { soundingMidi, writtenContext } from '../instruments/transpose';
+import { parseChord } from '../theory/chords';
+import { Key, keyLabel, pretty } from '../theory/keys';
+import { buildToneSet, LayerId, placeInRange } from '../theory/layers';
+import { Fretboard } from './Fretboard';
+import { Keyboard } from './Keyboard';
+import { LabelMode } from './labels';
+import { NoteStrip } from './NoteStrip';
+
+interface Props {
+  def: InstrumentDef;
+  concertKey: Key;
+  concertSymbol: string | null;
+  layers: LayerId[];
+  labelMode: LabelMode;
+  registerId: string | undefined;
+  focusFret: number | null;
+  onRegister: (instrument: InstrumentId, registerId: string) => void;
+  onFocusFret: (instrument: InstrumentId, fret: number | null) => void;
+  /** Play a sounding (concert) MIDI note. */
+  onPlay: (midi: number) => void;
+}
+
+const POSITIONS: { label: string; value: number | null }[] = [
+  { label: 'Whole neck', value: null },
+  { label: 'Open position', value: 0 },
+  { label: '3rd position', value: 3 },
+  { label: '5th position', value: 5 },
+  { label: '7th position', value: 7 },
+  { label: '9th position', value: 9 },
+  { label: '12th position', value: 12 },
+];
+
+function InstrumentPanelImpl({ def, concertKey, concertSymbol, layers, labelMode, registerId, focusFret, onRegister, onFocusFret, onPlay }: Props) {
+  const ctx = useMemo(() => writtenContext(def, concertKey, concertSymbol), [def, concertKey, concertSymbol]);
+  const chord = useMemo(() => (ctx.symbol ? parseChord(ctx.symbol) : null), [ctx.symbol]);
+  const toneSet = useMemo(() => buildToneSet({ chord, key: ctx.key, layers }), [chord, ctx.key, layers]);
+  const register = registerOf(def, registerId);
+  const placed = useMemo(() => placeInRange(toneSet.tones, register.low, register.high), [toneSet, register]);
+  const clef = register.clef ?? def.clef;
+  const showWhy = chord && toneSet.chordScale && layers.includes('chordScale');
+  const onPlayWritten = useCallback((written: number) => onPlay(soundingMidi(def, written)), [onPlay, def]);
+
+  return (
+    <section className="panel instrument">
+      <header className="inst-head">
+        <div>
+          <h2>
+            {def.name}
+            {def.transposingLabel && <span className="tag">reads {def.transposingLabel}</span>}
+          </h2>
+          <p className="inst-sub">
+            {ctx.transposed ? (
+              <>
+                You read <b>{keyLabel(ctx.key)}</b> · the band is in {keyLabel(concertKey)}
+              </>
+            ) : (
+              <>Key of {keyLabel(ctx.key)}</>
+            )}
+          </p>
+        </div>
+        <div className="inst-chord">
+          <div className="inst-chord-symbol">{ctx.symbol ? pretty(ctx.symbol) : '—'}</div>
+          {ctx.transposed && concertSymbol && <div className="inst-chord-concert">sounds {pretty(concertSymbol)}</div>}
+        </div>
+      </header>
+
+      <div className="inst-meta">
+        <div className="summary">
+          {toneSet.summary.length ? toneSet.summary.map((s) => <span key={s}>{s}</span>) : <span className="muted">Pick something to show under “What to show”.</span>}
+        </div>
+        <select value={register.id} onChange={(e) => onRegister(def.id, e.target.value)} aria-label="Register">
+          {def.registers.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      {showWhy && <p className="why">{toneSet.chordScale!.why}</p>}
+
+      <div className="paper">
+        {placed.length > 0 ? (
+          <NoteStrip
+            notes={placed}
+            clef={clef}
+            rangeLow={register.low}
+            rangeHigh={register.high}
+            fingerings={def.view === 'clarinet'}
+            onPlay={onPlayWritten}
+          />
+        ) : (
+          <p className="empty">{concertSymbol ? 'Nothing selected to show.' : 'No chord here — rest, or turn on a key-wide scale.'}</p>
+        )}
+      </div>
+
+      {def.view === 'clarinet' && placed.length > 0 && (
+        <p className="diagram-key">
+          <b>Reading the diagrams:</b> filled = pressed. Top three holes are your left hand, bottom three your right. The circle on the left is the left-thumb hole (on the back), with the register key above it. Tap a note to hear it at concert pitch.
+        </p>
+      )}
+
+      {def.view === 'fretboard' && def.strings && (
+        <div className="neck">
+          <div className="neck-tools">
+            <select value={focusFret === null ? 'all' : String(focusFret)} onChange={(e) => onFocusFret(def.id, e.target.value === 'all' ? null : Number(e.target.value))} aria-label="Neck position">
+              {POSITIONS.map((p) => (
+                <option key={p.label} value={p.value === null ? 'all' : String(p.value)}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Fretboard strings={def.strings} frets={def.frets ?? 15} tones={toneSet.tones} labelMode={labelMode} focus={focusFret} onPlay={onPlay} />
+        </div>
+      )}
+
+      {def.view === 'keyboard' && (
+        <div className="neck">
+          <Keyboard low={register.low} high={register.high - 1} tones={toneSet.tones} labelMode={labelMode} onPlay={onPlay} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+export const InstrumentPanel = memo(InstrumentPanelImpl);

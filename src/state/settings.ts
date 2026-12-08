@@ -1,0 +1,73 @@
+import { useCallback, useEffect, useState } from 'react';
+import { PRESETS } from '../data/presets';
+import { InstrumentId } from '../instruments/defs';
+import { StyleId } from '../theory/chart';
+import { LayerId } from '../theory/layers';
+import { LabelMode } from '../components/labels';
+import { Mix } from '../audio/band';
+
+export interface Settings {
+  chartText: string;
+  /** Overrides of what the chart text says; null = follow the chart. */
+  tempo: number | null;
+  style: StyleId | null;
+  layers: LayerId[];
+  instruments: InstrumentId[];
+  registers: Partial<Record<InstrumentId, string>>;
+  focusFret: Partial<Record<InstrumentId, number | null>>;
+  labelMode: LabelMode;
+  mix: Mix;
+  countIn: boolean;
+  source: 'band' | 'youtube';
+  youtubeUrl: string;
+  /** Video time (seconds) at which bar 1 of the chart starts. */
+  barOneAt: number;
+  /** Show the chart in concert pitch or as read by the first transposing instrument. */
+  chartPitch: 'concert' | 'written';
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  chartText: PRESETS[0].text,
+  tempo: null,
+  style: null,
+  layers: ['chordTones', 'chordScale'],
+  instruments: ['clarinet', 'guitar'],
+  registers: {},
+  focusFret: {},
+  labelMode: 'names',
+  mix: { drums: true, bass: true, keys: true, click: false },
+  countIn: true,
+  source: 'band',
+  youtubeUrl: '',
+  barOneAt: 0,
+  chartPitch: 'concert',
+};
+
+const STORAGE_KEY = 'woodshed.settings.v1';
+
+function load(): Settings {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    const saved = JSON.parse(raw) as Partial<Settings>;
+    return { ...DEFAULT_SETTINGS, ...saved, mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) } };
+  } catch {
+    // Storage can be unavailable (private mode, sandboxed previews) — just use defaults.
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function useSettings(): [Settings, (patch: Partial<Settings>) => void] {
+  const [settings, setSettings] = useState<Settings>(load);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    } catch {
+      /* not persisted; fine */
+    }
+  }, [settings]);
+
+  const update = useCallback((patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })), []);
+  return [settings, update];
+}
