@@ -9,6 +9,7 @@
 - **Play-along lane** — a Guitar-Hero-style scroll on a real staff: each note is a bar as long as it lasts, coloured by its job in the chord, sliding into a play line, with chord symbols riding above and the current + next fingering beside it. The band can play the line so you hear it.
 - **Lane content** — the tune's melody, or an exercise generated from the changes: arpeggios, chord scales, or a voice-led guide-tone line. Works on every chart.
 - **MusicXML import** — load a lead sheet (.musicxml, .xml, .mxl) from MuseScore, Songscription or iReal Pro's export: chords and melody come in, transposing parts are converted to concert pitch.
+- **Concert-pitch ghost** — on a transposing instrument the lane also shows the concert chords and notes, faded, under what you read (and "sounds A" beside the fingering), so you learn the transposition as you go. One checkbox turns it off.
 - **Light-up current note** — the note under the play line is highlighted on the fingering cards, fretboard and keyboard.
 
 - **Chord charts in concert pitch** — plain-text format (chords and melody), ten starter charts, live editor with error messages.

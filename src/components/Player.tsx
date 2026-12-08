@@ -22,6 +22,11 @@ interface Props {
   getBeat: () => number;
   /** Reports the sounding MIDI note under the play line (null between notes). */
   onNote: (soundingMidi: number | null) => void;
+  /**
+   * For transposing instruments: also show the concert-pitch chords and notes,
+   * faded, so the player can see what they are transposing from.
+   */
+  ghost: boolean;
 }
 
 interface Drawn {
@@ -33,10 +38,12 @@ interface Drawn {
   degree: string;
   y: number;
   step: number;
+  /** Concert-pitch twin of this note (only when the ghost view is on). */
+  ghostName?: string;
+  ghostY?: number;
 }
 
 const GUTTER = 44;
-const CHORD_LANE = 30;
 const OUTSIDE = '#3f3b33';
 const LETTER_STEPS: Record<string, number> = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
 
@@ -45,7 +52,7 @@ const LETTER_STEPS: Record<string, number> = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 
  * length is its duration, scrolling right-to-left into a fixed play line.
  * Chord symbols ride above. Colours show each note's job in the chord of the moment.
  */
-function PlayerImpl({ chart, line, def, getBeat, onNote }: Props) {
+function PlayerImpl({ chart, line, def, getBeat, onNote, ghost }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const scroller = useRef<SVGGElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
@@ -55,6 +62,9 @@ function PlayerImpl({ chart, line, def, getBeat, onNote }: Props) {
   const px = width < 560 ? 54 : 66;
   const nowX = Math.max(GUTTER + 34, Math.round(width * 0.24));
   const clef = def.clef;
+  // Only instruments that read in another key (not just another octave) have something to ghost.
+  const showGhost = ghost && mod12(def.transpose) !== 0;
+  const chordLane = showGhost ? 48 : 30;
 
   useEffect(() => {
     const el = wrap.current;
@@ -80,6 +90,15 @@ function PlayerImpl({ chart, line, def, getBeat, onNote }: Props) {
       }
       return cache.get(k)!;
     };
+    const concertCache = new Map<string, Map<number, string>>();
+    const concertName = (symbol: string | null, midi: number) => {
+      const k = symbol ?? '';
+      if (!concertCache.has(k)) {
+        const set = buildToneSet({ chord: symbol ? parseChord(symbol) : null, key: chart.key, layers: ['chordTones', 'chordScale'] });
+        concertCache.set(k, new Map(set.tones.map((t) => [t.pc, t.name])));
+      }
+      return concertCache.get(k)!.get(mod12(midi)) ?? spellPcInKey(midi, chart.key);
+    };
     const symbolAt = (beat: number) => {
       const bar = chart.bars[Math.min(chart.bars.length - 1, Math.floor(beat / chart.beatsPerBar))];
       const inBar = beat - Math.floor(beat / chart.beatsPerBar) * chart.beatsPerBar;
@@ -94,17 +113,28 @@ function PlayerImpl({ chart, line, def, getBeat, onNote }: Props) {
       const step = octaveForSpelling(written, name) * 7 + LETTER_STEPS[Note.get(name).letter] - bottom;
       maxStep = Math.max(maxStep, step);
       minStep = Math.min(minStep, step);
-      return { start: n.start, beats: n.beats, written, name, step, color: tone ? ROLE_COLORS[tone.role] : OUTSIDE, degree: tone?.degree ?? '' };
+      // The same note at concert pitch: what the band (and a piano) would call it.
+      const ghostName = showGhost ? concertName(symbolAt(n.start), n.midi) : undefined;
+      const ghostStep = ghostName ? octaveForSpelling(n.midi, ghostName) * 7 + LETTER_STEPS[Note.get(ghostName).letter] - bottom : undefined;
+      if (ghostStep !== undefined) {
+        maxStep = Math.max(maxStep, ghostStep);
+        minStep = Math.min(minStep, ghostStep);
+      }
+      return { start: n.start, beats: n.beats, written, name, step, ghostName, ghostStep, color: tone ? ROLE_COLORS[tone.role] : OUTSIDE, degree: tone?.degree ?? '' };
     });
     const padAbove = 26 + (maxStep - 8) * 5;
-    const padBelow = 14 + -minStep * 5;
-    const top = CHORD_LANE + padAbove;
-    const notes: Drawn[] = raw.map((n) => ({ ...n, y: top + 40 - n.step * 5 }));
+    const padBelow = (showGhost ? 26 : 14) + -minStep * 5;
+    const top = chordLane + padAbove;
+    const notes: Drawn[] = raw.map((n) => ({ ...n, y: top + 40 - n.step * 5, ghostY: n.ghostStep === undefined ? undefined : top + 40 - n.ghostStep * 5 }));
     const chords = chart.bars.flatMap((bar, b) =>
-      bar.spans.map((s) => ({ beat: b * chart.beatsPerBar + s.start, label: s.symbol ? pretty(writtenContext(def, chart.key, s.symbol).symbol ?? s.symbol) : 'N.C.' })),
+      bar.spans.map((s) => ({
+        beat: b * chart.beatsPerBar + s.start,
+        label: s.symbol ? pretty(writtenContext(def, chart.key, s.symbol).symbol ?? s.symbol) : 'N.C.',
+        concert: s.symbol ? pretty(s.symbol) : 'N.C.',
+      })),
     );
     return { notes, chords, top, padAbove, height: top + 40 + padBelow };
-  }, [chart, line, def, clef]);
+  }, [chart, line, def, clef, showGhost, chordLane]);
 
   // Clef in a fixed gutter, drawn by VexFlow so it matches the staff below.
   useEffect(() => {
@@ -114,10 +144,10 @@ function PlayerImpl({ chart, line, def, getBeat, onNote }: Props) {
     const renderer = new Renderer(el, Renderer.Backends.SVG);
     renderer.resize(GUTTER, layout.height);
     const ctx = renderer.getContext();
-    const stave = new Stave(0, CHORD_LANE, GUTTER + 20, { space_above_staff_ln: layout.padAbove / 10, fill_style: '#5d584c', left_bar: false, right_bar: false });
+    const stave = new Stave(0, chordLane, GUTTER + 20, { space_above_staff_ln: layout.padAbove / 10, fill_style: '#5d584c', left_bar: false, right_bar: false });
     stave.addClef(clef);
     stave.setContext(ctx).draw();
-  }, [layout.height, layout.padAbove, clef]);
+  }, [layout.height, layout.padAbove, clef, chordLane]);
 
   // Scroll on every animation frame without re-rendering React.
   const live = useRef({ getBeat, onNote, line, total, px, nowX, layout });
@@ -179,9 +209,16 @@ function PlayerImpl({ chart, line, def, getBeat, onNote }: Props) {
                   </g>
                 ))}
                 {chords.map((c, i) => (
-                  <text key={i} x={c.beat * px + 4} y={20} className="lane-chord">
-                    {c.label}
-                  </text>
+                  <g key={i}>
+                    <text x={c.beat * px + 4} y={20} className="lane-chord">
+                      {c.label}
+                    </text>
+                    {showGhost && (
+                      <text x={c.beat * px + 4} y={39} className="lane-chord-ghost">
+                        {c.concert}
+                      </text>
+                    )}
+                  </g>
                 ))}
                 {notes.map((n, i) => {
                   const x = n.start * px + 2;
@@ -189,6 +226,12 @@ function PlayerImpl({ chart, line, def, getBeat, onNote }: Props) {
                   const on = k === 0 && i === active;
                   return (
                     <g key={i}>
+                      {n.ghostY !== undefined && (
+                        <g className="lane-ghost">
+                          <rect x={x} y={n.ghostY - 5} width={w} height={10} rx={5} />
+                          <text x={x + 1} y={n.ghostY + 16}>{pretty(n.ghostName!)}</text>
+                        </g>
+                      )}
                       {ledger(n, x)}
                       <rect x={x} y={n.y - 5} width={w} height={10} rx={5} fill={n.color} opacity={on ? 1 : 0.9} stroke={on ? INK : 'none'} strokeWidth={on ? 2 : 0} />
                       <text x={x + 1} y={n.y - 9} className="lane-note">
@@ -201,7 +244,12 @@ function PlayerImpl({ chart, line, def, getBeat, onNote }: Props) {
             ))}
           </g>
           <rect x={0} y={0} width={GUTTER} height={height} fill="var(--paper)" />
-          <line x1={nowX} x2={nowX} y1={CHORD_LANE - 4} y2={height - 14} className="lane-now" />
+          {showGhost && (
+            <text x={3} y={39} className="lane-ghost-tag">
+              concert
+            </text>
+          )}
+          <line x1={nowX} x2={nowX} y1={chordLane - 4} y2={height - 14} className="lane-now" />
         </svg>
         <div ref={gutter} className="lane-gutter" aria-hidden="true" />
       </div>
@@ -219,6 +267,7 @@ function PlayerImpl({ chart, line, def, getBeat, onNote }: Props) {
                     <sub>{Note.octave(Note.fromMidi(n.written))}</sub>
                   </span>
                   {n.degree && <span className="degree">{n.degree}</span>}
+                  {n.ghostName && <span className="nn-concert">sounds {pretty(n.ghostName)}</span>}
                   {fingering && (
                     <>
                       <ClarinetDiagram fingering={fingering} width={label === 'Next' ? 40 : 54} />

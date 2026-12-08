@@ -231,3 +231,11 @@ footer { text-align: center; color: #6f7686; font-size: 12px; padding: 22px 8px 
   .nownext { border-left: none; padding-left: 0; border-top: 1px solid rgba(29, 27, 22, 0.15); padding-top: 8px; justify-content: center; }
   .seg button { padding: 6px 8px; font-size: 13px; }
 }
+
+/* concert-pitch ghost in the lane */
+.lane-ghost rect { fill: rgba(29, 27, 22, 0.1); stroke: rgba(29, 27, 22, 0.3); stroke-width: 1; stroke-dasharray: 3 2; }
+.lane-ghost text { font-size: 9.5px; font-weight: 600; font-style: italic; fill: rgba(29, 27, 22, 0.42); }
+.lane-chord-ghost { font-size: 13px; font-weight: 600; font-style: italic; fill: rgba(29, 27, 22, 0.42); }
+.lane-ghost-tag { font-size: 8.5px; font-style: italic; fill: rgba(29, 27, 22, 0.5); }
+.nn-concert { font-size: 10.5px; font-style: italic; color: rgba(29, 27, 22, 0.5); }
+.ghost-toggle { margin-bottom: 10px; }

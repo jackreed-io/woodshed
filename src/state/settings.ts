@@ -27,6 +27,8 @@ export interface Settings {
   chartPitch: 'concert' | 'written';
   /** What the scrolling player shows: the tune, or an exercise generated from the chords. */
   lineKind: LineKind;
+  /** Show faded concert-pitch chords and notes in the lane (transposing instruments only). */
+  concertGhost: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -45,6 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   barOneAt: 0,
   chartPitch: 'concert',
   lineKind: 'melody',
+  concertGhost: true,
 };
 
 const STORAGE_KEY = 'woodshed.settings.v1';

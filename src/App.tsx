@@ -332,8 +332,14 @@ export function App() {
               ))}
             </div>
           </div>
+          {lead.transpose % 12 !== 0 && (
+            <label className={`check ghost-toggle${settings.concertGhost ? ' on' : ''}`} title="Show the concert-pitch chords and notes, faded, alongside what you read">
+              <input type="checkbox" checked={settings.concertGhost} onChange={() => update({ concertGhost: !settings.concertGhost })} />
+              Concert-pitch ghost ({keyLabel(chart.key)})
+            </label>
+          )}
           <div className="paper">
-            <Player chart={chart} line={line} def={lead} getBeat={getBeat} onNote={setLineNote} />
+            <Player chart={chart} line={line} def={lead} getBeat={getBeat} onNote={setLineNote} ghost={settings.concertGhost} />
           </div>
         </section>
 
