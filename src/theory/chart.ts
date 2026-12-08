@@ -21,6 +21,8 @@ export interface ChordSpan {
 export interface Bar {
   spans: ChordSpan[];
   section?: string;
+  /** Key in force for this bar (a `key:` line between bars changes it from there on). */
+  key: Key;
 }
 
 export interface Chart {
@@ -64,6 +66,7 @@ export function parseChart(text: string): ParseResult {
   let style: StyleId = 'straight';
   const bars: Bar[] = [];
   const melodyLines: string[] = [];
+  let currentKey: Key = key;
 
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
@@ -81,7 +84,9 @@ export function parseChart(text: string): ParseResult {
       else if (field === 'key') {
         const k = parseKey(value);
         if (k) {
-          key = k;
+          // The first key is the chart's home key; later ones are key changes.
+          if (bars.length === 0) key = k;
+          currentKey = k;
           keyGiven = true;
         } else warnings.push(`Couldn't read key "${value}".`);
       } else if (field === 'tempo' || field === 'bpm') {
@@ -148,18 +153,20 @@ export function parseChart(text: string): ParseResult {
           spans.push({ symbol, start: t * slot, beats: slot });
         });
       }
-      bars.push({ spans, section: i === 0 ? section : undefined });
+      bars.push({ spans, section: i === 0 ? section : undefined, key: currentKey });
     });
   }
 
   if (bars.length === 0) {
     warnings.push('No bars found — add a line like | C | F | G7 | C |');
-    bars.push({ spans: [{ symbol: null, start: 0, beats: beatsPerBar }] });
+    bars.push({ spans: [{ symbol: null, start: 0, beats: beatsPerBar }], key: currentKey });
   }
 
   if (!keyGiven) {
     const guess = guessKey(bars);
     if (guess) key = guess;
+    const guessed = key;
+    bars.forEach((b) => (b.key = guessed));
   }
 
   const melody = parseMelody(melodyLines, beatsPerBar);

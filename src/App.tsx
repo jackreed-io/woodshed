@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Band, BandState } from './audio/band';
 import { ChartEditor } from './components/ChartEditor';
 import { ChartGrid } from './components/ChartGrid';
+import { DrillBar } from './components/DrillBar';
+import { Fretboard } from './components/Fretboard';
+import { Keyboard } from './components/Keyboard';
+import { SheetMusic } from './components/SheetMusic';
 import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
 import { YouTubePanel } from './components/YouTubePanel';
@@ -10,8 +14,10 @@ import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS, registerOf } from './instr
 import { writtenContext } from './instruments/transpose';
 import { locate, nextChange, parseChart, STYLES, StyleId } from './theory/chart';
 import { buildExercise, LINE_KINDS, LineKind } from './theory/exercises';
+import { parseChord } from './theory/chords';
+import { buildDrill } from './theory/drills';
 import { keyLabel, pretty } from './theory/keys';
-import { LayerId, LAYERS, Role, ROLE_LABELS } from './theory/layers';
+import { buildToneSet, LayerId, LAYERS, Role, ROLE_LABELS } from './theory/layers';
 import { useSettings } from './state/settings';
 import { ROLE_COLORS } from './theme';
 
@@ -46,7 +52,9 @@ export function App() {
     () => (lineKind === 'melody' ? chart.melody : buildExercise(chart, chart.key, lineKind, leadRegister.low - lead.transpose)),
     [chart, lineKind, leadRegister.low, lead.transpose],
   );
-  const [lineNote, setLineNote] = useState<number | null>(null);
+  const [lineIdx, setLineIdx] = useState(-1);
+  const lineNote = lineIdx >= 0 && lineIdx < line.length ? line[lineIdx].midi : null;
+  const [stage, setStage] = useState(false);
   const ytBeat = useRef<number | null>(null);
 
   // The audio callbacks read the latest state through this ref.
@@ -158,10 +166,14 @@ export function App() {
   const transposer = settings.instruments.map((id) => INSTRUMENTS[id]).find((d) => d.transpose % 12 !== 0);
   const showWritten = settings.chartPitch === 'written' && !!transposer;
   const display = useCallback(
-    (symbol: string) => (showWritten && transposer ? (writtenContext(transposer, chart.key, symbol).symbol ?? symbol) : symbol),
-    [showWritten, transposer, chart.key],
+    (symbol: string, barIndex?: number) => {
+      const key = chart.bars[Math.min(barIndex ?? safeBar, chart.bars.length - 1)].key;
+      return showWritten && transposer ? (writtenContext(transposer, key, symbol).symbol ?? symbol) : symbol;
+    },
+    [showWritten, transposer, chart, safeBar],
   );
-  const shownKey = showWritten && transposer ? writtenContext(transposer, chart.key, null).key : chart.key;
+  const barKey = chart.bars[safeBar].key;
+  const shownKey = showWritten && transposer ? writtenContext(transposer, barKey, null).key : barKey;
 
   const toggleLayer = (id: LayerId) =>
     update({ layers: settings.layers.includes(id) ? settings.layers.filter((l) => l !== id) : [...settings.layers, id] });
@@ -175,13 +187,58 @@ export function App() {
   latest.current = settings;
   const onRegister = useCallback((id: InstrumentId, reg: string) => update({ registers: { ...latest.current.registers, [id]: reg } }), [update]);
   const onFocusFret = useCallback((id: InstrumentId, fret: number | null) => update({ focusFret: { ...latest.current.focusFret, [id]: fret } }), [update]);
-  const loadChart = (text: string) => update({ chartText: text, tempo: null, style: null, barOneAt: 0 });
+  const loadChart = (text: string) => update({ chartText: text, tempo: null, style: null, barOneAt: 0, isDrill: false });
+
+  // ── Drills: a generated chart for the lead instrument ─────────────────
+  const drillInstrument = useMemo(
+    () => ({ transpose: lead.transpose, low: leadRegister.low, high: leadRegister.high, top: Math.max(...lead.registers.map((r) => r.high)) }),
+    [lead, leadRegister],
+  );
+  const drillText = useMemo(() => buildDrill(settings.drill, drillInstrument), [settings.drill, drillInstrument]);
+  useEffect(() => {
+    // While a drill is loaded, changing its options (or the instrument/register) rebuilds it.
+    if (settings.isDrill && drillText !== settings.chartText) update({ chartText: drillText, tempo: null, style: null });
+  }, [settings.isDrill, settings.chartText, drillText, update]);
+  const startDrill = () => update({ chartText: drillText, tempo: null, style: null, barOneAt: 0, isDrill: true, lineKind: 'melody', source: 'band' });
+
+  // ── Full-screen practice view ─────────────────────────────────────────
+  const enterStage = () => {
+    setStage(true);
+    try {
+      void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    } catch {
+      /* fullscreen not allowed here; the stage layout still fills the window */
+    }
+  };
+  const leaveStage = () => {
+    setStage(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  };
+  const keyHandler = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  keyHandler.current = (e) => {
+    const tag = (e.target as HTMLElement | null)?.tagName ?? '';
+    if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(tag)) return;
+    if (e.key === ' ') {
+      e.preventDefault();
+      void togglePlay();
+    } else if (e.key === 'Escape' && stage && !document.fullscreenElement) leaveStage();
+  };
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => keyHandler.current(e);
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, []);
+  const leadCtx = writtenContext(lead, barKey, current.symbol);
+  const leadTones = useMemo(
+    () => buildToneSet({ chord: leadCtx.symbol ? parseChord(leadCtx.symbol) : null, key: leadCtx.key, layers: settings.layers }).tones,
+    [leadCtx.symbol, leadCtx.key, settings.layers],
+  );
   const presetId = PRESETS.find((p) => p.text === settings.chartText)?.id ?? '';
   const beatDots = Array.from({ length: chart.beatsPerBar }, (_, i) => i);
   const ytWaiting = settings.source === 'youtube' && !ytControls;
 
   return (
-    <div className="app">
+    <div className={`app${stage ? ' stage' : ''}`}>
       <header className="top">
         <div className="brand">
           <span className="logo" aria-hidden="true">
@@ -223,6 +280,17 @@ export function App() {
           {beatDots.map((i) => (
             <span key={i} className={`beat${playing && pos.countIn === null && Math.floor(pos.beatInBar) === i ? ' on' : ''}`} />
           ))}
+        </div>
+        <div className="tempo now-tempo">
+          <button className="btn" onClick={() => update({ tempo: Math.max(30, tempo - 4) })} aria-label="Slower">
+            −
+          </button>
+          <span>
+            <b>{tempo}</b> bpm
+          </span>
+          <button className="btn" onClick={() => update({ tempo: Math.min(320, tempo + 4) })} aria-label="Faster">
+            +
+          </button>
         </div>
         <div className="steppers">
           <button className="btn" onClick={() => step(-1)} aria-label="Previous chord">
@@ -313,7 +381,7 @@ export function App() {
           )}
         </section>
 
-        <section className="panel">
+        <section className="panel play-panel">
           <div className="panel-head">
             <h2>
               Play along <span className="tag">{lead.short}{lead.transposingLabel ? ` ${lead.transposingLabel}` : ''}</span>
@@ -331,15 +399,32 @@ export function App() {
                 </button>
               ))}
             </div>
+            <button className="btn stage-btn" onClick={stage ? leaveStage : enterStage} title="Space bar plays and stops">
+              {stage ? 'Exit full screen' : '⛶ Full screen'}
+            </button>
           </div>
+          <DrillBar options={settings.drill} def={lead} active={settings.isDrill} onChange={(drill) => update({ drill })} onStart={startDrill} />
           {lead.transpose % 12 !== 0 && (
             <label className={`check ghost-toggle${settings.concertGhost ? ' on' : ''}`} title="Show the concert-pitch chords and notes, faded, alongside what you read">
               <input type="checkbox" checked={settings.concertGhost} onChange={() => update({ concertGhost: !settings.concertGhost })} />
-              Concert-pitch ghost ({keyLabel(chart.key)})
+              Concert-pitch ghost ({keyLabel(barKey)})
             </label>
           )}
-          <div className="paper">
-            <Player chart={chart} line={line} def={lead} getBeat={getBeat} onNote={setLineNote} ghost={settings.concertGhost} />
+          <div className="paper lane-paper">
+            <Player chart={chart} line={line} def={lead} getBeat={getBeat} onNote={setLineIdx} ghost={settings.concertGhost} size={stage ? 'stage' : 'normal'} />
+          </div>
+          {stage && lead.view === 'keyboard' && (
+            <div className="stage-instrument">
+              <Keyboard low={leadRegister.low} high={leadRegister.high - 1} tones={leadTones} labelMode={settings.labelMode} highlight={lineNote} onPlay={onPlayNote} />
+            </div>
+          )}
+          {stage && lead.view === 'fretboard' && lead.strings && (
+            <div className="stage-instrument">
+              <Fretboard strings={lead.strings} frets={lead.frets ?? 15} tones={leadTones} labelMode={settings.labelMode} focus={settings.focusFret[lead.id] ?? null} highlight={lineNote} onPlay={onPlayNote} />
+            </div>
+          )}
+          <div className="paper sheet-paper">
+            <SheetMusic chart={chart} line={line} def={lead} active={lineIdx} bar={safeBar} follow={stage} scale={stage ? 1.5 : 1} onPickBar={(b) => selectSpan(b, 0)} />
           </div>
         </section>
 
@@ -404,7 +489,7 @@ export function App() {
           <InstrumentPanel
             key={id}
             def={INSTRUMENTS[id]}
-            concertKey={chart.key}
+            concertKey={barKey}
             concertSymbol={current.symbol}
             layers={settings.layers}
             labelMode={settings.labelMode}

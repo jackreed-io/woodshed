@@ -4,6 +4,7 @@ import { InstrumentId } from '../instruments/defs';
 import { StyleId } from '../theory/chart';
 import { LayerId } from '../theory/layers';
 import { LineKind } from '../theory/exercises';
+import { DEFAULT_DRILL, DrillOptions } from '../theory/drills';
 import { LabelMode } from '../components/labels';
 import { Mix } from '../audio/band';
 
@@ -29,6 +30,9 @@ export interface Settings {
   lineKind: LineKind;
   /** Show faded concert-pitch chords and notes in the lane (transposing instruments only). */
   concertGhost: boolean;
+  /** Drill builder choices, and whether the current chart was generated from them. */
+  drill: DrillOptions;
+  isDrill: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -48,6 +52,8 @@ export const DEFAULT_SETTINGS: Settings = {
   chartPitch: 'concert',
   lineKind: 'melody',
   concertGhost: true,
+  drill: DEFAULT_DRILL,
+  isDrill: false,
 };
 
 const STORAGE_KEY = 'woodshed.settings.v1';
@@ -57,7 +63,7 @@ function load(): Settings {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const saved = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...saved, mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) } };
+    return { ...DEFAULT_SETTINGS, ...saved, mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) }, drill: { ...DEFAULT_DRILL, ...(saved.drill ?? {}) } };
   } catch {
     // Storage can be unavailable (private mode, sandboxed previews) — just use defaults.
     return DEFAULT_SETTINGS;

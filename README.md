@@ -2,9 +2,15 @@
 
 **See what to play, while you play.** A jam-along practice aid: follow a chord chart (with the built-in band or any YouTube video) and, for the instrument in your hands, see the right notes on a staff, colour-coded by their job in the chord, with fingerings.
 
-![Woodshed following a 12-bar blues, with B♭ clarinet and guitar panels](docs/screenshots/desktop.png)
+![Woodshed full-screen practice view: a G major drill in 3rds for B♭ clarinet, with lane, fingerings and sheet music](docs/screenshots/stage-clarinet.png)
 
-## What works today (v0.2)
+## What works today (v0.3)
+
+- **Drills** — pick a scale or arpeggio (major, minors, modes, pentatonics, blues, chromatic, whole-tone, diminished; eight arpeggio types), a pattern (straight, 3rds, groups of four, 1-2-3-5 cells, stacked triads, returning notes), a key **as your instrument reads it**, one key or all 12 (cycle of 4ths or half steps), one or two octaves or the whole register, and a note value. It becomes a chart, so the lane, fingerings, band and sheet music all follow it.
+- **Sheet music** — the line in the lane is also engraved as conventional notation (note values, beams, rests, ties, key and time signatures, chord symbols) with the same colours, a moving bar cursor and the current note lit. Click a bar to jump there.
+- **Full-screen practice view** — one button: big lane, big current/next fingering (or a large light-up keyboard / fretboard), sheet music underneath, drill picker and tempo on top. Space bar plays and stops.
+- **Piano** — everything above works for Keys: drills in every key, lane, sheet music and a large keyboard that lights the note to play.
+- **Charts can change key** (`key:` between bar lines), and an "All 12 notes" layer turns the note strip into a full fingering chart.
 
 - **Play-along lane** — a Guitar-Hero-style scroll on a real staff: each note is a bar as long as it lasts, coloured by its job in the chord, sliding into a play line, with chord symbols riding above and the current + next fingering beside it. The band can play the line so you hear it.
 - **Lane content** — the tune's melody, or an exercise generated from the changes: arpeggios, chord scales, or a voice-led guide-tone line. Works on every chart.
@@ -28,7 +34,7 @@
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 57 unit tests (theory, charts, melody, MusicXML, fingerings, band patterns)
+npm test           # 67 unit tests (theory, charts, melody, drills, engraving, MusicXML, fingerings, band)
 npm run build      # production build in dist/
 npm run build:single   # one self-contained HTML file in dist-single/
 ```
@@ -66,6 +72,7 @@ src/theory/        pure music logic (no UI, fully unit-tested)
   layers.ts        the "what to show" checkboxes → a coloured set of notes
   chart.ts         chart text format, beat → bar/chord lookup
   melody.ts        melody notation · exercises.ts  arpeggio/scale/guide-tone lines
+  drills.ts        scale/arpeggio/pattern drill generator · engrave.ts  timings → note values
   musicxml.ts      MusicXML lead sheet → chart text
 src/instruments/   instrument definitions, clarinet fingering table, fretboard maths
 src/audio/         patterns.ts (pure band patterns) · band.ts (Tone.js) · youtube.ts (IFrame API sync)

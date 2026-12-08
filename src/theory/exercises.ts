@@ -27,7 +27,7 @@ const atOrAbove = (pc: number, floor: number) => floor + mod12(pc - floor);
  * `low` is the lowest SOUNDING MIDI note to use (the bottom of the player's
  * comfortable register); lines stay within roughly an octave and a half above it.
  */
-export function buildExercise(chart: Chart, key: Key, kind: Exclude<LineKind, 'melody'>, low: number): LineNote[] {
+export function buildExercise(chart: Chart, _key: Key, kind: Exclude<LineKind, 'melody'>, low: number): LineNote[] {
   const out: LineNote[] = [];
   let lastGuide: number | null = null;
 
@@ -50,7 +50,7 @@ export function buildExercise(chart: Chart, key: Key, kind: Exclude<LineKind, 'm
           out.push({ start: start + i, beats: Math.min(1, span.beats - i), midi: tones[idx] });
         }
       } else if (kind === 'scale') {
-        const scale = chordScaleFor(chord, key);
+        const scale = chordScaleFor(chord, bar.key);
         const steps = scale.notes.map(pcOf);
         const ladder = steps.map((pc) => atOrAbove(pc, root)).sort((x, y) => x - y);
         ladder.push(root + 12);

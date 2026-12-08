@@ -4,7 +4,7 @@ import { pretty } from '../theory/keys';
 interface Props {
   chart: Chart;
   /** Optional respelling of each chord symbol (e.g. into a B♭ instrument's key). */
-  display: (symbol: string) => string;
+  display: (symbol: string, barIndex: number) => string;
   bar: number;
   span: number;
   beatInBar: number;
@@ -29,7 +29,7 @@ export function ChartGrid({ chart, display, bar, span, beatInBar, playing, onSel
                   style={{ flexGrow: s.beats }}
                   onClick={() => onSelect(i, j)}
                 >
-                  {s.symbol ? pretty(display(s.symbol)) : <span className="nc">N.C.</span>}
+                  {s.symbol ? pretty(display(s.symbol, i)) : <span className="nc">N.C.</span>}
                 </button>
               ))}
             </div>

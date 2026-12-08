@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import { parseChart } from '../src/theory/chart';
+import { applyPattern, buildDrill, DEFAULT_DRILL, drillLadder, MATERIALS, PATTERNS } from '../src/theory/drills';
+import { engraveBar } from '../src/theory/engrave';
+import { parseMelody } from '../src/theory/melody';
+
+const clarinet = { transpose: 2, low: 52, high: 70, top: 91 };
+const piano = { transpose: 0, low: 60, high: 84, top: 96 };
+const material = (id: string) => MATERIALS.find((m) => m.id === id)!;
+const pc = (m: number) => ((m % 12) + 12) % 12;
+
+describe('drill ladders and patterns', () => {
+  it('builds a one-octave C major ladder from the lowest C in the register', () => {
+    expect(drillLadder(material('major'), 0, '1', piano)).toEqual([60, 62, 64, 65, 67, 69, 71, 72]);
+    // clarinet low register starts at written E3 (52): lowest written C is C4 (60)
+    expect(drillLadder(material('major'), 0, '1', clarinet)[0]).toBe(60);
+    expect(drillLadder(material('major'), 7, '2', clarinet)).toHaveLength(15); // G3 to G5
+  });
+
+  it('whole-register chromatic touches every fingering in the register', () => {
+    const ladder = drillLadder(material('chromatic'), 0, 'register', clarinet);
+    expect(ladder).toEqual(Array.from({ length: 19 }, (_, i) => 52 + i));
+  });
+
+  it('patterns go out and come back to the start', () => {
+    const L = [0, 2, 4, 5, 7, 9, 11, 12];
+    expect(applyPattern(L, 'updown')).toEqual([0, 2, 4, 5, 7, 9, 11, 12, 11, 9, 7, 5, 4, 2, 0]);
+    expect(applyPattern(L, 'thirds').slice(0, 6)).toEqual([0, 4, 2, 5, 4, 7]);
+    expect(applyPattern(L, 'groups4').slice(0, 8)).toEqual([0, 2, 4, 5, 2, 4, 5, 7]);
+    expect(applyPattern(L, 'cells1235').slice(0, 4)).toEqual([0, 2, 4, 7]);
+    expect(applyPattern(L, 'triads').slice(0, 6)).toEqual([0, 4, 7, 2, 5, 9]);
+    expect(applyPattern(L, 'returning').slice(0, 6)).toEqual([0, 2, 0, 2, 4, 2]);
+    for (const p of PATTERNS) {
+      const seq = applyPattern(L, p.id);
+      expect(seq[seq.length - 1], p.id).toBe(0);
+      expect(Math.max(...seq), p.id).toBe(12);
+    }
+    // a ladder too short for the pattern falls back to plain up and down
+    expect(applyPattern([0, 4, 7, 12], 'cells1235')).toEqual([0, 4, 7, 12, 7, 4, 0]);
+  });
+});
+
+describe('drill charts', () => {
+  it('a clarinet "C major" drill is a concert B♭ chart whose notes read C D E…', () => {
+    const { chart, warnings } = parseChart(buildDrill(DEFAULT_DRILL, clarinet));
+    expect(warnings).toEqual([]);
+    expect(chart.key).toEqual({ tonic: 'Bb', mode: 'major' });
+    expect(chart.bars[0].spans[0].symbol).toBe('Bbmaj7');
+    expect(chart.tempo).toBe(72);
+    expect(chart.melody.slice(0, 8).map((n) => n.midi + 2)).toEqual([60, 62, 64, 65, 67, 69, 71, 72]);
+    expect(chart.melody.every((n, i) => i === chart.melody.length - 1 || n.beats === 0.5)).toBe(true);
+    const lastBar = chart.bars.length - 1;
+    expect(chart.melody.some((n) => n.start >= lastBar * 4)).toBe(false); // final bar is a rest to breathe
+  });
+
+  it('every material × pattern parses cleanly, stays in range and uses only its own notes', () => {
+    for (const m of MATERIALS) {
+      for (const p of PATTERNS) {
+        for (const inst of [clarinet, piano]) {
+          const text = buildDrill({ ...DEFAULT_DRILL, material: m.id, pattern: p.id, tonicPc: 3, span: '2', rhythm: 12 }, inst);
+          const { chart, warnings } = parseChart(text);
+          expect(warnings, `${m.id}/${p.id}`).toEqual([]);
+          const allowed = new Set(drillLadder(m, 3, '2', inst).map(pc));
+          for (const n of chart.melody) {
+            const written = n.midi + inst.transpose;
+            expect(written).toBeGreaterThanOrEqual(inst.low);
+            expect(written).toBeLessThanOrEqual(inst.top);
+            expect(allowed.has(pc(written)), `${m.id}/${p.id} note ${written}`).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('all-keys drills visit 12 keys and change the key as they go', () => {
+    const { chart, warnings } = parseChart(buildDrill({ ...DEFAULT_DRILL, plan: 'fourths' }, piano));
+    expect(warnings).toEqual([]);
+    const keys = [...new Set(chart.bars.map((b) => b.key.tonic))];
+    expect(keys).toEqual(['C', 'F', 'Bb', 'Eb', 'Ab', 'Db', 'F#', 'B', 'E', 'A', 'D', 'G']);
+    expect(chart.bars.filter((b) => b.section).length).toBe(12);
+    const halfSteps = parseChart(buildDrill({ ...DEFAULT_DRILL, plan: 'halfsteps', material: 'minor' }, piano)).chart;
+    expect([...new Set(halfSteps.bars.map((b) => b.key.tonic))]).toHaveLength(12);
+    expect(halfSteps.bars[0].key.mode).toBe('minor');
+  });
+});
+
+describe('engraving note values', () => {
+  const bar = (text: string, index = 0) => engraveBar(parseMelody([text], 4).notes, index, 4).map((p) => `${p.note < 0 ? 'r' : ''}${p.dur}${p.triplet ? 't' : ''}${p.tie ? '~' : ''}`);
+
+  it('writes plain values', () => {
+    expect(bar('C4 D4 E4 F4')).toEqual(['q', 'q', 'q', 'q']);
+    expect(bar('C4 D4 E4 F4 G4 A4 B4 C5')).toEqual(['8', '8', '8', '8', '8', '8', '8', '8']);
+    expect(bar('C4 . . .')).toEqual(['w']);
+    expect(bar('C4 . . r')).toEqual(['hd', 'rq']);
+    expect(bar('r C4 . .')).toEqual(['rq', 'hd']);
+    expect(bar('C4 . E4 .')).toEqual(['h', 'h']);
+    expect(bar('r')).toEqual(['rw']);
+  });
+
+  it('handles dotted rhythms, off-beat notes and ties', () => {
+    expect(bar('C4 . . D4 E4 . . .')).toEqual(['qd', '8', 'h']);
+    expect(bar('[C4 D4] . . .')).toEqual(['8', '8~', 'hd']);
+    expect(bar('r [r C4] . r')).toEqual(['rqd', '8~', 'q', 'rq']);
+    expect(bar('[C4 D4 E4 F4] G4 r r')).toEqual(['16', '16', '16', '16', 'q', 'rh']);
+  });
+
+  it('recognises triplets and ties across the barline', () => {
+    expect(bar('[C4 D4 E4] F4 r r')).toEqual(['8t', '8t', '8t', 'q', 'rh']);
+    expect(bar('r r r C4 | . r r r')).toEqual(['rhd', 'q~']);
+    expect(bar('r r r C4 | . r r r', 1)).toEqual(['q', 'rhd']);
+  });
+
+  it('every bar adds up', () => {
+    const { chart } = parseChart(buildDrill({ ...DEFAULT_DRILL, pattern: 'triads', rhythm: 12, span: '2' }, clarinet));
+    const beats = { w: 4, hd: 3, h: 2, qd: 1.5, q: 1, '8d': 0.75, '8': 0.5, '16': 0.25 };
+    chart.bars.forEach((_, b) => {
+      const total = engraveBar(chart.melody, b, 4).reduce((sum, p) => sum + (p.triplet ? 1 / 3 : beats[p.dur]), 0);
+      expect(total, `bar ${b + 1}`).toBeCloseTo(4, 5);
+    });
+  });
+});

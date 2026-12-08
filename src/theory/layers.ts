@@ -10,7 +10,8 @@ export type LayerId =
   | 'keyScale'
   | 'majorPentatonic'
   | 'minorPentatonic'
-  | 'blues';
+  | 'blues'
+  | 'chromatic';
 
 export interface LayerDef {
   id: LayerId;
@@ -28,6 +29,7 @@ export const LAYERS: LayerDef[] = [
   { id: 'majorPentatonic', label: 'Major pentatonic', followsChord: false, hint: 'Five-note major scale on the key centre.' },
   { id: 'minorPentatonic', label: 'Minor pentatonic', followsChord: false, hint: 'Five-note minor scale on the key centre.' },
   { id: 'blues', label: 'Blues scale', followsChord: false, hint: 'Minor pentatonic plus the ♭5 "blue note".' },
+  { id: 'chromatic', label: 'All 12 notes', followsChord: false, hint: 'Every note — with a full register selected this is a complete fingering chart.' },
 ];
 
 export type Role = 'root' | 'third' | 'fifth' | 'seventh' | 'extension' | 'blue' | 'tonic' | 'scale';
@@ -138,6 +140,11 @@ export function buildToneSet({ chord, key, layers }: ToneSetOptions): ToneSet {
   if (on.has('keyScale')) {
     keyScaleNotes(key).forEach((n) => add(n, 'scale', 'keyScale'));
     summary.push(`${pretty(key.tonic)} ${key.mode} scale`);
+  }
+
+  if (on.has('chromatic')) {
+    for (let pc = 0; pc < 12; pc++) add(spellPcInKey(pc, key), 'scale', 'chromatic');
+    summary.push('all 12 notes');
   }
 
   // With no chord-following layer on, mark the key centre so the scale has a visible "home".

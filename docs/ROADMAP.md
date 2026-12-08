@@ -8,7 +8,14 @@ Chart → follow it with the band or a YouTube video → see notes, notation and
 
 Scrolling staff lane with melody or generated arpeggio / scale / guide-tone lines, audible lead line, current-note highlight in every view, MusicXML lead-sheet import, original demo tune.
 
+## v0.3 — drills, sheet music, full screen ✅ (Dec 2026)
+
+Drill builder (scales, arpeggios, chromatics, six patterns, one key or all twelve), engraved sheet music under the lane, full-screen practice view, per-bar keys, piano parity for all of it.
+
 ## The queue (in order)
+
+0. **Piano track** (for Jack and his parents): finger numbers on scales and arpeggios (both hands), a left-hand/bass-clef line and grand staff, two-hand lane, five-finger-position starter drills, MIDI keyboard listening with wait mode. A perspective "highway" skin for the lane with hit ratings ("Perfect / Good / Miss") once listening exists.
+0b. **Practice log** — which drills, keys and tempos you've done, and a "what to practise next" suggestion so all keys get covered.
 
 1. **It listens (clarinet first).** Microphone pitch detection → tuner, live "you're playing ___" on the lane and fingering chart, right/wrong colouring, then **wait mode** (the lane pauses until you play the note) and a per-chorus score.
 2. **Lane interactions.** Tap the lane to jump there, drag to loop a few bars, tempo trainer (start slow, +5 bpm each pass), swing-aware note positions.

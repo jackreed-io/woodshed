@@ -239,3 +239,48 @@ footer { text-align: center; color: #6f7686; font-size: 12px; padding: 22px 8px 
 .lane-ghost-tag { font-size: 8.5px; font-style: italic; fill: rgba(29, 27, 22, 0.5); }
 .nn-concert { font-size: 10.5px; font-style: italic; color: rgba(29, 27, 22, 0.5); }
 .ghost-toggle { margin-bottom: 10px; }
+
+/* ── drills, sheet music, full-screen practice view ─────── */
+.drill { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; padding: 8px; border: 1px dashed var(--line); border-radius: 12px; }
+.drill-on { border-style: solid; border-color: rgba(242, 184, 75, 0.55); background: rgba(242, 184, 75, 0.05); }
+.drill-title { font-size: 11.5px; text-transform: uppercase; letter-spacing: 1.1px; color: var(--muted); font-weight: 600; padding: 0 4px; }
+.drill select { max-width: 230px; }
+.sheet-paper { margin-top: 10px; padding: 6px 8px; }
+.sheet { overflow: auto; max-height: 320px; }
+.sheet-inner { position: relative; }
+.sheet-inner svg { display: block; }
+.sheet-cursor { position: absolute; background: rgba(242, 184, 75, 0.22); border-radius: 6px; pointer-events: none; transition: left 120ms, top 120ms; }
+.sheet-bar { position: absolute; background: none; border: none; padding: 0; border-radius: 6px; }
+.sheet-bar:hover { background: rgba(29, 27, 22, 0.05); }
+.sheet-on { filter: drop-shadow(0 0 2.5px #e5484d) drop-shadow(0 0 2.5px #e5484d); }
+.now-tempo { display: none; color: var(--muted); font-size: 13px; }
+.now-tempo b { color: var(--text); font-size: 16px; }
+.stage-btn { font-weight: 600; }
+.stage-instrument { margin-top: 10px; background: var(--panel-2); border-radius: 12px; padding: 10px; }
+
+.app.stage { position: fixed; inset: 0; max-width: none; margin: 0; padding: 10px 14px; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; z-index: 30; }
+.stage .top, .stage footer, .stage main > .panel:not(.play-panel), .stage .empty-app { display: none; }
+.stage .now { position: static; margin-bottom: 10px; }
+.stage .now-tempo { display: flex; }
+.stage .now-symbol { font-size: 44px; }
+.stage .next-symbol { font-size: 26px; }
+.stage main { flex: 1; min-height: 0; display: flex; }
+.stage .play-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.stage .sheet-paper { flex: 1; min-height: 120px; display: flex; }
+.stage .sheet { max-height: none; flex: 1; }
+.stage .nn { width: 150px; }
+.stage .nn-next { width: 110px; }
+.stage .nn-chip { font-size: 30px; padding: 4px 14px; }
+.stage .nn-next .nn-chip { font-size: 20px; }
+.stage .nn .degree, .stage .nn-concert, .stage .nn .key-words { font-size: 14px; }
+.stage .stage-instrument .keyboard, .stage .stage-instrument .fretboard { width: 100%; max-width: 1400px; height: auto; margin: 0 auto; }
+.stage .stage-instrument .scroll-x { display: flex; justify-content: center; }
+@media (max-width: 560px) {
+  .drill select { max-width: 100%; flex: 1 1 45%; }
+  .stage .nn { width: 110px; }
+}
+.stage .lane-paper { flex: none; }
+.stage .ghost-toggle { align-self: flex-start; }
+.stage .stage-instrument { flex: none; }
+.stage .stage-instrument .keyboard { width: auto; max-width: 100%; height: min(22vh, 220px); }
+.stage .stage-instrument .fretboard { max-height: 26vh; }

@@ -28,3 +28,18 @@ What's solid, what's weak, and what was done about it. "Queued" items are in ROA
 | 13 | Key-centre colour was unreadable on dark fretboard/black keys | Low | Fixed in v0.1.1 |
 | 14 | No automated browser test in the repo (checks are run by hand with a headless browser) | Low | Queued — add a Playwright smoke test |
 | 15 | Chord-scale choices are one convention; no way to pick an alternative (e.g. altered vs. half–whole) | Low | Queued |
+
+## Second pass (8 Dec 2026, after v0.3)
+
+| # | Finding | Severity | Status |
+|---|---|---|---|
+| 16 | No structured way to practise technique (scales, arpeggios, chromatics) | High | **Fixed in v0.3** — drill builder |
+| 17 | Lane had no conventional notation beside it | High | **Fixed in v0.3** — engraved sheet music with cursor |
+| 18 | Desktop wasted most of a large screen | Medium | **Fixed in v0.3** — full-screen practice view |
+| 19 | Charts could not modulate, so "all 12 keys" was impossible | Medium | **Fixed in v0.3** — per-bar keys |
+| 20 | Piano: no finger numbers, right hand only, no left-hand/bass-clef part, no two-hand view | High for piano learners | Queued |
+| 21 | Piano beginners need a gentler on-ramp (five-finger positions, note-name quiz, very slow tempos with wait mode) | Medium | Queued |
+| 22 | Drill progress isn't tracked — nothing remembers which keys/patterns are solid | Medium | Queued — practice log with a "what next" suggestion |
+| 23 | No dedicated fingering quiz (see a note → finger it → reveal) | Medium | Queued; the whole-register chromatic drill and "All 12 notes" chart cover the reference side |
+| 24 | Sheet music re-engraves fully when a drill option changes (fine at 50 bars, slow past ~300) | Low | Known |
+| 25 | Sheet music and lane are monophonic: chords/two voices from MusicXML are reduced to the top line | Medium | Queued with the full-score view |
