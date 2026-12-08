@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Accidental, Annotation, Beam, Dot, Formatter, Renderer, Stave, StaveNote, StaveTie, Tuplet, Voice } from 'vexflow';
+import { Accidental, Annotation, Beam, Dot, Formatter, Renderer, Stave, StaveConnector, StaveNote, StaveTie, Tuplet, Voice } from 'vexflow';
 import { Note } from 'tonal';
 import { InstrumentDef } from '../instruments/defs';
 import { writtenContext } from '../instruments/transpose';
@@ -8,7 +8,7 @@ import { engraveBar, Piece } from '../theory/engrave';
 import { octaveForSpelling, pretty } from '../theory/keys';
 import { LineNote } from '../theory/melody';
 import { INK } from '../theme';
-import { describeLine } from './lineInfo';
+import { describeLine, NoteInfo } from './lineInfo';
 
 interface Props {
   chart: Chart;
@@ -23,6 +23,12 @@ interface Props {
   /** Magnification (the full-screen view draws the music larger). */
   scale?: number;
   onPickBar: (bar: number) => void;
+  /** Clef override (piano left hand alone reads bass clef). */
+  clef?: 'treble' | 'bass';
+  /** Piano finger numbers for `line`, and an optional left-hand line (grand staff) with its fingers. */
+  fingers?: number[];
+  lowLine?: LineNote[];
+  lowFingers?: number[];
 }
 
 const LEAD_IN = 62;
@@ -33,7 +39,7 @@ const LINE = '#5d584c';
  * rests, ties, key signatures and chord symbols, in the instrument's written
  * pitch, with noteheads in the same function colours as everywhere else.
  */
-function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPickBar }: Props) {
+function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPickBar, clef, fingers, lowLine, lowFingers }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
@@ -54,27 +60,35 @@ function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPi
   const prepared = useMemo(() => {
     const info = describeLine(chart, line, def);
     const bars = chart.bars.map((_, b) => engraveBar(line, b, chart.beatsPerBar));
-    const busiest = Math.max(1, ...bars.map((p) => p.length));
-    return { info, bars, busiest };
-  }, [chart, line, def]);
+    const low = lowLine ? { info: describeLine(chart, lowLine, def), bars: chart.bars.map((_, b) => engraveBar(lowLine, b, chart.beatsPerBar)) } : null;
+    const busiest = Math.max(1, ...bars.map((p) => p.length), ...(low ? low.bars.map((p) => p.length) : []));
+    return { info, bars, low, busiest };
+  }, [chart, line, lowLine, def]);
 
   useEffect(() => {
     const el = host.current;
     if (!el) return;
     el.innerHTML = '';
-    const { info, bars, busiest } = prepared;
-    const clef = def.clef;
+    const { info, bars, low, busiest } = prepared;
+    const topClef = clef ?? def.clef;
     const minBar = busiest > 12 ? 330 : busiest > 8 ? 270 : busiest > 4 ? 200 : 150;
-    const perRow = Math.max(1, Math.min(6, Math.floor((width - LEAD_IN) / minBar)));
-    const barW = (width - LEAD_IN - 2) / perRow;
+    // A grand staff needs room on the left for its brace.
+    const pad = low ? 16 : 0;
+    const perRow = Math.max(1, Math.min(6, Math.floor((width - LEAD_IN - pad) / minBar)));
+    const barW = (width - LEAD_IN - 2 - pad) / perRow;
     const rows = Math.ceil(bars.length / perRow);
 
-    // Vertical room for ledger lines, from the extremes of the line.
-    const bottom = clef === 'treble' ? 30 : 18;
-    const steps = info.map((n) => octaveForSpelling(n.written, n.name) * 7 + 'CDEFGAB'.indexOf(Note.get(n.name).letter) - bottom);
-    const above = Math.max(0, (Math.max(8, ...steps) - 10) * 5);
-    const below = Math.max(0, -Math.min(0, ...steps) * 5 - 8);
-    const sysH = 118 + above + below;
+    // Vertical room for ledger lines, from the extremes of each line.
+    const room = (inf: NoteInfo[], c: 'treble' | 'bass') => {
+      const bottom = c === 'treble' ? 30 : 18;
+      const steps = inf.map((n) => octaveForSpelling(n.written, n.name) * 7 + 'CDEFGAB'.indexOf(Note.get(n.name).letter) - bottom);
+      return { above: Math.max(0, (Math.max(8, ...steps) - 10) * 5) + (fingers ? 12 : 0), below: Math.max(0, -Math.min(0, ...steps) * 5 - 8) };
+    };
+    const up = room(info, topClef);
+    const dn = low ? room(low.info, 'bass') : null;
+    const upperH = 92 + up.above + up.below;
+    const lowerH = dn ? 70 + dn.above + dn.below + (lowFingers ? 14 : 0) : 0;
+    const sysH = upperH + lowerH + 26;
 
     const renderer = new Renderer(el, Renderer.Backends.SVG);
     renderer.resize(width, rows * sysH + 8);
@@ -87,52 +101,46 @@ function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPi
     let carry: { note: StaveNote; row: number } | null = null;
     let prevKey = '';
 
-    bars.forEach((pieces: Piece[], b) => {
-      const row = Math.floor(b / perRow);
-      const col = b % perRow;
-      const first = col === 0;
-      const x = first ? 0 : LEAD_IN + col * barW;
-      const w = first ? LEAD_IN + barW : barW;
-      const y = row * sysH + above;
-      const wk = writtenContext(def, chart.bars[b].key, null).key;
-      const keySpec = `${wk.tonic}${wk.mode === 'minor' ? 'm' : ''}`;
-      const stave = new Stave(x, y, w, { fill_style: LINE });
-      if (first) stave.addClef(clef);
-      if (first || keySpec !== prevKey) stave.addKeySignature(keySpec);
-      if (b === 0) stave.addTimeSignature(`${chart.beatsPerBar}/4`);
-      prevKey = keySpec;
-      stave.setContext(ctx).draw();
-      geometry.push({ x, y: y + 28, w, h: 74 + below });
-
+    /** Draw one bar of one line on a stave; returns its notes for ties. */
+    const drawPart = (stave: Stave, pieces: Piece[], inf: NoteInfo[], c: 'treble' | 'bass', keySpec: string, b: number, opts: { chords: boolean; fingers?: number[]; ids?: string[][]; fingerPos: 'top' | 'bottom' }) => {
       const spans = chart.bars[b].spans;
       const labelled = new Set<number>();
       const notes = pieces.map((p) => {
         const rest = p.note < 0;
-        const n = rest ? null : info[p.note];
-        const key = n ? `${Note.get(n.name).letter.toLowerCase()}${Note.get(n.name).acc}/${octaveForSpelling(n.written, n.name)}` : clef === 'treble' ? 'b/4' : 'd/3';
-        const sn = new StaveNote({ keys: [key], duration: `${p.dur}${rest ? 'r' : ''}`, clef });
+        const n = rest ? null : inf[p.note];
+        const key = n ? `${Note.get(n.name).letter.toLowerCase()}${Note.get(n.name).acc}/${octaveForSpelling(n.written, n.name)}` : c === 'treble' ? 'b/4' : 'd/3';
+        const sn = new StaveNote({ keys: [key], duration: `${p.dur}${rest ? 'r' : ''}`, clef: c });
         if (p.dur.endsWith('d')) Dot.buildAndAttach([sn], { all: true });
         if (n) {
           sn.setStyle({ fillStyle: n.color, strokeStyle: n.color });
           sn.setLedgerLineStyle({ strokeStyle: INK, fillStyle: INK });
-          noteIds[p.note].push(`vf-${sn.getAttribute('id')}`);
-        }
-        // Chord symbol over the first note at or after each chord change.
-        spans.forEach((s, si) => {
-          if (!labelled.has(si) && p.start >= s.start - 1e-6) {
-            labelled.add(si);
-            const symbol = s.symbol ? pretty(writtenContext(def, chart.bars[b].key, s.symbol).symbol ?? s.symbol) : 'N.C.';
-            const prevSame = si === 0 && b > 0 && chart.bars[b - 1].spans[chart.bars[b - 1].spans.length - 1].symbol === s.symbol && b % perRow !== 0;
-            if (!prevSame) {
-              const label = new Annotation(symbol).setFont('Arial', 11, 'bold').setVerticalJustification(Annotation.VerticalJustify.TOP);
-              label.setStyle({ fillStyle: INK, strokeStyle: INK });
-              sn.addModifier(label, 0);
-            }
+          opts.ids?.[p.note].push(`vf-${sn.getAttribute('id')}`);
+          // Finger number, only where the note starts (not on tied continuations).
+          const f = opts.fingers?.[p.note];
+          const startsHere = Math.abs((line[p.note]?.start ?? -1) - (b * chart.beatsPerBar + p.start)) < 1e-4 || opts.fingerPos === 'bottom';
+          if (f && startsHere) {
+            const fa = new Annotation(String(f)).setFont('Arial', 10, 'bold').setVerticalJustification(opts.fingerPos === 'top' ? Annotation.VerticalJustify.TOP : Annotation.VerticalJustify.BOTTOM);
+            fa.setStyle({ fillStyle: '#3b3a36', strokeStyle: '#3b3a36' });
+            sn.addModifier(fa, 0);
           }
-        });
+        }
+        if (opts.chords) {
+          // Chord symbol over the first note at or after each chord change.
+          spans.forEach((s, si) => {
+            if (!labelled.has(si) && p.start >= s.start - 1e-6) {
+              labelled.add(si);
+              const symbol = s.symbol ? pretty(writtenContext(def, chart.bars[b].key, s.symbol).symbol ?? s.symbol) : 'N.C.';
+              const prevSame = si === 0 && b > 0 && chart.bars[b - 1].spans[chart.bars[b - 1].spans.length - 1].symbol === s.symbol && b % perRow !== 0;
+              if (!prevSame) {
+                const label = new Annotation(symbol).setFont('Arial', 11, 'bold').setVerticalJustification(Annotation.VerticalJustify.TOP);
+                label.setStyle({ fillStyle: INK, strokeStyle: INK });
+                sn.addModifier(label, 0);
+              }
+            }
+          });
+        }
         return sn;
       });
-
       const voice = new Voice({ num_beats: chart.beatsPerBar, beat_value: 4 }).setStrict(false);
       voice.addTickables(notes);
       Accidental.applyAccidentals([voice], keySpec);
@@ -144,10 +152,52 @@ function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPi
         }
       }
       const beams = Beam.generateBeams(notes);
-      new Formatter().joinVoices([voice]).format([voice], Math.max(60, x + w - stave.getNoteStartX() - 14));
+      const st = stave as Stave;
+      new Formatter().joinVoices([voice]).format([voice], Math.max(60, st.getX() + st.getWidth() - st.getNoteStartX() - 14));
       voice.draw(ctx, stave);
       beams.forEach((bm) => bm.setContext(ctx).draw());
       tuplets.forEach((t) => t.setContext(ctx).draw());
+      return notes;
+    };
+
+    bars.forEach((pieces: Piece[], b) => {
+      const row = Math.floor(b / perRow);
+      const col = b % perRow;
+      const first = col === 0;
+      const x = (first ? 0 : LEAD_IN + col * barW) + pad;
+      const w = first ? LEAD_IN + barW : barW;
+      const y = row * sysH + up.above;
+      const wk = writtenContext(def, chart.bars[b].key, null).key;
+      const keySpec = `${wk.tonic}${wk.mode === 'minor' ? 'm' : ''}`;
+      const stave = new Stave(x, y, w, { fill_style: LINE });
+      if (first) stave.addClef(topClef);
+      if (first || keySpec !== prevKey) stave.addKeySignature(keySpec);
+      if (b === 0) stave.addTimeSignature(`${chart.beatsPerBar}/4`);
+      stave.setContext(ctx).draw();
+
+      let lowStave: Stave | null = null;
+      if (low && dn) {
+        lowStave = new Stave(x, y + upperH - up.above + dn.above, w, { fill_style: LINE });
+        if (first) lowStave.addClef('bass');
+        if (first || keySpec !== prevKey) lowStave.addKeySignature(keySpec);
+        if (b === 0) lowStave.addTimeSignature(`${chart.beatsPerBar}/4`);
+        lowStave.setContext(ctx).draw();
+        if (first) {
+          new StaveConnector(stave, lowStave).setType(StaveConnector.type.BRACE).setContext(ctx).draw();
+          new StaveConnector(stave, lowStave).setType(StaveConnector.type.SINGLE_LEFT).setContext(ctx).draw();
+        }
+        new StaveConnector(stave, lowStave).setType(StaveConnector.type.SINGLE_RIGHT).setContext(ctx).draw();
+      }
+      prevKey = keySpec;
+      geometry.push({ x, y: y + 28, w, h: lowStave ? lowStave.getYForLine(4) - y - 18 : 74 + up.below });
+
+      const notes = drawPart(stave, pieces, info, topClef, keySpec, b, { chords: true, fingers, ids: noteIds, fingerPos: 'top' });
+      if (low && lowStave) {
+        const lowNotes = drawPart(lowStave, low.bars[b], low.info, 'bass', keySpec, b, { chords: false, fingers: lowFingers, fingerPos: 'bottom' });
+        low.bars[b].forEach((p, i) => {
+          if (p.tie && i + 1 < low.bars[b].length) new StaveTie({ first_note: lowNotes[i], last_note: lowNotes[i + 1], first_indices: [0], last_indices: [0] }).setContext(ctx).draw();
+        });
+      }
 
       pieces.forEach((p, i) => {
         if (carry && i === 0 && p.note >= 0) {
@@ -168,7 +218,7 @@ function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPi
     ids.current = noteIds;
     lit.current = [];
     setRects(geometry);
-  }, [prepared, width, chart, line, def]);
+  }, [prepared, width, chart, line, def, clef, fingers, lowFingers]);
 
   // Light the note being played, and keep its system in view.
   useEffect(() => {

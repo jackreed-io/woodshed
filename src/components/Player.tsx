@@ -34,6 +34,11 @@ interface Props {
    * faded, so the player can see what they are transposing from.
    */
   ghost: boolean;
+  /** Clef override (piano left hand reads bass clef). */
+  clef?: 'treble' | 'bass';
+  /** Piano finger numbers for each note of `line`, and which hand plays it. */
+  fingers?: number[];
+  hand?: 'R' | 'L';
 }
 
 interface Drawn {
@@ -59,7 +64,7 @@ const LETTER_STEPS: Record<string, number> = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 
  * length is its duration, scrolling right-to-left into a fixed play line.
  * Chord symbols ride above. Colours show each note's job in the chord of the moment.
  */
-function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal', fingerRow = false, panelScale = 1, onPanelScale }: Props) {
+function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, clef: clefOverride, fingers, hand = 'R', size = 'normal', fingerRow = false, panelScale = 1, onPanelScale }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const scroller = useRef<SVGGElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
@@ -73,7 +78,7 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal',
   const total = totalBeats(chart);
   const px = size === 'stage' ? 78 : width < 560 ? 54 : 66;
   const nowX = Math.max(GUTTER + 34, Math.round(width * 0.24));
-  const clef = def.clef;
+  const clef = clefOverride ?? def.clef;
   // Only instruments that read in another key (not just another octave) have something to ghost.
   const showGhost = ghost && mod12(def.transpose) !== 0;
   const chordLane = showGhost ? 48 : 30;
@@ -212,7 +217,8 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal',
   let lastFingerX = -1e9;
   const staffYs = [0, 1, 2, 3, 4].map((i) => top + i * 10);
   const current = active >= 0 ? notes[active] : null;
-  const upcoming = notes.length ? notes[(active >= 0 ? active + 1 : notes.findIndex((n) => n.start >= (((getBeat() % total) + total) % total)) + notes.length) % notes.length] : null;
+  const upcomingIdx = notes.length ? (active >= 0 ? active + 1 : notes.findIndex((n) => n.start >= (((getBeat() % total) + total) % total)) + notes.length) % notes.length : -1;
+  const upcoming = upcomingIdx >= 0 ? notes[upcomingIdx] : null;
 
   const ledger = (n: Drawn, x: number) => {
     const out = [];
@@ -275,6 +281,11 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal',
                       <text x={x + 1} y={n.y - 9} className="lane-note">
                         {pretty(n.name)}
                       </text>
+                      {fingers?.[i] && (
+                        <text x={x + Math.min(w, 22) / 2} y={n.y + 3.6} textAnchor="middle" className="lane-finger">
+                          {fingers[i]}
+                        </text>
+                      )}
                     </g>
                   );
                 })}
@@ -322,6 +333,16 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal',
                     {pretty(n.name)}
                     <sub>{Note.octave(Note.fromMidi(n.written))}</sub>
                   </span>
+                  {fingers && (() => {
+                    const idx = label === 'Next' ? upcomingIdx : active;
+                    const f = idx >= 0 ? fingers[idx] : undefined;
+                    return f ? (
+                      <span className="nn-finger" title={`${hand === 'R' ? 'Right' : 'Left'} hand, finger ${f}`}>
+                        <small>{hand === 'R' ? 'RH' : 'LH'}</small>
+                        {f}
+                      </span>
+                    ) : null;
+                  })()}
                   {n.degree && <span className="degree">{n.degree}</span>}
                   {n.ghostName && <span className="nn-concert">sounds {pretty(n.ghostName)}</span>}
                   {fingering && (

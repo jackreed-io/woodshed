@@ -43,6 +43,10 @@ export interface Settings {
   guitarVoicing: string;
   /** Chord substitutions applied to the chart. */
   subs: SubId[];
+  /** Piano: which hand(s) the lane, sheet music and keyboard show. */
+  hands: 'right' | 'left' | 'both';
+  /** Piano: show finger numbers. */
+  pianoFingers: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -70,6 +74,8 @@ export const DEFAULT_SETTINGS: Settings = {
   pianoVoicing: 'lush',
   guitarVoicing: 'shell6',
   subs: [],
+  hands: 'right',
+  pianoFingers: true,
 };
 
 const STORAGE_KEY = 'woodshed.settings.v1';

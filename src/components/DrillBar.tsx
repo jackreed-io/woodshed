@@ -20,7 +20,7 @@ export function DrillBar({ options, def, active, onChange, onStart }: Props) {
     <div className={`drill${active ? ' drill-on' : ''}`}>
       <span className="drill-title">Drills</span>
       <select value={options.material} onChange={(e) => set({ material: e.target.value })} aria-label="Scale or arpeggio">
-        {(['Scales', 'Arpeggios'] as const).map((g) => (
+        {(['Beginner', 'Scales', 'Arpeggios'] as const).map((g) => (
           <optgroup key={g} label={g}>
             {MATERIALS.filter((m) => m.group === g).map((m) => (
               <option key={m.id} value={m.id}>

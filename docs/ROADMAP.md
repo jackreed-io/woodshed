@@ -22,7 +22,9 @@ Sampled band with walking bass and voice-led comping; full-range clarinet drills
 
 ## The queue (in order)
 
-Next up: **MIDI keyboard + mic listening** (wait mode, scoring, trainer input from a real keyboard), then the **piano track** (finger numbers, left hand, grand staff), then a **substitution quiz** ("which sub is this?") and ii–V–I voicing runs against the band.
+v0.7 ✅ piano track: fingering engine, hands, grand staff, beginner drills.
+
+Mic listening is parked. Next up: **guitar track** (scale and arpeggio box shapes with fret-hand fingers, CAGED positions), **clarinet upper altissimo** fingerings, a **substitution quiz**, and **MIDI keyboard** input (wait mode, scoring, trainer input from a real keyboard), then the **piano track** (finger numbers, left hand, grand staff), then a **substitution quiz** ("which sub is this?") and ii–V–I voicing runs against the band.
 
 
 00. **Voicing game.** "Play G13, rootless, 7th on the bottom" → tap it on the on-screen keyboard or fretboard (MIDI keyboard later), instant check, streaks; then whole ii–V–I's against the band.

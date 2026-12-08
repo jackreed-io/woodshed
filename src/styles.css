@@ -349,3 +349,14 @@ footer { text-align: center; color: #6f7686; font-size: 12px; padding: 22px 8px 
 .trainer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .trainer-result { margin-top: 10px; font-size: 15px; color: var(--danger); }
 .trainer-result.ok { color: #7fd6a2; font-weight: 700; }
+
+/* ── piano: hands and finger numbers ───────────────────── */
+.piano-hands { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.lane-finger { font-size: 9px; font-weight: 800; fill: #fff; pointer-events: none; }
+.nn-finger { display: inline-flex; align-items: baseline; gap: 3px; background: #1d1b16; color: #fff; border-radius: 999px; padding: 2px 10px; font-weight: 800; font-size: calc(18px * var(--nn, 1)); line-height: 1.2; }
+.nn-finger small { font-size: 0.5em; font-weight: 700; opacity: 0.75; }
+.nn-next .nn-finger { font-size: calc(13px * var(--nn, 1)); }
+.kb-finger { stroke: #fff; stroke-width: 2; }
+.kb-finger-R { fill: #1d1b16; }
+.kb-finger-L { fill: #2563eb; }
+.kb-finger-num { fill: #fff; font-size: 13px; font-weight: 800; pointer-events: none; }

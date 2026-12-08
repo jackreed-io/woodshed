@@ -2,6 +2,18 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.7 — the piano track (8 Dec 2026)
+
+- **Finger numbers everywhere on piano.** Worked out for every note of every drill and tune: printed in the lane bars, above (right hand) and below (left hand) the sheet music, big in the Play now / Next panel ("RH 4"), and on the keys themselves in full screen. Standard fingerings come out right (C major 123 12345, arpeggio 1-2-3-5, thumb never on a black key); a few flat keys get a different, playable fingering than the textbook one.
+- **Right hand / Left hand / Both hands.** Left hand alone reads bass clef. In drills the left hand plays the same notes an octave lower; in tunes it plays the root of each chord, a good first two-hand skill. The band can play both parts.
+- **Grand staff.** With both hands on, the sheet music is a proper treble + bass grand staff with a brace.
+- **Beginner drills.** Five-finger positions (major and minor) and broken triads, in any key: no thumb crossings, ideal first exercises.
+
+![Both hands in full screen: finger numbers in the lane, on the keys, and in the sheet music](screenshots/piano-both-hands.png)
+![Grand staff for a G major scale, both hands, with fingering](screenshots/piano-grand-staff.png)
+![A tune with the left hand on chord roots](screenshots/piano-tune-grand-staff.png)
+![Five-finger position, left hand](screenshots/piano-five-finger-lh.png)
+
 ## v0.6 — substitution lab and voicing trainer (8 Dec 2026)
 
 - **Substitution lab.** Tick a reharmonisation and the whole app uses the new chords: the chart, band, lane, sheet music and voicings. Six to start: secondary dominants, ii before every V, tritone substitution, backdoor dominant, passing diminished, minor iv. Every change is listed with a one-line reason ("D♭7 shares G7's 3rd and 7th, and its root slides down a half step into Cmaj7"), and substituted chords are underlined in the chart.

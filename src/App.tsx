@@ -20,7 +20,9 @@ import { locate, nextChange, parseChart, STYLES, StyleId } from './theory/chart'
 import { buildExercise, LINE_KINDS, LineKind } from './theory/exercises';
 import { parseChord } from './theory/chords';
 import { buildDrill } from './theory/drills';
-import { keyLabel, pretty } from './theory/keys';
+import { pianoFingering } from './theory/fingering';
+import { LineNote, noteAt } from './theory/melody';
+import { keyLabel, mod12, pretty } from './theory/keys';
 import { buildToneSet, LayerId, LAYERS, Role, ROLE_LABELS } from './theory/layers';
 import { useSettings } from './state/settings';
 import { ROLE_COLORS } from './theme';
@@ -57,14 +59,35 @@ export function App() {
     () => (lineKind === 'melody' ? chart.melody : buildExercise(chart, chart.key, lineKind, leadRegister.low - lead.transpose)),
     [chart, lineKind, leadRegister.low, lead.transpose],
   );
+  // ── Piano: hands and fingering ──────────────────────────────────────
+  const isPiano = lead.view === 'keyboard';
+  const hands = isPiano ? settings.hands : 'right';
+  /** Left hand: in a drill, the same notes an octave lower; in a tune, the root of each chord. */
+  const leftLine = useMemo<LineNote[]>(() => {
+    if (!isPiano) return [];
+    if (settings.isDrill) return line.map((n) => ({ ...n, midi: n.midi - 12 }));
+    return chart.bars.flatMap((bar, b) =>
+      bar.spans.flatMap((sp) => {
+        const c = sp.symbol ? parseChord(sp.symbol) : null;
+        return c ? [{ start: b * chart.beatsPerBar + sp.start, beats: sp.beats, midi: 43 + mod12(c.rootPc - 43) }] : [];
+      }),
+    );
+  }, [isPiano, settings.isDrill, line, chart]);
+  const showFingers = isPiano && settings.pianoFingers;
+  const rightFingers = useMemo(() => (showFingers ? pianoFingering(line.map((n) => n.midi), 'R') : undefined), [showFingers, line]);
+  const leftFingers = useMemo(() => (showFingers ? pianoFingering(leftLine.map((n) => n.midi), 'L') : undefined), [showFingers, leftLine]);
+  const laneLine = hands === 'left' ? leftLine : line;
+  const laneFingers = hands === 'left' ? leftFingers : rightFingers;
+  const bandLine = useMemo(() => (hands === 'both' ? [...line, ...leftLine].sort((a, b) => a.start - b.start) : laneLine), [hands, line, leftLine, laneLine]);
+
   const [lineIdx, setLineIdx] = useState(-1);
-  const lineNote = lineIdx >= 0 && lineIdx < line.length ? line[lineIdx].midi : null;
+  const lineNote = lineIdx >= 0 && lineIdx < laneLine.length ? laneLine[lineIdx].midi : null;
   const [stage, setStage] = useState(false);
   const ytBeat = useRef<number | null>(null);
 
   // The audio callbacks read the latest state through this ref.
-  const live = useRef<BandState>({ chart, style, tempo, mix: settings.mix, countIn: settings.countIn, line });
-  live.current = { chart, style, tempo, mix: settings.mix, countIn: settings.countIn, line };
+  const live = useRef<BandState>({ chart, style, tempo, mix: settings.mix, countIn: settings.countIn, line: bandLine });
+  live.current = { chart, style, tempo, mix: settings.mix, countIn: settings.countIn, line: bandLine };
 
   const setBeat = useCallback((beat: number) => {
     const c = live.current.chart;
@@ -243,6 +266,21 @@ export function App() {
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   }, []);
+  const beatNow = safeBar * chart.beatsPerBar + pos.beatInBar;
+  const pianoMarks = useMemo(() => {
+    if (!isPiano) return [];
+    const total = chart.bars.length * chart.beatsPerBar;
+    const out: { midi: number; finger?: number; hand: 'R' | 'L' }[] = [];
+    if (hands !== 'left') {
+      const i = lineIdx >= 0 && hands === 'right' ? lineIdx : noteAt(line, beatNow, total);
+      if (i >= 0 && line[i]) out.push({ midi: line[i].midi, finger: rightFingers?.[i], hand: 'R' });
+    }
+    if (hands !== 'right') {
+      const i = hands === 'left' && lineIdx >= 0 ? lineIdx : noteAt(leftLine, beatNow, total);
+      if (i >= 0 && leftLine[i]) out.push({ midi: leftLine[i].midi, finger: leftFingers?.[i], hand: 'L' });
+    }
+    return out;
+  }, [isPiano, hands, lineIdx, line, leftLine, rightFingers, leftFingers, beatNow, chart]);
   const leadCtx = writtenContext(lead, barKey, current.symbol);
   const leadTones = useMemo(
     () => buildToneSet({ chord: leadCtx.symbol ? parseChord(leadCtx.symbol) : null, key: leadCtx.key, layers: settings.layers }).tones,
@@ -419,6 +457,22 @@ export function App() {
             </button>
           </div>
           <DrillBar options={settings.drill} def={lead} active={settings.isDrill} onChange={(drill) => update({ drill })} onStart={startDrill} />
+          {isPiano && (
+            <div className="piano-hands">
+              <div className="seg" role="group" aria-label="Hands">
+                {(['right', 'left', 'both'] as const).map((h) => (
+                  <button key={h} className={settings.hands === h ? 'on' : ''} onClick={() => update({ hands: h })}>
+                    {h === 'right' ? 'Right hand' : h === 'left' ? 'Left hand' : 'Both hands'}
+                  </button>
+                ))}
+              </div>
+              <label className={`check${settings.pianoFingers ? ' on' : ''}`}>
+                <input type="checkbox" checked={settings.pianoFingers} onChange={() => update({ pianoFingers: !settings.pianoFingers })} />
+                Finger numbers
+              </label>
+              <span className="muted small">{settings.isDrill ? 'Left hand plays the same notes an octave lower.' : 'Left hand plays the root of each chord.'}</span>
+            </div>
+          )}
           {lead.view === 'clarinet' && (
             <label className={`check ghost-toggle${settings.laneFingerings ? ' on' : ''}`} title="Draw the fingering under every note in the lane">
               <input type="checkbox" checked={settings.laneFingerings} onChange={() => update({ laneFingerings: !settings.laneFingerings })} />
@@ -432,11 +486,11 @@ export function App() {
             </label>
           )}
           <div className="paper lane-paper">
-            <Player chart={chart} line={line} def={lead} getBeat={getBeat} onNote={setLineIdx} ghost={settings.concertGhost} size={stage ? 'stage' : 'normal'} fingerRow={settings.laneFingerings} panelScale={settings.fingerScale} onPanelScale={onPanelScale} />
+            <Player chart={chart} line={laneLine} def={lead} clef={hands === 'left' ? 'bass' : undefined} fingers={laneFingers} hand={hands === 'left' ? 'L' : 'R'} getBeat={getBeat} onNote={setLineIdx} ghost={settings.concertGhost} size={stage ? 'stage' : 'normal'} fingerRow={settings.laneFingerings} panelScale={settings.fingerScale} onPanelScale={onPanelScale} />
           </div>
           {stage && lead.view === 'keyboard' && (
             <div className="stage-instrument">
-              <Keyboard low={leadRegister.low} high={leadRegister.high - 1} tones={leadTones} labelMode={settings.labelMode} highlight={lineNote} onPlay={onPlayNote} />
+              <Keyboard low={hands === 'right' ? leadRegister.low : 36} high={hands === 'left' ? 71 : leadRegister.high - 1} tones={leadTones} labelMode={settings.labelMode} marks={pianoMarks} onPlay={onPlayNote} />
             </div>
           )}
           {stage && lead.view === 'fretboard' && lead.strings && (
@@ -445,7 +499,7 @@ export function App() {
             </div>
           )}
           <div className="paper sheet-paper">
-            <SheetMusic chart={chart} line={line} def={lead} active={lineIdx} bar={safeBar} follow={stage} scale={stage ? 1.5 : 1} onPickBar={(b) => selectSpan(b, 0)} />
+            <SheetMusic chart={chart} line={laneLine} def={lead} clef={hands === 'left' ? 'bass' : undefined} fingers={laneFingers} lowLine={hands === 'both' ? leftLine : undefined} lowFingers={hands === 'both' ? leftFingers : undefined} active={lineIdx} bar={safeBar} follow={stage} scale={stage ? 1.5 : 1} onPickBar={(b) => selectSpan(b, 0)} />
           </div>
         </section>
 

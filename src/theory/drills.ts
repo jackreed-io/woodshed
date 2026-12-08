@@ -10,7 +10,7 @@ import { Key, mod12, pcOf, spellPcInKey, tonicFor } from './keys';
 export interface Material {
   id: string;
   label: string;
-  group: 'Scales' | 'Arpeggios';
+  group: 'Beginner' | 'Scales' | 'Arpeggios';
   /** tonal scale name, or null when built from `tones`. */
   scale?: string;
   /** Chord suffix whose tones form the ladder (arpeggios). */
@@ -19,9 +19,14 @@ export interface Material {
   chord: string;
   /** How the chart's key relates to the drill's tonic. */
   mode: 'major' | 'minor' | 'dorian';
+  /** Use only the first N notes from the tonic (five-finger positions). */
+  limit?: number;
 }
 
 export const MATERIALS: Material[] = [
+  { id: 'five', label: 'Five-finger position (major)', group: 'Beginner', scale: 'major', chord: '', mode: 'major', limit: 5 },
+  { id: 'five-minor', label: 'Five-finger position (minor)', group: 'Beginner', scale: 'aeolian', chord: 'm', mode: 'minor', limit: 5 },
+  { id: 'triad', label: 'Broken triad (1-3-5)', group: 'Beginner', tones: '', chord: '', mode: 'major', limit: 3 },
   { id: 'major', label: 'Major scale', group: 'Scales', scale: 'major', chord: 'maj7', mode: 'major' },
   { id: 'minor', label: 'Natural minor scale', group: 'Scales', scale: 'aeolian', chord: 'm7', mode: 'minor' },
   { id: 'melodic', label: 'Melodic minor scale', group: 'Scales', scale: 'melodic minor', chord: 'mMaj7', mode: 'minor' },
@@ -121,9 +126,14 @@ export function drillLadder(material: Material, tonicPc: number, span: Span, ins
     while (octaves > 1 && low + 12 * octaves > inst.top) octaves--;
     high = low + 12 * octaves;
   }
+  if (material.limit) {
+    // A hand position: the first N notes up from the tonic, whatever the range setting.
+    low = inst.low + mod12(tonicPc - inst.low);
+    high = low + 12;
+  }
   const out: number[] = [];
   for (let m = low; m <= high; m++) if (pcs.has(mod12(m))) out.push(m);
-  return out;
+  return material.limit ? out.slice(0, material.limit) : out;
 }
 
 /** Apply a pattern to a ladder: out and back, ending where it began. */
