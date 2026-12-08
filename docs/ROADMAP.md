@@ -12,7 +12,14 @@ Scrolling staff lane with melody or generated arpeggio / scale / guide-tone line
 
 Drill builder (scales, arpeggios, chromatics, six patterns, one key or all twelve), engraved sheet music under the lane, full-screen practice view, per-bar keys, piano parity for all of it.
 
+## v0.4 — voicings ✅ (Dec 2026)
+
+Piano and guitar jazz voicings for every chord, fingerings under lane notes, resizable fingering panel, degree colours instead of grey, dev log.
+
 ## The queue (in order)
+
+00. **Voicing game.** "Play G13, rootless, 7th on the bottom" → tap it on the on-screen keyboard or fretboard (MIDI keyboard later), instant check, streaks; then whole ii–V–I's against the band.
+00b. **Substitution lab.** One-tap reharmonisations of any chart, each explained and audible: secondary dominants, tritone subs, added ii–Vs, backdoor dominants, passing diminished chords, borrowed minor iv; then a "spot / choose the substitution" quiz. Voicings shown in the full-screen view and used by the band's piano.
 
 0. **Piano track** (for Jack and his parents): finger numbers on scales and arpeggios (both hands), a left-hand/bass-clef line and grand staff, two-hand lane, five-finger-position starter drills, MIDI keyboard listening with wait mode. A perspective "highway" skin for the lane with hit ratings ("Perfect / Good / Miss") once listening exists.
 0b. **Practice log** — which drills, keys and tempos you've done, and a "what to practise next" suggestion so all keys get covered.

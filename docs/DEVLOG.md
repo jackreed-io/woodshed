@@ -1,0 +1,52 @@
+# Woodshed dev log
+
+What changed in each update, newest first, with pictures. Updated with every release.
+
+## v0.4 — voicings, fingerings under the notes, colour for every note (8 Dec 2026)
+
+- **Chord voicings panel (piano and guitar).** For whatever chord the chart is on: shell, two rootless shapes, a lush two-hand spread, stacked-5ths minor 11, "So What", 6/9 in 4ths and an upper-structure dominant on piano; shells, 9th, 13th, drop-2 and drop-3 grips on guitar. Each shows the degrees, says what it's for, and plays when you press "Hear it". "Rootless, smoothest move" picks whichever shape is closest to the last chord.
+- **Fingerings under every note** in the clarinet lane, so you can read fingering to fingering. Checkbox to turn it off.
+- **Resizable fingering panel.** Drag the bar between the lane and the Play now / Next panel; the music takes whatever room is left.
+- **No more grey notes.** Scale tones now carry a softer shade of their own degree's colour (2nds teal, 4ths pink, 6ths sky blue); solid colours still mean chord tones.
+- This dev log.
+
+![Piano voicing: lush two-hand spread](screenshots/voicings-piano.png)
+![Guitar voicing: 13th colour grip](screenshots/voicings-guitar.png)
+![Fingerings under every note in the lane](screenshots/lane-fingerings.png)
+![Keys with the new colours](screenshots/keys-colours.png)
+
+## v0.3 — drills, sheet music, full screen (8 Dec 2026)
+
+- **Drill builder.** Scales, arpeggios and chromatics × six patterns (straight, 3rds, groups of four, 1-2-3-5 cells, stacked triads, returning notes), in one key or all twelve, one or two octaves or the whole register.
+- **Real sheet music** under the lane: note values, beams, ties, key signatures, chord symbols, moving cursor.
+- **Full-screen practice view** with big lane, big fingerings or a light-up keyboard, and the sheet music. Space bar plays and stops.
+- **Piano** gets all of it. Charts can change key part-way through. "All 12 notes" layer = a full fingering chart.
+
+![Full-screen clarinet drill](screenshots/stage-clarinet.png)
+![Full-screen piano drill](screenshots/stage-piano.png)
+
+## v0.2.1 — concert-pitch ghost (8 Dec 2026)
+
+- On a transposing instrument the lane shows the concert chords and notes, faded, under what you read, plus "sounds A" beside the fingering.
+
+![Concert-pitch ghost in the lane](screenshots/player-ghost.png)
+
+## v0.2 — the play-along lane (8 Dec 2026)
+
+- **Scrolling lane** on a real staff: notes as bars as long as they last, coloured by their job in the chord, with current and next fingering.
+- Lane content: the tune's **melody**, or generated **arpeggios / scales / guide tones** for any chart. The band can play the line.
+- **MusicXML import** for lead sheets. Current note lights up on fingering cards, fretboard and keyboard. Original demo tune.
+- Research write-up on piano/jazz/wind learning apps, and the first audit.
+
+![The play-along lane](screenshots/player.png)
+![The lane on a phone](screenshots/phone-player.png)
+
+## v0.1 — the core (7–8 Dec 2026)
+
+- Chord charts in concert pitch with a text editor and starter charts.
+- Built-in band (swing, shuffle, straight, bossa) and **YouTube follow mode**.
+- "What to show" checkboxes: chord tones, guide tones, chord scale, key scale, pentatonics, blues.
+- **B♭ clarinet** (transposed, staff, fingering under every note), **guitar**, **bass**, **keys**. Tap anything to hear it.
+
+![Clarinet fingerings following the chart on a phone](screenshots/phone-clarinet.png)
+![Bass and keys with the blues scale](screenshots/bass-keys.png)

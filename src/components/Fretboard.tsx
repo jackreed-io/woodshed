@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { fretDots } from '../instruments/fretboard';
 import { ToneInfo } from '../theory/layers';
 import { pretty } from '../theory/keys';
-import { ROLE_COLORS } from '../theme';
+import { toneColor } from '../theme';
 import { LabelMode, toneLabel } from './labels';
 
 interface Props {
@@ -92,8 +92,8 @@ export function Fretboard({ strings, frets, tones, labelMode, focus, highlight, 
                 cx={xOf(d.fret)}
                 cy={yOf(d.string)}
                 r={d.fret === 0 ? 8.5 : 10}
-                fill={d.fret === 0 ? 'none' : ROLE_COLORS[d.tone.role]}
-                stroke={ROLE_COLORS[d.tone.role]}
+                fill={d.fret === 0 ? 'none' : toneColor(d.tone)}
+                stroke={toneColor(d.tone)}
                 strokeWidth={d.fret === 0 ? 2.2 : 0}
                 className={d.tone.role === 'tonic' ? 'fb-tonic' : undefined}
               />

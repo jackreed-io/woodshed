@@ -1,6 +1,6 @@
 import { mod12 } from '../theory/keys';
 import { ToneInfo } from '../theory/layers';
-import { ROLE_COLORS } from '../theme';
+import { toneColor } from '../theme';
 import { LabelMode, toneLabel } from './labels';
 
 interface Props {
@@ -40,7 +40,7 @@ export function Keyboard({ low, high, tones, labelMode, highlight, onPlay }: Pro
           const x = 1 + i * WHITE_W;
           return (
             <g key={m} onClick={() => onPlay(m)} className="kb-key">
-              <rect x={x} y={1} width={WHITE_W - 1} height={WHITE_H} rx="3" fill={tone ? ROLE_COLORS[tone.role] : '#fbf8f1'} className={m === highlight ? 'kb-white kb-hit' : 'kb-white'} />
+              <rect x={x} y={1} width={WHITE_W - 1} height={WHITE_H} rx="3" fill={tone ? toneColor(tone) : '#fbf8f1'} className={m === highlight ? 'kb-white kb-hit' : 'kb-white'} />
               {tone && (
                 <text x={x + WHITE_W / 2 - 0.5} y={WHITE_H - 12} textAnchor="middle" className="kb-label">
                   {toneLabel(tone, labelMode)}
@@ -58,7 +58,7 @@ export function Keyboard({ low, high, tones, labelMode, highlight, onPlay }: Pro
           const tone = byPc.get(mod12(midi));
           return (
             <g key={midi} onClick={() => onPlay(midi)} className="kb-key">
-              <rect x={x + 1} y={1} width={BLACK_W} height={BLACK_H} rx="2.5" fill={tone ? ROLE_COLORS[tone.role] : '#1d1b16'} className={`${tone ? 'kb-black kb-black-on' : 'kb-black'}${midi === highlight ? ' kb-hit' : ''}`} />
+              <rect x={x + 1} y={1} width={BLACK_W} height={BLACK_H} rx="2.5" fill={tone ? toneColor(tone) : '#1d1b16'} className={`${tone ? 'kb-black kb-black-on' : 'kb-black'}${midi === highlight ? ' kb-hit' : ''}`} />
               {tone && (
                 <text x={x + 1 + BLACK_W / 2} y={BLACK_H - 9} textAnchor="middle" className="kb-label kb-label-black">
                   {toneLabel(tone, labelMode)}

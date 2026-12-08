@@ -5,7 +5,7 @@ import { parseChord } from '../theory/chords';
 import { Key, mod12, spellPcInKey } from '../theory/keys';
 import { buildToneSet, Role } from '../theory/layers';
 import { LineNote } from '../theory/melody';
-import { ROLE_COLORS } from '../theme';
+import { toneColor } from '../theme';
 
 export interface NoteInfo {
   /** Written MIDI for this instrument. */
@@ -21,7 +21,7 @@ export const OUTSIDE_COLOR = '#3f3b33';
 
 /** Spelling and colour for every note of a line, as read on a given instrument. */
 export function describeLine(chart: Chart, line: LineNote[], def: InstrumentDef): NoteInfo[] {
-  const cache = new Map<string, { key: Key; tones: Map<number, { name: string; role: Role }> }>();
+  const cache = new Map<string, { key: Key; tones: Map<number, { name: string; role: Role; color: string }> }>();
   return line.map((n) => {
     const barIndex = Math.min(chart.bars.length - 1, Math.floor(n.start / chart.beatsPerBar));
     const bar = chart.bars[barIndex];
@@ -31,11 +31,11 @@ export function describeLine(chart: Chart, line: LineNote[], def: InstrumentDef)
     if (!cache.has(id)) {
       const w = writtenContext(def, bar.key, symbol);
       const set = buildToneSet({ chord: w.symbol ? parseChord(w.symbol) : null, key: w.key, layers: ['chordTones', 'chordScale', 'blues'] });
-      cache.set(id, { key: w.key, tones: new Map(set.tones.map((t) => [t.pc, { name: t.name, role: t.role }])) });
+      cache.set(id, { key: w.key, tones: new Map(set.tones.map((t) => [t.pc, { name: t.name, role: t.role, color: toneColor(t) }])) });
     }
     const ctx = cache.get(id)!;
     const written = n.midi + def.transpose;
     const tone = ctx.tones.get(mod12(written));
-    return { written, name: tone?.name ?? spellPcInKey(written, ctx.key), color: tone ? ROLE_COLORS[tone.role] : OUTSIDE_COLOR, key: ctx.key };
+    return { written, name: tone?.name ?? spellPcInKey(written, ctx.key), color: tone ? tone.color : OUTSIDE_COLOR, key: ctx.key };
   });
 }

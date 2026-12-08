@@ -9,7 +9,7 @@ import { parseChord } from '../theory/chords';
 import { Key, mod12, octaveForSpelling, pretty, spellPcInKey } from '../theory/keys';
 import { buildToneSet, Role } from '../theory/layers';
 import { LineNote, noteAt } from '../theory/melody';
-import { INK, ROLE_COLORS } from '../theme';
+import { INK, toneColor } from '../theme';
 import { ClarinetDiagram, extraKeyWords } from './ClarinetDiagram';
 
 interface Props {
@@ -24,6 +24,11 @@ interface Props {
   onNote: (index: number) => void;
   /** 'stage' draws everything larger for the full-screen practice view. */
   size?: 'normal' | 'stage';
+  /** Draw a small fingering under every note in the lane (clarinet). */
+  fingerRow?: boolean;
+  /** Size of the now/next fingering panel (1 = default) and a callback when the divider is dragged. */
+  panelScale?: number;
+  onPanelScale?: (scale: number) => void;
   /**
    * For transposing instruments: also show the concert-pitch chords and notes,
    * faded, so the player can see what they are transposing from.
@@ -54,7 +59,7 @@ const LETTER_STEPS: Record<string, number> = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 
  * length is its duration, scrolling right-to-left into a fixed play line.
  * Chord symbols ride above. Colours show each note's job in the chord of the moment.
  */
-function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal' }: Props) {
+function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal', fingerRow = false, panelScale = 1, onPanelScale }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const scroller = useRef<SVGGElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
@@ -63,6 +68,8 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal' 
   const zoom = size === 'stage' ? 1.7 : 1;
   const width = outerWidth / zoom;
   const [active, setActive] = useState(-1);
+  const [, setBeatTick] = useState(0);
+  const showFingers = fingerRow && def.view === 'clarinet';
   const total = totalBeats(chart);
   const px = size === 'stage' ? 78 : width < 560 ? 54 : 66;
   const nowX = Math.max(GUTTER + 34, Math.round(width * 0.24));
@@ -84,13 +91,13 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal' 
   // Everything about the notes that doesn't change while scrolling.
   const layout = useMemo(() => {
     const bottom = clef === 'treble' ? 4 * 7 + 2 : 2 * 7 + 4; // E4 / G2
-    const cache = new Map<string, Map<number, { name: string; role: Role; degree: string }>>();
+    const cache = new Map<string, Map<number, { name: string; role: Role; color: string; degree: string }>>();
     const tonesFor = (symbol: string | null, key: Key) => {
       const k = `${symbol ?? ''}|${key.tonic}${key.mode}`;
       if (!cache.has(k)) {
         const w = writtenContext(def, key, symbol);
         const set = buildToneSet({ chord: w.symbol ? parseChord(w.symbol) : null, key: w.key, layers: ['chordTones', 'chordScale', 'blues'] });
-        cache.set(k, new Map(set.tones.map((t) => [t.pc, { name: t.name, role: t.role, degree: (t.chordDegree ?? t.keyDegree).replace(/b/g, '♭').replace(/#/g, '♯') }])));
+        cache.set(k, new Map(set.tones.map((t) => [t.pc, { name: t.name, role: t.role, color: toneColor(t), degree: (t.chordDegree ?? t.keyDegree).replace(/b/g, '♭').replace(/#/g, '♯') }])));
       }
       return cache.get(k)!;
     };
@@ -125,7 +132,7 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal' 
         maxStep = Math.max(maxStep, ghostStep);
         minStep = Math.min(minStep, ghostStep);
       }
-      return { start: n.start, beats: n.beats, written, name, step, ghostName, ghostStep, color: tone ? ROLE_COLORS[tone.role] : OUTSIDE, degree: tone?.degree ?? '' };
+      return { start: n.start, beats: n.beats, written, name, step, ghostName, ghostStep, color: tone ? tone.color : OUTSIDE, degree: tone?.degree ?? '' };
     });
     const padAbove = 26 + (maxStep - 8) * 5;
     const padBelow = (showGhost ? 26 : 14) + -minStep * 5;
@@ -138,8 +145,13 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal' 
         concert: s.symbol ? pretty(s.symbol) : 'N.C.',
       })),
     );
-    return { notes, chords, top, padAbove, height: top + 40 + padBelow };
-  }, [chart, line, def, clef, showGhost, chordLane]);
+    // Room for a row of fingering diagrams under the staff.
+    const gaps = raw.slice(1).map((n, i) => n.start - raw[i].start).filter((g) => g > 1e-6);
+    const fingerW = showFingers ? Math.max(18, Math.min(34, Math.min(...gaps, 1) * px - 3)) : 0;
+    const fingerY = top + 40 + padBelow;
+    const fingerH = showFingers ? (fingerW * 162) / 58 + 6 : 0;
+    return { notes, chords, top, padAbove, fingerW, fingerY, height: fingerY + fingerH };
+  }, [chart, line, def, clef, showGhost, chordLane, showFingers, px]);
 
   // Clef in a fixed gutter, drawn by VexFlow so it matches the staff below.
   useEffect(() => {
@@ -160,6 +172,7 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal' 
   useEffect(() => {
     let raf = 0;
     let last = -2;
+    let lastBeat = -9999;
     const frame = () => {
       const s = live.current;
       const beat = s.getBeat();
@@ -172,6 +185,11 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal' 
         setActive(idx);
         s.onNote(idx);
       }
+      // Re-render once a beat so the fingering row keeps up with the scroll.
+      if (Math.floor(beat) !== lastBeat) {
+        lastBeat = Math.floor(beat);
+        setBeatTick(lastBeat);
+      }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -183,7 +201,15 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal' 
     return Array.from({ length: ahead + 1 }, (_, i) => i - 1);
   }, [width, px, total]);
 
-  const { notes, chords, top, height } = layout;
+  const { notes, chords, top, height, fingerW, fingerY } = layout;
+  // Fingering diagrams are only drawn near the play line (they are the expensive part).
+  const hereBeat = (((getBeat() % total) + total) % total);
+  const viewBeats = width / px;
+  const nearNow = (k: number, start: number) => {
+    const at = k * total + start - hereBeat;
+    return at > -nowX / px - 2 && at < viewBeats + 6;
+  };
+  let lastFingerX = -1e9;
   const staffYs = [0, 1, 2, 3, 4].map((i) => top + i * 10);
   const current = active >= 0 ? notes[active] : null;
   const upcoming = notes.length ? notes[(active >= 0 ? active + 1 : notes.findIndex((n) => n.start >= (((getBeat() % total) + total) % total)) + notes.length) % notes.length] : null;
@@ -208,7 +234,7 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal' 
                 {chart.bars.map((_, b) => (
                   <g key={b}>
                     <line x1={b * chart.beatsPerBar * px} x2={b * chart.beatsPerBar * px} y1={top} y2={top + 40} stroke={INK} strokeWidth={b === 0 ? 2.5 : 1} />
-                    <text x={b * chart.beatsPerBar * px + 4} y={height - 4} className="lane-barnum">
+                    <text x={b * chart.beatsPerBar * px + 4} y={(showFingers ? fingerY : height) - 4} className="lane-barnum">
                       {b + 1}
                     </text>
                   </g>
@@ -237,6 +263,13 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal' 
                           <text x={x + 1} y={n.ghostY + 16}>{pretty(n.ghostName!)}</text>
                         </g>
                       )}
+                      {showFingers && nearNow(k, n.start) && (() => {
+                        const abs = k * total * px + x;
+                        if (abs - lastFingerX < fingerW + 1) return null;
+                        lastFingerX = abs;
+                        const f = clarinetFingerings(n.written)[0];
+                        return f ? <ClarinetDiagram fingering={f} width={fingerW} x={x - 2} y={fingerY} /> : null;
+                      })()}
                       {ledger(n, x)}
                       <rect x={x} y={n.y - 5} width={w} height={10} rx={5} fill={n.color} opacity={on ? 1 : 0.9} stroke={on ? INK : 'none'} strokeWidth={on ? 2 : 0} />
                       <text x={x + 1} y={n.y - 9} className="lane-note">
@@ -254,12 +287,30 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal' 
               concert
             </text>
           )}
-          <line x1={nowX} x2={nowX} y1={chordLane - 4} y2={height - 14} className="lane-now" />
+          <line x1={nowX} x2={nowX} y1={chordLane - 4} y2={(showFingers ? fingerY : height) - 14} className="lane-now" />
         </svg>
         <div ref={gutter} className="lane-gutter" style={{ transform: `scale(${zoom})`, transformOrigin: '0 0' }} aria-hidden="true" />
       </div>
 
-      <div className="nownext">
+      <div
+        className="nn-handle"
+        title="Drag to resize the fingering panel"
+        onPointerDown={(e) => {
+          if (!onPanelScale) return;
+          const startX = e.clientX;
+          const start = panelScale;
+          const el = e.currentTarget;
+          el.setPointerCapture(e.pointerId);
+          const move = (ev: PointerEvent) => onPanelScale(Math.max(0.5, Math.min(3, start + (startX - ev.clientX) / 110)));
+          const up = () => {
+            el.removeEventListener('pointermove', move);
+            el.removeEventListener('pointerup', up);
+          };
+          el.addEventListener('pointermove', move);
+          el.addEventListener('pointerup', up);
+        }}
+      />
+      <div className="nownext" style={{ ['--nn' as string]: panelScale * (size === 'stage' ? 1.6 : 1) }}>
         {[{ label: 'Play now', n: current }, { label: 'Next', n: upcoming }].map(({ label, n }) => {
           const fingering = n && def.view === 'clarinet' ? clarinetFingerings(n.written)[0] : undefined;
           return (
@@ -275,7 +326,7 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, size = 'normal' 
                   {n.ghostName && <span className="nn-concert">sounds {pretty(n.ghostName)}</span>}
                   {fingering && (
                     <>
-                      <ClarinetDiagram fingering={fingering} width={(label === 'Next' ? 40 : 54) * (size === 'stage' ? 1.8 : 1)} />
+                      <ClarinetDiagram fingering={fingering} width={(label === 'Next' ? 40 : 54) * panelScale * (size === 'stage' ? 1.6 : 1)} />
                       <span className="key-words">{extraKeyWords(fingering).join(' + ') || ' '}</span>
                     </>
                   )}

@@ -3,7 +3,7 @@ import { Note } from 'tonal';
 import { clarinetFingerings } from '../instruments/clarinetFingerings';
 import { pretty } from '../theory/keys';
 import { PlacedNote } from '../theory/layers';
-import { ROLE_COLORS } from '../theme';
+import { toneColor } from '../theme';
 import { ClarinetDiagram, extraKeyWords } from './ClarinetDiagram';
 import { degreeLabel } from './labels';
 import { StaffNote, staffPadding, StaffRow } from './StaffRow';
@@ -60,7 +60,7 @@ export function NoteStrip({ notes, clef, rangeLow, rangeHigh, fingerings, highli
 
   // Stable arrays so the staff only redraws when its notes actually change.
   const staffRows = useMemo(
-    () => rows.map((row) => row.map((n): StaffNote => ({ midi: n.midi, name: n.tone.name, color: ROLE_COLORS[n.tone.role] }))),
+    () => rows.map((row) => row.map((n): StaffNote => ({ midi: n.midi, name: n.tone.name, color: toneColor(n.tone) }))),
     [rows],
   );
 
@@ -86,7 +86,7 @@ export function NoteStrip({ notes, clef, rangeLow, rangeHigh, fingerings, highli
               return (
                 <div key={n.midi} className={`card${n.midi === highlight ? ' hit' : ''}`} style={{ width: colW }}>
                   <button className="card-main" onClick={() => onPlay(n.midi)} title="Tap to hear this note">
-                    <span className="chip" style={{ background: ROLE_COLORS[n.tone.role] }}>
+                    <span className="chip" style={{ background: toneColor(n.tone) }}>
                       {pretty(n.tone.name)}
                       <sub>{octave}</sub>
                     </span>

@@ -201,6 +201,13 @@ export class Band {
     Tone.getDraw().schedule(() => this.onStep(step), time);
   }
 
+  /** Roll a chord from the bottom up, then let it ring. */
+  async playChord(midis: number[]) {
+    await this.init();
+    const now = Tone.now();
+    [...midis].sort((a, b) => a - b).forEach((m, i) => this.lead.triggerAttackRelease(hz(m), 1.8, now + i * 0.07, 0.55));
+  }
+
   /** Play one note (sounding MIDI) so the player can hear what a dot/key/fingering sounds like. */
   async playNote(midi: number, seconds = 0.7) {
     await this.init();

@@ -4,6 +4,9 @@ import { INK } from '../theme';
 interface Props {
   fingering: Fingering;
   width?: number;
+  /** Position, when nested inside another SVG. */
+  x?: number;
+  y?: number;
 }
 
 const HOLES: { key: ClarinetKey; y: number }[] = [
@@ -45,7 +48,7 @@ const KEY_WORDS: Partial<Record<ClarinetKey, [string, string]>> = {
  * below. Filled = pressed/covered. The thumb hole and register key (on the back
  * of the instrument) are drawn to the left.
  */
-export function ClarinetDiagram({ fingering, width = 54 }: Props) {
+export function ClarinetDiagram({ fingering, width = 54, x, y }: Props) {
   const on = new Set(fingering.keys);
   const fill = (k: ClarinetKey) => (on.has(k) ? INK : 'none');
   const key = (k: ClarinetKey, x: number, y: number, w: number, h: number, r = 2.5) => (
@@ -53,7 +56,7 @@ export function ClarinetDiagram({ fingering, width = 54 }: Props) {
   );
 
   return (
-    <svg viewBox="0 0 58 162" width={width} role="img" aria-label="clarinet fingering">
+    <svg viewBox="0 0 58 162" width={width} height={(width * 162) / 58} x={x} y={y} role="img" aria-label="clarinet fingering">
       {/* body */}
       <rect x="20" y="14" width="20" height="130" rx="9" fill="rgba(29,27,22,0.06)" />
       <line x1="20" y1="80" x2="40" y2="80" stroke={INK} strokeWidth="0.6" opacity="0.35" />

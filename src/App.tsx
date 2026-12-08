@@ -6,6 +6,7 @@ import { DrillBar } from './components/DrillBar';
 import { Fretboard } from './components/Fretboard';
 import { Keyboard } from './components/Keyboard';
 import { SheetMusic } from './components/SheetMusic';
+import { VoicingsPanel } from './components/VoicingsPanel';
 import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
 import { YouTubePanel } from './components/YouTubePanel';
@@ -29,7 +30,7 @@ interface Position {
   countIn: number | null;
 }
 
-const LEGEND: Role[] = ['root', 'third', 'fifth', 'seventh', 'extension', 'blue', 'tonic', 'scale'];
+const LEGEND: Role[] = ['root', 'third', 'fifth', 'seventh', 'extension', 'blue', 'tonic'];
 
 export function App() {
   const [settings, update] = useSettings();
@@ -181,6 +182,8 @@ export function App() {
     const next = settings.instruments.includes(id) ? settings.instruments.filter((i) => i !== id) : [...settings.instruments, id];
     update({ instruments: INSTRUMENT_ORDER.filter((i) => next.includes(i)) });
   };
+  const onHearChord = useCallback((midis: number[]) => void (midis.length === 1 ? band.playNote(midis[0]) : band.playChord(midis)), [band]);
+  const onPanelScale = useCallback((fingerScale: number) => update({ fingerScale }), [update]);
   const onPlayNote = useCallback((midi: number) => void band.playNote(midi), [band]);
   // Stable callbacks so instrument panels only re-render when their chord changes.
   const latest = useRef(settings);
@@ -404,6 +407,12 @@ export function App() {
             </button>
           </div>
           <DrillBar options={settings.drill} def={lead} active={settings.isDrill} onChange={(drill) => update({ drill })} onStart={startDrill} />
+          {lead.view === 'clarinet' && (
+            <label className={`check ghost-toggle${settings.laneFingerings ? ' on' : ''}`} title="Draw the fingering under every note in the lane">
+              <input type="checkbox" checked={settings.laneFingerings} onChange={() => update({ laneFingerings: !settings.laneFingerings })} />
+              Fingerings under the notes
+            </label>
+          )}
           {lead.transpose % 12 !== 0 && (
             <label className={`check ghost-toggle${settings.concertGhost ? ' on' : ''}`} title="Show the concert-pitch chords and notes, faded, alongside what you read">
               <input type="checkbox" checked={settings.concertGhost} onChange={() => update({ concertGhost: !settings.concertGhost })} />
@@ -411,7 +420,7 @@ export function App() {
             </label>
           )}
           <div className="paper lane-paper">
-            <Player chart={chart} line={line} def={lead} getBeat={getBeat} onNote={setLineIdx} ghost={settings.concertGhost} size={stage ? 'stage' : 'normal'} />
+            <Player chart={chart} line={line} def={lead} getBeat={getBeat} onNote={setLineIdx} ghost={settings.concertGhost} size={stage ? 'stage' : 'normal'} fingerRow={settings.laneFingerings} panelScale={settings.fingerScale} onPanelScale={onPanelScale} />
           </div>
           {stage && lead.view === 'keyboard' && (
             <div className="stage-instrument">
@@ -427,6 +436,17 @@ export function App() {
             <SheetMusic chart={chart} line={line} def={lead} active={lineIdx} bar={safeBar} follow={stage} scale={stage ? 1.5 : 1} onPickBar={(b) => selectSpan(b, 0)} />
           </div>
         </section>
+
+        <VoicingsPanel
+          symbol={current.symbol}
+          tab={settings.voicingTab}
+          pianoId={settings.pianoVoicing}
+          guitarId={settings.guitarVoicing}
+          onTab={(voicingTab) => update({ voicingTab })}
+          onPiano={(pianoVoicing) => update({ pianoVoicing })}
+          onGuitar={(guitarVoicing) => update({ guitarVoicing })}
+          onHear={onHearChord}
+        />
 
         <section className="panel">
           <div className="panel-head">
@@ -471,6 +491,10 @@ export function App() {
                 {ROLE_LABELS[r]}
               </span>
             ))}
+            <span>
+              <i style={{ background: 'linear-gradient(90deg,#4db6c2,#d977a6,#5aa7da)' }} />
+              Softer shades = scale tones (2nd, 4th, 6th…)
+            </span>
           </div>
           <div className="inst-pick">
             <h3>Instruments</h3>

@@ -33,6 +33,13 @@ export interface Settings {
   /** Drill builder choices, and whether the current chart was generated from them. */
   drill: DrillOptions;
   isDrill: boolean;
+  /** Clarinet: small fingering under every note in the lane. */
+  laneFingerings: boolean;
+  /** Size of the now/next fingering panel. */
+  fingerScale: number;
+  voicingTab: 'piano' | 'guitar';
+  pianoVoicing: string;
+  guitarVoicing: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -54,6 +61,11 @@ export const DEFAULT_SETTINGS: Settings = {
   concertGhost: true,
   drill: DEFAULT_DRILL,
   isDrill: false,
+  laneFingerings: true,
+  fingerScale: 1,
+  voicingTab: 'piano',
+  pianoVoicing: 'lush',
+  guitarVoicing: 'shell6',
 };
 
 const STORAGE_KEY = 'woodshed.settings.v1';

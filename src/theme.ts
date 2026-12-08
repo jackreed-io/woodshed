@@ -14,3 +14,24 @@ export const ROLE_COLORS: Record<Role, string> = {
 
 export const INK = '#1d1b16';
 export const PAPER = '#f5efe2';
+
+/**
+ * Scale tones that aren't chord tones used to be grey. They now carry a softer
+ * version of their degree's hue (2nds/9ths teal, 4ths pink, 6ths sky …), so
+ * solid = chord tone, soft = passing/scale tone, and nothing is anonymous.
+ */
+const SOFT_BY_DEGREE: Record<number, string> = {
+  1: '#e98c8f',
+  2: '#4db6c2',
+  3: '#e0a352',
+  4: '#d977a6',
+  5: '#63bf8a',
+  6: '#5aa7da',
+  7: '#a78be8',
+};
+
+export function toneColor(tone: { role: Role; chordDegree?: string; keyDegree: string }): string {
+  if (tone.role !== 'scale') return ROLE_COLORS[tone.role];
+  const n = parseInt((tone.chordDegree ?? tone.keyDegree).replace(/[^0-9]/g, ''), 10);
+  return SOFT_BY_DEGREE[((n - 1) % 7) + 1] ?? ROLE_COLORS.scale;
+}

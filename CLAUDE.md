@@ -16,6 +16,8 @@ Jam-along practice aid (see README.md and docs/VISION.md for the why).
 npm test && npm run build
 ```
 
+**Every update gets a dev log entry.** Add a section at the top of `docs/DEVLOG.md` (what changed, in plain words, with a screenshot of each new thing saved in `docs/screenshots/`), then rebuild the dev log page with `python3 scripts/devlog_page.py <folder>` and republish it. Jack loses track of what's been added without this.
+
 Then look at it: run `npm run preview` and screenshot desktop (1180px) and phone (390px) widths. Jack likes seeing screenshots of each update — refresh `docs/screenshots/` when the UI changes.
 
 ## Where next

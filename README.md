@@ -4,7 +4,12 @@
 
 ![Woodshed full-screen practice view: a G major drill in 3rds for B♭ clarinet, with lane, fingerings and sheet music](docs/screenshots/stage-clarinet.png)
 
-## What works today (v0.3)
+## What works today (v0.4)
+
+See [docs/DEVLOG.md](docs/DEVLOG.md) for what each update added, with pictures.
+
+- **Chord voicings** — for the chord of the moment, on piano (shell, rootless A/B with smooth voice-leading, lush spread, stacked-5ths minor 11, "So What", 6/9, upper structure) or guitar (shells, 9th, 13th, drop 2, drop 3), each explained and playable.
+- **Fingerings under every lane note** (clarinet), a **draggable fingering panel**, and **no grey notes**: scale tones carry a soft shade of their degree's colour.
 
 - **Drills** — pick a scale or arpeggio (major, minors, modes, pentatonics, blues, chromatic, whole-tone, diminished; eight arpeggio types), a pattern (straight, 3rds, groups of four, 1-2-3-5 cells, stacked triads, returning notes), a key **as your instrument reads it**, one key or all 12 (cycle of 4ths or half steps), one or two octaves or the whole register, and a note value. It becomes a chart, so the lane, fingerings, band and sheet music all follow it.
 - **Sheet music** — the line in the lane is also engraved as conventional notation (note values, beams, rests, ties, key and time signatures, chord symbols) with the same colours, a moving bar cursor and the current note lit. Click a bar to jump there.
@@ -34,7 +39,7 @@
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 67 unit tests (theory, charts, melody, drills, engraving, MusicXML, fingerings, band)
+npm test           # 74 unit tests (theory, charts, melody, drills, engraving, voicings, MusicXML, fingerings, band)
 npm run build      # production build in dist/
 npm run build:single   # one self-contained HTML file in dist-single/
 ```

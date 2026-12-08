@@ -284,3 +284,43 @@ footer { text-align: center; color: #6f7686; font-size: 12px; padding: 22px 8px 
 .stage .stage-instrument { flex: none; }
 .stage .stage-instrument .keyboard { width: auto; max-width: 100%; height: min(22vh, 220px); }
 .stage .stage-instrument .fretboard { max-height: 26vh; }
+
+/* resizable now/next fingering panel */
+.player { grid-template-columns: minmax(0, 1fr) auto auto; }
+.nn-handle { width: 10px; cursor: col-resize; border-radius: 5px; background: linear-gradient(90deg, transparent 4px, rgba(29, 27, 22, 0.22) 4px, rgba(29, 27, 22, 0.22) 6px, transparent 6px); touch-action: none; }
+.nn-handle:hover { background-color: rgba(29, 27, 22, 0.08); }
+.nownext { border-left: none; padding-left: 2px; }
+.nn { width: calc(74px * var(--nn, 1)); }
+.nn-next { width: calc(60px * var(--nn, 1)); }
+.nn-chip { font-size: calc(18px * var(--nn, 1)); }
+.nn-next .nn-chip { font-size: calc(14px * var(--nn, 1)); }
+.stage .nn { width: calc(74px * var(--nn, 1)); }
+.stage .nn-next { width: calc(60px * var(--nn, 1)); }
+.stage .nn-chip { font-size: calc(18px * var(--nn, 1)); padding: 4px 12px; }
+.stage .nn-next .nn-chip { font-size: calc(14px * var(--nn, 1)); }
+.ghost-toggle { margin-right: 6px; }
+@media (max-width: 560px) {
+  .player { grid-template-columns: minmax(0, 1fr); }
+  .nn-handle { display: none; }
+}
+
+/* ── chord voicings ─────────────────────────────────────── */
+.voicing-body { display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.voicing-list { display: grid; gap: 6px; }
+.vbtn { text-align: left; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; font-size: 14px; color: #c4c0b7; }
+.vbtn.on { border-color: var(--accent); color: var(--text); background: rgba(242, 184, 75, 0.1); font-weight: 600; }
+.voicing-view { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.voicing-view .scroll-x { max-width: 100%; }
+.voicing-about { font-size: 13.5px; line-height: 1.5; color: #c9c5bb; max-width: 62ch; }
+.vk { display: block; width: 100%; max-width: 1040px; height: auto; }
+.vk-degree { fill: #fff; font-weight: 800; pointer-events: none; }
+.vk-name { fill: rgba(255, 255, 255, 0.85); font-weight: 600; pointer-events: none; }
+.vk-hand { fill: var(--muted); font-size: 8.5px; font-weight: 700; letter-spacing: 0.5px; }
+.chordbox { width: 230px; max-width: 100%; height: auto; background: var(--paper); border-radius: 12px; }
+.cb-line { stroke: #5d584c; stroke-width: 1.2; }
+.cb-nut { stroke: #1d1b16; stroke-width: 5; }
+.cb-fret { font-size: 11px; font-weight: 700; fill: #5d584c; }
+.cb-mute { font-size: 15px; fill: #8a8375; }
+.cb-degree { font-size: 10px; font-weight: 800; fill: #fff; }
+.cb-name { font-size: 10px; font-weight: 700; fill: #5d584c; }
+@media (max-width: 640px) { .voicing-body { grid-template-columns: 1fr; } .voicing-list { grid-template-columns: 1fr 1fr; } }
