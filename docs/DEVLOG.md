@@ -9,9 +9,11 @@ Jack's notes: the chord names sat off to the left, away from where he's looking;
 - **Chord names are painted on the middle of the road.** Each name lies flat on the road under its own chord's notes, see-through, in perspective, so it comes at you with the chord and the notes and their tags stay on top. The chord being played keeps its name parked just above the keys, then slides out as its time runs out.
 - **Next-chord keys are easier to see.** The preview on the keyboard is a stronger, deeper colour with a bold dashed outline, so gold or cyan no longer washes out on a white key. It is still clearly different from a key that is lit to play now.
 - View → Chord names: *On the road* (new default), *Beside the notes* (the old place), or *Hidden*.
+- **Note names and degrees together.** Under View → On each note, *Note names* and *1 · 3 · 7* can now both be on: each tag shows the letter name with the chord degree in small print under it.
 
 ![Chord names painted on the road (colour by note job, degrees on the notes)](screenshots/night-names-on-road.png)
 ![The same on a phone: one colour per chord, and colour by note job](screenshots/night-names-on-road-phone.png)
+![Note names and degrees on the same tags (computer and phone)](screenshots/night-names-and-degrees.png)
 
 ## v0.11 — Night Keys: note names on the notes, colour by note job, a keyboard that isn't stretched (8 Dec 2026)
 

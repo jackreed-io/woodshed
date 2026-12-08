@@ -336,11 +336,24 @@ export function NightKeys(p: Props) {
             </div>
             <span className="nv-label">On each note</span>
             <div className="nv-row">
-              {(['names', 'degrees', 'shapes', 'none'] as const).map((m) => (
-                <button key={m} className={p.view.marks === m ? 'on' : ''} onClick={() => p.onView({ ...p.view, marks: m })}>
-                  {m === 'names' ? 'Note names' : m === 'degrees' ? '1 · 3 · 7' : m === 'shapes' ? 'Shapes' : 'Nothing'}
-                </button>
-              ))}
+              {/* Note names and degrees can both be on; shapes or nothing replace them. */}
+              {(['names', 'degrees', 'shapes', 'none'] as const).map((m) => {
+                const cur = p.view.marks;
+                const names = cur === 'names' || cur === 'both';
+                const degrees = cur === 'degrees' || cur === 'both';
+                const on = m === 'names' ? names : m === 'degrees' ? degrees : cur === m;
+                const pick = () => {
+                  if (m === 'shapes' || m === 'none') return p.onView({ ...p.view, marks: m });
+                  const n = m === 'names' ? !names : names;
+                  const d = m === 'degrees' ? !degrees : degrees;
+                  p.onView({ ...p.view, marks: n && d ? 'both' : n ? 'names' : d ? 'degrees' : 'none' });
+                };
+                return (
+                  <button key={m} className={on ? 'on' : ''} aria-pressed={on} onClick={pick}>
+                    {m === 'names' ? 'Note names' : m === 'degrees' ? '1 · 3 · 7' : m === 'shapes' ? 'Shapes' : 'Nothing'}
+                  </button>
+                );
+              })}
             </div>
             <label className="nv-check">
               <input type="checkbox" checked={p.view.zoom} onChange={() => p.onView({ ...p.view, zoom: !p.view.zoom })} /> Zoom to the keys this tune uses

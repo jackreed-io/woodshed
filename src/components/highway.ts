@@ -53,7 +53,7 @@ export interface HighwayOptions {
 
 export type RoadLook = 'classic' | 'lanes' | 'neon';
 export type Tilt = 'mid' | 'high' | 'top';
-export type MarkMode = 'names' | 'degrees' | 'shapes' | 'none';
+export type MarkMode = 'names' | 'degrees' | 'both' | 'shapes' | 'none';
 export type ColourMode = 'chord' | 'job';
 export type NameMode = 'road' | 'side' | 'off';
 
@@ -87,7 +87,7 @@ export function cleanView(v: Partial<HighwayView> | undefined): HighwayView {
   const out = { ...DEFAULT_VIEW, ...(v ?? {}) };
   if (!ROAD_LOOKS.some((l) => l.id === out.look)) out.look = DEFAULT_VIEW.look;
   if (!TILTS.some((t) => t.id === out.tilt)) out.tilt = DEFAULT_VIEW.tilt;
-  if (!['names', 'degrees', 'shapes', 'none'].includes(out.marks)) out.marks = DEFAULT_VIEW.marks;
+  if (!['names', 'degrees', 'both', 'shapes', 'none'].includes(out.marks)) out.marks = DEFAULT_VIEW.marks;
   if (out.colour !== 'job') out.colour = 'chord';
   if (!['road', 'side', 'off'].includes(out.chordNames)) out.chordNames = DEFAULT_VIEW.chordNames;
   return { look: out.look, tilt: out.tilt, zoom: !!out.zoom, beams: !!out.beams, dim: !!out.dim, marks: out.marks, colour: out.colour, chordNames: out.chordNames };
@@ -355,12 +355,17 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
    * filled with that colour when the note is the root, so the root is always
    * the one that stands out.
    */
-  const tag = (text: string, x: number, y: number, size: number, hue: number, root: boolean, al = 1) => {
+  const tagH = (size: number, two: boolean) => size * (two ? 2.12 : 1.32);
+  const tag = (text: string, x: number, y: number, size: number, hue: number, root: boolean, al = 1, sub = '') => {
     ctx.font = `800 ${size}px ${FONT}`;
-    const tw = ctx.measureText(text).width;
+    let tw = ctx.measureText(text).width;
+    if (sub) {
+      ctx.font = `700 ${size * 0.74}px ${FONT}`;
+      tw = Math.max(tw, ctx.measureText(sub).width);
+    }
     const bw = Math.max(size * 1.25, tw + size * 0.55);
-    const bh = size * 1.32;
-    const r = bh * 0.32;
+    const bh = tagH(size, !!sub);
+    const r = Math.min(bh, bw) * 0.3;
     const [l, t] = [x - bw / 2, y - bh / 2];
     ctx.beginPath();
     ctx.moveTo(l + r, t);
@@ -377,11 +382,20 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = root ? `rgba(5, 6, 26, ${al})` : `rgba(255, 255, 255, ${al})`;
-    ctx.fillText(text, x, y + size * 0.04);
+    ctx.font = `800 ${size}px ${FONT}`;
+    ctx.fillText(text, x, y + size * 0.04 - (sub ? size * 0.38 : 0));
+    if (sub) {
+      // the chord degree in smaller print under the letter name
+      ctx.font = `700 ${size * 0.74}px ${FONT}`;
+      ctx.globalAlpha = 0.86;
+      ctx.fillText(sub, x, y + size * 0.56);
+      ctx.globalAlpha = 1;
+    }
     ctx.textBaseline = 'alphabetic';
     return bh;
   };
-  const markText = (n: Voiced) => (marks === 'names' ? n.name : marks === 'degrees' ? n.degree : '');
+  const markText = (n: Voiced) => (marks === 'degrees' ? n.degree : n.name);
+  const markSub = (n: Voiced) => (marks === 'both' ? n.degree : '');
 
   const hsl = (h: number, sat: number, light: number, al: number) => `hsla(${h}, ${sat}%, ${light}%, ${Math.max(0, Math.min(1, al))})`;
   /** Colours for one block: [front face, top near, top far, rim, rim width, badge]. */
@@ -547,8 +561,8 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     for (const t of tags) {
       const size = Math.min(compact ? 13 : 20, w * 0.88) * (flat ? 0.9 : t.s);
       if (size < 6.5) continue;
-      const bh = size * 1.32;
-      tag(markText(t.n), t.x, t.y - bh / 2 - 2 - (t.black ? bh + 1 : 0), size, t.n.hue, t.n.spec === '1', isNext ? 1 : 0.55 + 0.4 * fade);
+      const bh = tagH(size, marks === 'both');
+      tag(markText(t.n), t.x, t.y - bh / 2 - 2 - (t.black ? bh + 1 : 0), size, t.n.hue, t.n.spec === '1', isNext ? 1 : 0.55 + 0.4 * fade, markSub(t.n));
     }
 
     // chord name travelling beside its blocks
