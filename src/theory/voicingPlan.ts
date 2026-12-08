@@ -87,3 +87,32 @@ export function planVoicings(chart: Chart, mode: VoicingMode, pass = 0, seed = 1
   );
   return out;
 }
+
+/** Lowest and highest notes a set of planned chords puts on the keyboard. */
+export function planSpan(plans: PlannedChord[], withBass: boolean): [number, number] | null {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const p of plans) {
+    for (const n of p.voicing.notes) {
+      lo = Math.min(lo, n.midi);
+      hi = Math.max(hi, n.midi);
+    }
+    if (withBass && p.bass !== null) lo = Math.min(lo, p.bass);
+  }
+  return lo === Infinity ? null : [lo, hi];
+}
+
+/**
+ * The smallest stretch of keyboard, from one C to another, that holds every note
+ * between `lo` and `hi` and is at least `minOctaves` wide. Showing only this
+ * much makes each key far bigger than drawing the whole piano.
+ */
+export function keyboardRange(lo: number, hi: number, minOctaves = 3): { low: number; high: number } {
+  let low = Math.floor(lo / 12) * 12;
+  let high = Math.max(low + 12, Math.ceil(hi / 12) * 12);
+  while (high - low < minOctaves * 12) {
+    if (lo - low <= high - hi && low > 24) low -= 12;
+    else high += 12;
+  }
+  return { low, high };
+}

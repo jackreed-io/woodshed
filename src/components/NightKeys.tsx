@@ -4,8 +4,8 @@ import { analyseCadences } from '../theory/cadence';
 import { Chart } from '../theory/chart';
 import { keyLabel, mod12, pretty } from '../theory/keys';
 import { LineNote, noteAt } from '../theory/melody';
-import { PlannedChord, planVoicings, VOICING_MODES, VoicingMode } from '../theory/voicingPlan';
-import { chordColor, drawHighway, HighwayEvent } from './highway';
+import { keyboardRange, PlannedChord, planSpan, planVoicings, VOICING_MODES, VoicingMode } from '../theory/voicingPlan';
+import { chordColor, drawHighway, HighwayEvent, HighwayView, ROAD_LOOKS, TILTS } from './highway';
 import { Player } from './Player';
 import { SheetMusic } from './SheetMusic';
 
@@ -25,6 +25,9 @@ interface Props {
   melody: MelodyView;
   hear: boolean;
   showBass: boolean;
+  /** Road look, camera and helpers. */
+  view: HighwayView;
+  onView: (v: HighwayView) => void;
   /** The band's pianist reads its part from here while this view is open. */
   compRef: MutableRefObject<CompFn | null>;
   onTogglePlay: () => void;
@@ -66,6 +69,7 @@ export function NightKeys(p: Props) {
   const [bar, setBar] = useState(0);
   const [tall, setTall] = useState(() => window.innerHeight >= 860);
   const [midi, setMidi] = useState<'off' | 'on' | 'none' | 'blocked'>('off');
+  const [viewOpen, setViewOpen] = useState(false);
   const [score, setScore] = useState({ hit: 0, seen: 0, streak: 0 });
   const held = useRef(new Set<number>());
   const results = useRef(new Map<string, 'hit' | 'miss'>());
@@ -76,8 +80,8 @@ export function NightKeys(p: Props) {
     if (!plans.has(pass)) plans.set(pass, planVoicings(chart, mode, pass, seed));
     return plans.get(pass)!;
   };
-  const live = useRef({ getBeat: p.getBeat, planFor, total, bpb: chart.beatsPerBar, line, showBass: p.showBass, midi });
-  live.current = { getBeat: p.getBeat, planFor, total, bpb: chart.beatsPerBar, line, showBass: p.showBass, midi };
+  const live = useRef({ getBeat: p.getBeat, planFor, total, bpb: chart.beatsPerBar, line, showBass: p.showBass, midi, view: p.view });
+  live.current = { getBeat: p.getBeat, planFor, total, bpb: chart.beatsPerBar, line, showBass: p.showBass, midi, view: p.view };
 
   // The band's pianist plays exactly the voicing on screen, once, as each chord arrives.
   useEffect(() => {
@@ -100,6 +104,12 @@ export function NightKeys(p: Props) {
     setScore({ hit: 0, seen: 0, streak: 0 });
   }, [plans]);
 
+  // Only the stretch of keyboard this tune's voicings use is drawn, so the keys are as big as they can be.
+  const span = useRef({ lo: Infinity, hi: -Infinity, seen: new Set<number>() });
+  useEffect(() => {
+    span.current = { lo: Infinity, hi: -Infinity, seen: new Set<number>() };
+  }, [plans, p.showBass]);
+
   // Draw the highway every frame; touch React state only when something changes.
   useEffect(() => {
     let raf = 0;
@@ -121,12 +131,24 @@ export function NightKeys(p: Props) {
         const pass = Math.floor(Math.max(0, now) / s.total);
         const events: HighwayEvent[] = [];
         for (let k = pass; k * s.total < now + LOOKAHEAD; k++) {
-          for (const c of s.planFor(k)) events.push({ key: `${k}:${c.bar}:${c.span}`, start: k * s.total + c.start, end: k * s.total + c.start + c.beats, plan: c });
+          const plan = s.planFor(k);
+          for (const c of plan) events.push({ key: `${k}:${c.bar}:${c.span}`, start: k * s.total + c.start, end: k * s.total + c.start + c.beats, plan: c });
+          const sp = span.current;
+          if (!sp.seen.has(k)) {
+            sp.seen.add(k);
+            const r = planSpan(plan, s.showBass);
+            if (r) {
+              sp.lo = Math.min(sp.lo, r[0]);
+              sp.hi = Math.max(sp.hi, r[1]);
+            }
+          }
         }
+        const v = s.view;
+        const range = !v.zoom || span.current.lo === Infinity ? { low: 24, high: 96 } : keyboardRange(span.current.lo, span.current.hi, W < 700 ? 3 : 4);
         const ctx = cv.getContext('2d');
         if (ctx && W > 0 && H > 0) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          drawHighway(ctx, W, H, { now, events, beatsPerBar: s.bpb, lookahead: LOOKAHEAD, showBass: s.showBass, held: held.current, results: results.current });
+          drawHighway(ctx, W, H, { now, events, beatsPerBar: s.bpb, low: range.low, high: range.high, lookahead: LOOKAHEAD, showBass: s.showBass, held: held.current, results: results.current, look: v.look, tilt: v.tilt, beams: v.beams, dim: v.dim, shapes: v.shapes });
         }
         const cur = [...events].reverse().find((e) => e.start <= now && e.end > now) ?? null;
         const next = events.find((e) => e.start > now) ?? null;
@@ -243,8 +265,11 @@ export function NightKeys(p: Props) {
         <label className={`night-check${p.showBass ? ' on' : ''}`} title="Show the bass player's note under rootless voicings">
           <input type="checkbox" checked={p.showBass} onChange={() => p.onBass(!p.showBass)} /> Bass note
         </label>
-        <button className={`night-btn${midi === 'on' ? ' on' : ''}`} onClick={connectMidi} title="Connect a MIDI keyboard to have your chords checked">
+        <button className={`night-btn night-midi${midi === 'on' ? ' on' : ''}`} onClick={connectMidi} title="Connect a MIDI keyboard to have your chords checked">
           {midi === 'on' ? `MIDI ✓ ${score.hit}/${score.seen}${score.streak > 1 ? ` · ${score.streak} in a row` : ''}` : midi === 'none' ? 'No MIDI keyboard found' : midi === 'blocked' ? 'MIDI not allowed here' : 'Connect MIDI'}
+        </button>
+        <button className={`night-btn night-view-btn${viewOpen ? ' on' : ''}`} onClick={() => setViewOpen((x) => !x)} aria-expanded={viewOpen} title="Change how the road, notes and keys look">
+          ◐ View
         </button>
         <span className="night-title">{chart.title}</span>
         <button className="night-btn night-exit" onClick={p.onExit}>
@@ -264,6 +289,59 @@ export function NightKeys(p: Props) {
 
       <div className="night-stage">
         <canvas ref={canvas} className="night-canvas" />
+
+        {viewOpen && (
+          <div className="night-view" role="dialog" aria-label="View options">
+            <div className="nv-head">
+              <b>View</b>
+              <button onClick={() => setViewOpen(false)} aria-label="Close view options">
+                ✕
+              </button>
+            </div>
+            <span className="nv-label">Road</span>
+            <div className="nv-row">
+              {ROAD_LOOKS.map((l) => (
+                <button key={l.id} className={p.view.look === l.id ? 'on' : ''} onClick={() => p.onView({ ...p.view, look: l.id })} title={l.hint}>
+                  {l.label}
+                </button>
+              ))}
+            </div>
+            <span className="nv-label">Camera</span>
+            <div className="nv-row">
+              {TILTS.map((t) => (
+                <button key={t.id} className={p.view.tilt === t.id ? 'on' : ''} onClick={() => p.onView({ ...p.view, tilt: t.id })} title={t.hint}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <span className="nv-label">Shapes</span>
+            <div className="nv-row">
+              {(['all', 'guide', 'off'] as const).map((sh) => (
+                <button key={sh} className={p.view.shapes === sh ? 'on' : ''} onClick={() => p.onView({ ...p.view, shapes: sh })}>
+                  {sh === 'all' ? 'All' : sh === 'guide' ? '3rd & 7th' : 'None'}
+                </button>
+              ))}
+            </div>
+            <label className="nv-check">
+              <input type="checkbox" checked={p.view.zoom} onChange={() => p.onView({ ...p.view, zoom: !p.view.zoom })} /> Zoom to the keys this tune uses
+            </label>
+            <label className="nv-check">
+              <input type="checkbox" checked={p.view.beams} onChange={() => p.onView({ ...p.view, beams: !p.view.beams })} /> Landing beams to the next chord
+            </label>
+            <label className="nv-check">
+              <input type="checkbox" checked={p.view.dim} onChange={() => p.onView({ ...p.view, dim: !p.view.dim })} /> Dim the keys you don't need
+            </label>
+            <div className="nv-phone">
+              <span className="nv-label">Sound and bass</span>
+              <label className="nv-check">
+                <input type="checkbox" checked={p.hear} onChange={() => p.onHear(!p.hear)} /> Hear voicings
+              </label>
+              <label className="nv-check">
+                <input type="checkbox" checked={p.showBass} onChange={() => p.onBass(!p.showBass)} /> Show the bass note
+              </label>
+            </div>
+          </div>
+        )}
 
         <div className="night-hud night-now">
           {p.countIn !== null ? (

@@ -497,6 +497,16 @@ details.also { background: var(--panel); }
 .nc-steps { display: flex; gap: 6px; margin-top: 4px; }
 .nc-steps i { font-size: 15px; padding: 3px 12px; }
 .nc-steps i.on { background: #f2b84b; color: #2a1f05; box-shadow: 0 0 14px rgba(242, 184, 75, 0.7); }
+.night-view { position: absolute; right: 12px; top: 10px; z-index: 5; width: min(330px, calc(100% - 24px)); max-height: calc(100% - 20px); overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; background: rgba(8, 10, 32, 0.9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(150, 140, 255, 0.4); border-radius: 16px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); }
+.nv-head { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+.nv-head button { background: none; border: none; color: #a9a6cc; font-size: 15px; width: 32px; height: 32px; }
+.nv-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 1.3px; color: #9c98c9; margin-top: 4px; }
+.nv-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.nv-row button { flex: 1 1 auto; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(160, 150, 255, 0.28); border-radius: 9px; color: #c9c6ee; padding: 8px 10px; font-size: 13.5px; min-height: 38px; }
+.nv-row button.on { background: #6d5cff; border-color: #a99cff; color: #fff; font-weight: 600; }
+.nv-phone { display: none; flex-direction: column; gap: 6px; }
+.nv-check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #dcd9ff; min-height: 34px; cursor: pointer; }
+.nv-check input { accent-color: #8f80ff; width: 18px; height: 18px; }
 .night-legend { position: absolute; left: 16px; top: 190px; gap: 6px; padding: 8px 12px; font-size: 12px; color: #c9c6ee; white-space: nowrap; }
 .night-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .night-legend svg { fill: #fff; }
@@ -510,7 +520,22 @@ details.also { background: var(--panel); }
 @media (max-width: 800px) {
   .night-legend { display: none; }
   .night-title { display: none; }
-  .night-right { max-width: 46vw; }
-  .night-hud { padding: 8px 10px; }
+  .night-bar { gap: 6px; padding: 6px 8px; }
+  .night-bar .night-check, .night-midi { display: none; }
+  .night-seg button { padding: 5px 7px; font-size: 12.5px; }
+  .night-btn { padding: 6px 9px; }
+  .nv-phone { display: flex; }
+  .night-now { left: 6px; top: 6px; min-width: 0; flex-direction: row; align-items: baseline; gap: 6px; }
+  .night-right { right: 6px; top: 6px; max-width: none; flex-direction: row; gap: 6px; align-items: flex-start; }
+  .night-hud { padding: 4px 9px; border-radius: 12px; }
+  .night-hud .nh-voicing, .night-hud .nh-degrees { display: none; }
+  .night-hud .nh-label { font-size: 9px; letter-spacing: 1px; }
+  .nh-chord { font-size: 24px; }
+  .nh-next { font-size: 18px; }
+  .night-next { flex-direction: row; align-items: baseline; gap: 6px; }
+  .night-cadence .nh-label { display: none; }
+  .nc-name { font-size: 11.5px; }
+  .nc-steps { gap: 3px; margin-top: 1px; }
+  .nc-steps i { font-size: 11px; padding: 1px 7px; }
 }
 @media (max-height: 620px) { .night-legend { display: none; } .night-top { max-height: 44vh; } }

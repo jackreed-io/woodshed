@@ -37,7 +37,43 @@ export interface HighwayOptions {
   /** Result per event key, for MIDI scoring. */
   results?: Map<string, 'hit' | 'miss'>;
   compact?: boolean;
+  /** How the road and the notes are drawn; see ROAD_LOOKS. */
+  look?: RoadLook;
+  tilt?: Tilt;
+  /** A line of light from each note of the next chord down to its key. */
+  beams?: boolean;
+  /** Darken every key that is not in the chord being played or the next one. */
+  dim?: boolean;
+  shapes?: ShapeMode;
 }
+
+export type RoadLook = 'classic' | 'lanes' | 'ivory' | 'neon';
+export type Tilt = 'mid' | 'high' | 'top';
+export type ShapeMode = 'all' | 'guide' | 'off';
+
+export const ROAD_LOOKS: { id: RoadLook; label: string; hint: string }[] = [
+  { id: 'lanes', label: 'Key lanes', hint: 'The keys run up the road. Light, fat notes for white keys; dark, skinny notes for black keys.' },
+  { id: 'ivory', label: 'Piano road', hint: 'The road is a long ivory-and-ebony keyboard. The boldest contrast.' },
+  { id: 'neon', label: 'Neon', hint: 'Dark road. White-key notes are solid; black-key notes are glowing outlines.' },
+  { id: 'classic', label: 'Classic', hint: 'The first look: plain road, every note in its chord colour.' },
+];
+export const TILTS: { id: Tilt; label: string; hint: string }[] = [
+  { id: 'mid', label: '3D', hint: 'Notes come at you down the road.' },
+  { id: 'high', label: 'High', hint: 'Camera higher up: far-off notes stay bigger.' },
+  { id: 'top', label: 'Top-down', hint: 'Flat, straight down, like a piano roll.' },
+];
+
+/** Everything about how the highway looks that the player can switch. */
+export interface HighwayView {
+  look: RoadLook;
+  tilt: Tilt;
+  /** Show only the stretch of keyboard the tune uses, so keys are bigger. */
+  zoom: boolean;
+  beams: boolean;
+  dim: boolean;
+  shapes: ShapeMode;
+}
+export const DEFAULT_VIEW: HighwayView = { look: 'lanes', tilt: 'mid', zoom: true, beams: true, dim: false, shapes: 'all' };
 
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
 const isWhite = (m: number) => WHITE.includes(mod12(m));
@@ -81,6 +117,10 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
   const L = o.lookahead ?? 14;
   const now = o.now;
   const compact = !!o.compact;
+  const look = o.look ?? 'lanes';
+  const tilt = o.tilt ?? 'mid';
+  const shapes = o.shapes ?? 'all';
+  const showShape = (spec: DegreeSpec) => shapes === 'all' || (shapes === 'guide' && (spec === '3' || spec === '7'));
 
   // ── geometry ──────────────────────────────────────────────────────────
   const kbH = Math.min(compact ? 110 : 190, H * (compact ? 0.4 : 0.3));
@@ -88,8 +128,11 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
   const face = Math.max(8, kbH * 0.09);
   const topEnd = H - 5 - face;
   const cx = W / 2;
-  const vy = -H * 0.32;
-  const D0 = 7;
+  // Camera: a nearer eye (small D0) squeezes the far end of the road; 'top' is flat.
+  const D0 = tilt === 'high' ? 22 : 7;
+  const tFar = L / (L + D0);
+  const vy = hitY * (1 - 1 / tFar) + H * 0.03;
+  const flat = tilt === 'top';
   const sF = 1.055;
   const whites: number[] = [];
   for (let m = low; m <= high; m++) if (isWhite(m)) whites.push(m);
@@ -105,6 +148,7 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     } else keyX.set(m, { l: x0 + wi * w - w * 0.3, r: x0 + wi * w + w * 0.3, black: true });
   }
   const proj = (x: number, d: number) => {
+    if (flat) return { x, y: hitY - (hitY - H * 0.03) * (d / L), s: 1 };
     const t = d / (d + D0);
     const s = 1 - t;
     return { x: cx + (x - cx) * s, y: hitY - (hitY - vy) * t, s };
@@ -145,25 +189,86 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
   ctx.lineTo(fl.x, fl.y);
   ctx.closePath();
   ctx.fill();
-  ctx.lineWidth = 1;
-  for (const m of whites) {
-    const pc = mod12(m);
-    if (pc !== 0 && pc !== 5) continue;
-    const k = keyX.get(m)!;
-    const a = proj(k.l, 0);
-    const b = proj(k.l, L);
-    ctx.strokeStyle = pc === 0 ? 'rgba(160, 170, 255, 0.16)' : 'rgba(160, 170, 255, 0.07)';
+  const roadPath = () => {
+    ctx.beginPath();
+    ctx.moveTo(nl.x, nl.y);
+    ctx.lineTo(nr.x, nr.y);
+    ctx.lineTo(fr.x, fr.y);
+    ctx.lineTo(fl.x, fl.y);
+    ctx.closePath();
+  };
+  const fadeUp = (far: string, mid: string, near: string) => {
+    const g = ctx.createLinearGradient(0, fl.y, 0, hitY);
+    g.addColorStop(0, far);
+    g.addColorStop(0.45, mid);
+    g.addColorStop(1, near);
+    return g;
+  };
+  const laneLine = (x: number, style: string | CanvasGradient, width: number) => {
+    const a = proj(x, 0);
+    const b = proj(x, L);
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width;
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
     ctx.stroke();
+  };
+  if (look === 'classic') {
+    for (const m of whites) {
+      const pc = mod12(m);
+      if (pc === 0 || pc === 5) laneLine(keyX.get(m)!.l, pc === 0 ? 'rgba(160, 170, 255, 0.16)' : 'rgba(160, 170, 255, 0.07)', 1);
+    }
+  } else {
+    // The road is the keyboard stretched to the horizon: wide lanes for the
+    // white keys, narrow dark lanes for the black keys, so a note's lane says
+    // which kind of key it lands on long before it arrives.
+    if (look === 'lanes') ctx.fillStyle = fadeUp('rgba(150, 160, 235, 0.02)', 'rgba(165, 174, 240, 0.1)', 'rgba(186, 194, 250, 0.24)');
+    else if (look === 'ivory') ctx.fillStyle = fadeUp('rgba(200, 204, 240, 0.1)', 'rgba(214, 216, 244, 0.42)', 'rgba(232, 232, 250, 0.78)');
+    else ctx.fillStyle = fadeUp('rgba(2, 3, 12, 0.1)', 'rgba(2, 3, 12, 0.3)', 'rgba(2, 3, 12, 0.45)');
+    roadPath();
+    ctx.fill();
+    for (const m of whites) {
+      const strong = mod12(m) === 0;
+      if (look === 'neon') {
+        if (strong) laneLine(keyX.get(m)!.l, fadeUp('rgba(150, 160, 255, 0)', 'rgba(150, 160, 255, 0.12)', 'rgba(150, 160, 255, 0.3)'), 1);
+      } else {
+        const ink = look === 'ivory' ? '20, 22, 60' : '6, 8, 30';
+        laneLine(keyX.get(m)!.l, fadeUp(`rgba(${ink}, 0)`, `rgba(${ink}, ${strong ? 0.5 : 0.25})`, `rgba(${ink}, ${strong ? 0.9 : 0.5})`), strong ? 1.8 : 1);
+      }
+    }
+    const lane =
+      look === 'ivory'
+        ? fadeUp('rgba(4, 4, 14, 0.55)', 'rgba(4, 4, 14, 0.9)', 'rgba(4, 4, 14, 1)')
+        : look === 'neon'
+          ? fadeUp('rgba(40, 46, 120, 0.05)', 'rgba(40, 46, 120, 0.2)', 'rgba(46, 52, 130, 0.42)')
+          : fadeUp('rgba(3, 4, 16, 0.25)', 'rgba(3, 4, 16, 0.7)', 'rgba(3, 4, 16, 0.92)');
+    for (let m = low; m <= high; m++) {
+      const k = keyX.get(m)!;
+      if (!k.black) continue;
+      const [a, b, c, d] = [proj(k.l, 0), proj(k.r, 0), proj(k.r, L), proj(k.l, L)];
+      ctx.fillStyle = lane;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.lineTo(c.x, c.y);
+      ctx.lineTo(d.x, d.y);
+      ctx.closePath();
+      ctx.fill();
+      if (look === 'neon') {
+        ctx.strokeStyle = fadeUp('rgba(130, 140, 255, 0)', 'rgba(130, 140, 255, 0.14)', 'rgba(130, 140, 255, 0.4)');
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
   }
+  ctx.lineWidth = 1;
   for (let b = Math.ceil(now); b < now + L; b++) {
     const d = b - now;
     const p = proj(x0, d);
     const q = proj(x0 + kw, d);
     const bar = ((b % o.beatsPerBar) + o.beatsPerBar) % o.beatsPerBar === 0;
-    ctx.strokeStyle = `rgba(190, 200, 255, ${(1 - d / L) * (bar ? 0.4 : 0.1)})`;
+    ctx.strokeStyle = look === 'ivory' ? `rgba(30, 34, 90, ${(1 - d / L) * (bar ? 0.6 : 0.16)})` : `rgba(190, 200, 255, ${(1 - d / L) * (bar ? 0.4 : 0.1)})`;
     ctx.lineWidth = bar ? 1.6 : 1;
     ctx.beginPath();
     ctx.moveTo(p.x, p.y);
@@ -192,6 +297,50 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     return v;
   };
 
+  const hsl = (h: number, sat: number, light: number, al: number) => `hsla(${h}, ${sat}%, ${light}%, ${Math.max(0, Math.min(1, al))})`;
+  /** Colours for one block: [front face, top near, top far, rim, rim width, badge]. */
+  const paint = (black: boolean, h: number, an: number, badge: number): [string, string, string, string, number, string] => {
+    const white = `rgba(255,255,255,${badge})`;
+    const navy = `rgba(8, 10, 44, ${Math.min(1, badge + 0.1)})`;
+    if (look === 'classic') return [hsl(h, 80, black ? 30 : 38, an), hsl(h, 92, black ? 56 : 66, an), hsl(h, 92, black ? 42 : 52, an * 0.55), hsl(h, 100, 84, an * 0.75), 1, white];
+    if (look === 'ivory') {
+      const al = an + 0.3;
+      return black
+        ? [hsl(h, 95, 40, al), hsl(h, 100, 70, al), hsl(h, 100, 58, al * 0.8), hsl(h, 100, 92, al), 1.4, navy]
+        : [hsl(h, 85, 26, al), hsl(h, 92, 46, al), hsl(h, 92, 38, al * 0.75), `rgba(6, 8, 36, ${Math.min(1, al)})`, 1.3, white];
+    }
+    if (look === 'neon' && black) return ['rgba(3, 4, 16, 0.75)', 'rgba(3, 4, 16, 0.6)', 'rgba(3, 4, 16, 0.4)', hsl(h, 100, 72, an + 0.35), 2.2, hsl(h, 100, 86, badge + 0.2)];
+    if (look === 'neon') return [hsl(h, 80, 38, an), hsl(h, 92, 64, an), hsl(h, 92, 50, an * 0.55), hsl(h, 100, 84, an * 0.75), 1, white];
+    // 'lanes': light and fat on white keys; dark, skinny and raised on black keys
+    return black
+      ? [hsl(h, 70, 13, an + 0.35), hsl(h, 78, 25, an + 0.35), hsl(h, 78, 17, (an + 0.35) * 0.85), hsl(h, 100, 74, an + 0.3), 1.6, white]
+      : [hsl(h, 82, 48, an), hsl(h, 96, 76, an), hsl(h, 94, 62, an * 0.55), hsl(h, 100, 90, an * 0.75), 1, navy];
+  };
+  const wide = look === 'classic' ? [0.06, 0.13] : [0.02, 0.07];
+  const tall = (look === 'classic' ? [15, 9] : [17, 8]).map((v) => v * (compact ? 0.7 : 1) * (flat ? 0.45 : 1));
+
+  // Landing beams: a line of light from each note of the next chord to its key.
+  if (o.beams && next) {
+    const hue = chordHue(next.plan.chord.rootPc);
+    const d0 = Math.max(0, next.start - now);
+    for (const n of notesOf(next)) {
+      const k = keyX.get(n.midi);
+      if (!k || n.bass) continue;
+      const mid = (k.l + k.r) / 2;
+      const a = proj(mid, d0);
+      const b = proj(mid, 0);
+      const g = ctx.createLinearGradient(0, a.y, 0, b.y);
+      g.addColorStop(0, hsl(hue, 100, look === 'ivory' ? 40 : 75, 0.05));
+      g.addColorStop(1, hsl(hue, 100, look === 'ivory' ? 40 : 75, 0.75));
+      ctx.strokeStyle = g;
+      ctx.lineWidth = Math.max(1.5, (k.r - k.l) * 0.16);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+  }
+
   for (const e of visible) {
     const d0 = Math.max(0, e.start - now);
     const d1 = Math.min(L, e.end - now - 0.14);
@@ -200,7 +349,8 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     const isNext = e === next;
     const hue = chordHue(e.plan.chord.rootPc);
     const fade = 1 - d0 / L;
-    const alpha = isCurrent ? 0.96 : isNext ? 0.66 : 0.14 + 0.3 * fade;
+    // From higher up nothing is far away, so later chords can be shown more strongly.
+    const alpha = isCurrent ? 0.96 : isNext ? (flat ? 0.85 : 0.66) : (flat ? 0.34 : tilt === 'high' ? 0.22 : 0.14) + 0.3 * fade;
     let minX = Infinity;
     let maxX = -Infinity;
     let lift0 = 0;
@@ -208,30 +358,29 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     for (const n of notesOf(e)) {
       const k = keyX.get(n.midi);
       if (!k) continue;
-      const inset = (k.r - k.l) * (k.black ? 0.06 : 0.13);
+      const inset = (k.r - k.l) * wide[k.black ? 0 : 1];
       const xl = k.l + inset;
       const xr = k.r - inset;
       const [a, b, c, d] = [proj(xl, d0), proj(xr, d0), proj(xr, d1), proj(xl, d1)];
-      const th = (k.black ? 15 : 9) * (compact ? 0.7 : 1);
+      const th = tall[k.black ? 0 : 1];
       const la = th * a.s;
       const lc = th * c.s;
-      lift0 = la;
+      lift0 = Math.max(lift0, la);
       minX = Math.min(minX, a.x);
       maxX = Math.max(maxX, b.x);
       const an = n.bass ? alpha * 0.5 : alpha;
+      const [cFront, cNear, cFar, cRim, rimW, cBadge] = paint(k.black, hue, an, isNext ? 0.95 : 0.45 + 0.3 * fade);
 
       ctx.save();
       if (isCurrent || isNext) {
         ctx.shadowColor = `hsla(${hue}, 100%, 65%, ${isCurrent ? 0.9 : 0.5})`;
         ctx.shadowBlur = isCurrent ? 22 : 10;
       }
-      // front face
-      ctx.fillStyle = `hsla(${hue}, 80%, ${k.black ? 30 : 38}%, ${an})`;
+      ctx.fillStyle = cFront;
       ctx.fillRect(a.x, a.y - la, b.x - a.x, la);
-      // top face
       const g = ctx.createLinearGradient(0, a.y, 0, c.y);
-      g.addColorStop(0, `hsla(${hue}, 92%, ${k.black ? 56 : 66}%, ${an})`);
-      g.addColorStop(1, `hsla(${hue}, 92%, ${k.black ? 42 : 52}%, ${an * 0.55})`);
+      g.addColorStop(0, cNear);
+      g.addColorStop(1, cFar);
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y - la);
@@ -241,18 +390,19 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
       ctx.closePath();
       ctx.fill();
       ctx.restore();
-      ctx.strokeStyle = `hsla(${hue}, 100%, 84%, ${an * (n.bass ? 0.9 : 0.75)})`;
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = cRim;
+      ctx.lineWidth = rimW;
       if (n.bass) ctx.setLineDash([4, 3]);
       ctx.stroke();
       ctx.setLineDash([]);
+      if (rimW > 1) ctx.strokeRect(a.x, a.y - la, b.x - a.x, la);
 
       // the note's job, riding on the leading edge
-      if (!isCurrent && !n.bass) {
+      if (!isCurrent && !n.bass && showShape(n.spec)) {
         const dm = d0 + Math.min(0.4, (d1 - d0) / 2);
         const m = proj((xl + xr) / 2, dm);
         const r = Math.max(2.5, (xr - xl) * 0.34 * m.s);
-        ctx.fillStyle = `rgba(255,255,255,${isNext ? 0.95 : 0.45 + 0.3 * fade})`;
+        ctx.fillStyle = cBadge;
         drawShape(ctx, n.spec, m.x, m.y - th * m.s, r);
         ctx.fill();
       }
@@ -261,16 +411,32 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     // chord name travelling with its blocks
     if (!isCurrent && minX < Infinity) {
       const p = proj(cx, d0);
-      const size = Math.max(11, (compact ? 24 : 34) * p.s);
+      const size = Math.max(11, (compact ? 24 : 34) * (flat ? 0.6 : p.s));
       ctx.font = `800 ${size}px 'Avenir Next', 'Segoe UI', system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.lineWidth = 4;
       ctx.strokeStyle = 'rgba(3, 4, 14, 0.85)';
-      ctx.fillStyle = `hsla(${hue}, 100%, 78%, ${isNext ? 1 : 0.5 + 0.4 * fade})`;
-      const ty = p.y - lift0 - size * 0.55;
-      const tx = (minX + maxX) / 2;
-      ctx.strokeText(pretty(e.plan.symbol), tx, ty);
-      ctx.fillText(pretty(e.plan.symbol), tx, ty);
+      ctx.fillStyle = `hsla(${hue}, 100%, ${look === 'ivory' ? 84 : 78}%, ${isNext ? 1 : look === 'ivory' ? 0.9 : 0.5 + 0.4 * fade})`;
+      // Beside the blocks when there is room, so the name never hides the notes;
+      // otherwise on the open road just in front of them.
+      const label = pretty(e.plan.symbol);
+      const tw = ctx.measureText(label).width;
+      let tx = (minX + maxX) / 2;
+      let ty = Math.min(hitY - 8, p.y + size * 0.95);
+      if (minX - tw - 10 > 4) {
+        ctx.textAlign = 'right';
+        tx = minX - 8;
+        ty = p.y - lift0 * 0.2;
+      } else if (maxX + tw + 10 < W - 4) {
+        ctx.textAlign = 'left';
+        tx = maxX + 8;
+        ty = p.y - lift0 * 0.2;
+      }
+      // With no room beside a chord that is about to land, the overlay names it instead.
+      if (ctx.textAlign !== 'center' || d0 > 1.5) {
+        ctx.strokeText(label, tx, ty);
+        ctx.fillText(label, tx, ty);
+      }
     }
   }
 
@@ -310,14 +476,17 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     const r = Math.max(3, (k.r - k.l) * (k.black ? 0.3 : 0.24));
     ctx.textAlign = 'center';
     if (ghosted) {
+      if (!showShape(entry.v.spec)) return;
       ctx.fillStyle = `hsla(${entry.hue}, 100%, 82%, ${0.5 + ghostAlpha})`;
       drawShape(ctx, entry.v.spec, mx, yEnd - (k.black ? 14 : fs * 3.4), r * 0.85);
       ctx.fill();
       return;
     }
     ctx.fillStyle = '#fff';
-    drawShape(ctx, entry.v.spec, mx, yEnd - (k.black ? fs * 2.6 : fs * 3.7), r);
-    ctx.fill();
+    if (showShape(entry.v.spec)) {
+      drawShape(ctx, entry.v.spec, mx, yEnd - (k.black ? fs * 2.6 : fs * 3.7), r);
+      ctx.fill();
+    }
     if (!compact || !k.black) {
       ctx.font = `800 ${k.black ? fs * 0.8 : fs}px 'Avenir Next', 'Segoe UI', system-ui, sans-serif`;
       ctx.fillText(entry.v.bass ? 'bass' : entry.v.degree, mx, yEnd - (k.black ? fs * 0.9 : fs * 1.9));
@@ -358,6 +527,11 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     // front face
     ctx.fillStyle = on ? `hsla(${on.hue}, 70%, 30%, 1)` : '#8f8bb0';
     ctx.fillRect(front(k.l) + 0.6, topEnd + press, front(k.r) - front(k.l) - 1.2, face - press);
+    if (o.dim && !on && !gh) {
+      ctx.fillStyle = 'rgba(10, 12, 44, 0.52)';
+      keyPath(k, topEnd, 1);
+      ctx.fill();
+    }
     if (gh && !on) {
       ctx.fillStyle = `hsla(${gh.hue}, 95%, 66%, ${ghostAlpha})`;
       keyPath(k, topEnd, 1);

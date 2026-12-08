@@ -87,3 +87,29 @@ describe('guitar voicings', () => {
     }
   });
 });
+
+import { keyboardRange, planSpan, planVoicings as planForRange } from '../src/theory/voicingPlan';
+import { parseChart as parseChartForRange } from '../src/theory/chart';
+
+describe('keyboard range for the voicing highway', () => {
+  it('starts and ends on a C and holds every note', () => {
+    expect(keyboardRange(50, 76, 3)).toEqual({ low: 48, high: 84 });
+    expect(keyboardRange(48, 72, 2)).toEqual({ low: 48, high: 72 });
+  });
+  it('never shows fewer octaves than asked, widening towards the roomier side', () => {
+    const r = keyboardRange(60, 67, 3);
+    expect(r.high - r.low).toBe(36);
+    expect(r.low % 12).toBe(0);
+    expect(r.low).toBeLessThanOrEqual(60);
+    expect(r.high).toBeGreaterThanOrEqual(67);
+  });
+  it('covers a planned tune, bass note included when shown', () => {
+    const chart = parseChartForRange('key: F\n| Gm7 | C7 | Fmaj7 | D7 |').chart;
+    const plan = planForRange(chart, 'rootless');
+    const withBass = planSpan(plan, true)!;
+    const without = planSpan(plan, false)!;
+    expect(withBass[0]).toBeLessThan(without[0]);
+    const r = keyboardRange(withBass[0], withBass[1], 3);
+    for (const c of plan) for (const n of c.voicing.notes) expect(n.midi >= r.low && n.midi <= r.high).toBe(true);
+  });
+});

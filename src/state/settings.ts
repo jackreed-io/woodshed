@@ -9,6 +9,7 @@ import { SubId } from '../theory/subs';
 import { LabelMode } from '../components/labels';
 import { DEFAULT_LEVELS, Levels, Mix } from '../audio/band';
 import { VoicingMode } from '../theory/voicingPlan';
+import { DEFAULT_VIEW, HighwayView } from '../components/highway';
 
 export interface Settings {
   chartText: string;
@@ -55,7 +56,7 @@ export interface Settings {
   /** The song chart, kept while a drill is loaded in its place. */
   songText: string;
   /** Night Keys (piano voicing highway) choices. */
-  night: { mode: VoicingMode; melody: 'bars' | 'notes' | 'off'; hear: boolean; bass: boolean };
+  night: { mode: VoicingMode; melody: 'bars' | 'notes' | 'off'; hear: boolean; bass: boolean; view: HighwayView };
   /** Band part volumes. */
   levels: Levels;
 }
@@ -90,7 +91,7 @@ export const DEFAULT_SETTINGS: Settings = {
   chosen: false,
   tab: 'play',
   songText: PRESETS[0].text,
-  night: { mode: 'lush', melody: 'bars', hear: true, bass: true },
+  night: { mode: 'lush', melody: 'bars', hear: true, bass: true, view: DEFAULT_VIEW },
   levels: DEFAULT_LEVELS,
 };
 
@@ -101,7 +102,7 @@ function load(): Settings {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const saved = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...saved, mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) }, drill: { ...DEFAULT_DRILL, ...(saved.drill ?? {}) }, night: { ...DEFAULT_SETTINGS.night, ...(saved.night ?? {}) }, levels: { ...DEFAULT_LEVELS, ...(saved.levels ?? {}) } };
+    return { ...DEFAULT_SETTINGS, ...saved, mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) }, drill: { ...DEFAULT_DRILL, ...(saved.drill ?? {}) }, night: { ...DEFAULT_SETTINGS.night, ...(saved.night ?? {}), view: { ...DEFAULT_VIEW, ...(saved.night?.view ?? {}) } }, levels: { ...DEFAULT_LEVELS, ...(saved.levels ?? {}) } };
   } catch {
     // Storage can be unavailable (private mode, sandboxed previews) — just use defaults.
     return DEFAULT_SETTINGS;

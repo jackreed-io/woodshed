@@ -402,6 +402,8 @@ export function App() {
           melody={settings.night.melody}
           hear={settings.night.hear}
           showBass={settings.night.bass}
+          view={settings.night.view}
+          onView={(view) => update({ night: { ...settings.night, view } })}
           compRef={nightComp}
           onTogglePlay={togglePlay}
           onTempo={(t) => update({ tempo: t })}
