@@ -146,3 +146,35 @@ export function reharmonise(chart: Chart, ids: SubId[]): { chart: Chart; changes
   for (const id of ORDER) if (ids.includes(id)) out = applyOne(out, id, changes);
   return { chart: out, changes };
 }
+
+// ── Bar-level helpers for the Reharm Rush game ──────────────────────────────
+
+export interface BarOption {
+  id: SubId;
+  label: string;
+  /** The bar's new chords. */
+  spans: Bar['spans'];
+  /** Short text for the card, e.g. "D♭7". */
+  result: string;
+  why: string;
+}
+
+const barText = (bar: Bar) => bar.spans.map((s) => s.symbol ?? 'N.C.').join(' ');
+
+/** Every substitution that changes this bar of the chart, with the bar's new chords. */
+export function subOptionsForBar(chart: Chart, barIndex: number): BarOption[] {
+  const out: BarOption[] = [];
+  for (const s of SUBS) {
+    const r = reharmonise(chart, [s.id]);
+    const bar = r.chart.bars[barIndex];
+    if (!bar || barText(bar) === barText(chart.bars[barIndex])) continue;
+    const change = r.changes.find((c) => c.bar === barIndex);
+    out.push({ id: s.id, label: s.label, spans: bar.spans, result: barText(bar), why: change?.why ?? s.idea });
+  }
+  return out;
+}
+
+/** A copy of the chart with one bar's chords replaced. */
+export function withBar(chart: Chart, barIndex: number, spans: Bar['spans']): Chart {
+  return { ...chart, bars: chart.bars.map((b, i) => (i === barIndex ? { ...b, spans } : b)) };
+}

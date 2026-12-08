@@ -4,7 +4,10 @@
 
 ![Woodshed full-screen practice view: a G major drill in 3rds for B♭ clarinet, with lane, fingerings and sheet music](docs/screenshots/stage-clarinet.png)
 
-## What works today (v0.7)
+## What works today (v0.8)
+
+- **Instrument-first layout** — welcome screen, then four tabs: Play along, Scales & drills, Chords & harmony, Games.
+- **Reharm Rush** — substitutions as a rhythm game with the band (Remix and Ear modes).
 
 - **Piano track** — finger numbers for every note (both hands), right/left/both-hands modes, grand staff, left-hand chord roots for tunes, five-finger and broken-triad beginner drills.
 

@@ -2,6 +2,23 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.8 — a cleaner app, and Reharm Rush (8 Dec 2026)
+
+- **Start by choosing your instrument.** A welcome screen asks what you're playing (clarinet, guitar, bass or keys); everything after that is set up for it. Switch any time from the "Playing" button at the top.
+- **Four tabs instead of one long page:**
+  - *Play along*: numbered steps: (1) choose a song, (2) play with the band or a YouTube video, (3) play your part (lane + sheet music), (4) notes that fit right now.
+  - *Scales & drills*: the drill builder, lane and sheet music. Your song comes back when you return to Play along.
+  - *Chords & harmony*: voicings and the substitution lab.
+  - *Games*: Reharm Rush and the voicing trainer.
+- Rarely used settings are tucked away ("Band settings", "Show another instrument too"); labels are plainer ("Numbers (1, 3, 5…)" instead of "Degrees").
+- **Reharm Rush, a game in time with the band.** *Remix*: chord tiles scroll to a play line; before each one arrives, slam a substitution card on it (or press 1–3) and the band plays your version. Combo for using different moves in a row, Clutch bonus for last-second saves, four rounds, best score kept. *Ear*: the band secretly swaps one chord; name the move before it loops twice; three lives, faster every round.
+
+![Welcome screen: pick your instrument](screenshots/ui-welcome.png)
+![Play along tab, clarinet](screenshots/ui-play.png)
+![On a phone](screenshots/ui-phone-play.png)
+![Reharm Rush, Remix mode mid-game](screenshots/rush-remix.png)
+![Reharm Rush, Ear mode](screenshots/rush-ear-answered.png)
+
 ## v0.7 — the piano track (8 Dec 2026)
 
 - **Finger numbers everywhere on piano.** Worked out for every note of every drill and tune: printed in the lane bars, above (right hand) and below (left hand) the sheet music, big in the Play now / Next panel ("RH 4"), and on the keys themselves in full screen. Standard fingerings come out right (C major 123 12345, arpeggio 1-2-3-5, thumb never on a black key); a few flat keys get a different, playable fingering than the textbook one.

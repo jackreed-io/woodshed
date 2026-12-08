@@ -64,3 +64,17 @@ describe('voicing trainer', () => {
     }
   });
 });
+
+describe('reharm rush helpers', () => {
+  it('offers every substitution that changes a bar, and swaps just that bar', async () => {
+    const { subOptionsForBar, withBar } = await import('../src/theory/subs');
+    const { chart } = parseChart('key: C\n| Dm7 | G7 | Cmaj7 | Cmaj7 |');
+    const opts = subOptionsForBar(chart, 1);
+    expect(opts.map((o) => o.id).sort()).toEqual(['backdoor', 'tritone']);
+    expect(opts.find((o) => o.id === 'tritone')!.result).toBe('Db7');
+    const next = withBar(chart, 1, opts[0].spans);
+    expect(next.bars[0]).toBe(chart.bars[0]);
+    expect(next.bars[1].spans).toEqual(opts[0].spans);
+    expect(subOptionsForBar(chart, 0).map((o) => o.id)).toContain('secondary');
+  });
+});

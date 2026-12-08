@@ -7,6 +7,8 @@ interface Props {
   /** Chord symbols in the current chart (concert pitch). */
   chartSymbols: string[];
   onHear: (midis: number[]) => void;
+  /** Start on the player's own instrument where it has voicings. */
+  defaultInstrument?: 'piano' | 'guitar';
 }
 
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
@@ -18,9 +20,9 @@ const FRETS = 12;
  * Voicing trainer: "Play G13, rootless, 7th on the bottom." Build it on the
  * keys or the neck, check it, keep the streak going.
  */
-export function TrainerPanel({ chartSymbols, onHear }: Props) {
-  const [instrument, setInstrument] = useState<'piano' | 'guitar'>('piano');
-  const [voicing, setVoicing] = useState('rootless-a');
+export function TrainerPanel({ chartSymbols, onHear, defaultInstrument = 'piano' }: Props) {
+  const [instrument, setInstrument] = useState<'piano' | 'guitar'>(defaultInstrument);
+  const [voicing, setVoicing] = useState(defaultInstrument === 'guitar' ? 'shell6' : 'rootless-a');
   const [source, setSource] = useState<'chart' | 'random'>('chart');
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const [notes, setNotes] = useState<number[]>([]); // piano: MIDI notes

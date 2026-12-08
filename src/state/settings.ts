@@ -47,6 +47,12 @@ export interface Settings {
   hands: 'right' | 'left' | 'both';
   /** Piano: show finger numbers. */
   pianoFingers: boolean;
+  /** Has the player picked their instrument yet (shows the welcome screen until then). */
+  chosen: boolean;
+  /** Which part of the app is open. */
+  tab: 'play' | 'practice' | 'harmony' | 'games';
+  /** The song chart, kept while a drill is loaded in its place. */
+  songText: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -76,6 +82,9 @@ export const DEFAULT_SETTINGS: Settings = {
   subs: [],
   hands: 'right',
   pianoFingers: true,
+  chosen: false,
+  tab: 'play',
+  songText: PRESETS[0].text,
 };
 
 const STORAGE_KEY = 'woodshed.settings.v1';

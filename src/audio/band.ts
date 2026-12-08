@@ -38,7 +38,12 @@ const vary = (v: number, amount = 0.12) => Math.max(0.05, Math.min(1, v * (1 + (
  * (FluidR3) and acoustic drum kit, in a small room. Until the samples have
  * loaded — or if they can't be — simple synths stand in.
  */
+/** Only one band plays at a time (they share Tone's transport). */
+let activeBand: Band | null = null;
+
 export class Band {
+  /** Called when another band takes over the transport. */
+  onExternalStop?: () => void;
   private ready = false;
   private sampled = false;
   private piano!: Tone.Sampler;
@@ -140,6 +145,11 @@ export class Band {
 
   async start(fromBar = 0) {
     await this.init();
+    if (activeBand && activeBand !== this) {
+      activeBand.stop();
+      activeBand.onExternalStop?.();
+    }
+    activeBand = this;
     const transport = Tone.getTransport();
     this.stopInternal();
     const st = this.getState();
