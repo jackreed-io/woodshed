@@ -123,3 +123,18 @@ describe('youtube helpers', () => {
     expect(tempoFromTaps([0, 500])).toBeNull();
   });
 });
+
+describe('ballad feel', () => {
+  const { chart } = parseChart('key: C\nstyle: ballad\n| Dm7 | G7 | Cmaj7 | Cmaj7 |');
+  it('bass plays in two, the piano lets chords ring, drums stay out of the way', () => {
+    const bar = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => eventsForStep(chart, 'ballad', i));
+    expect(bar.map((e) => (e.bass ? 1 : 0))).toEqual([1, 0, 0, 0, 1, 0, 0, 0]);
+    expect(bar[0].chord!.beats).toBeGreaterThan(3.5);
+    expect(bar.every((e) => !e.kick && !e.snare)).toBe(true);
+    expect(pc(bar[0].bass!.midi)).toBe(2);
+    // beat 3 of the G7 bar steps into C
+    const into = eventsForStep(chart, 'ballad', 12).bass!.midi;
+    const next = eventsForStep(chart, 'ballad', 16).bass!.midi;
+    expect(Math.abs(next - into)).toBeLessThanOrEqual(2);
+  });
+});

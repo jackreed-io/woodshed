@@ -4,7 +4,10 @@
 
 ![Woodshed full-screen practice view: a G major drill in 3rds for B♭ clarinet, with lane, fingerings and sheet music](docs/screenshots/stage-clarinet.png)
 
-## What works today (v0.8)
+## What works today (v0.9)
+
+- **Night Keys** — full-screen 3D piano highway: voicings roll towards the keys, coloured per chord, shaped per chord tone, with the tune, note names, fingering and the current cadence and its key overlaid. Voicings can shuffle.
+- **Bye Bye Blackbird** (1926, US public domain) with melody; **Jazz ballad** band feel; recorded drum kit; band volume sliders.
 
 - **Instrument-first layout** — welcome screen, then four tabs: Play along, Scales & drills, Chords & harmony, Games.
 - **Reharm Rush** — substitutions as a rhythm game with the band (Remix and Ear modes).
@@ -49,7 +52,7 @@ See [docs/DEVLOG.md](docs/DEVLOG.md) for what each update added, with pictures.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 92 unit tests (theory, charts, melody, drills, engraving, voicings, MusicXML, fingerings, band)
+npm test           # 102 unit tests (theory, charts, melody, drills, engraving, voicings, MusicXML, fingerings, band)
 npm run build      # production build in dist/
 npm run build:single   # one self-contained HTML file in dist-single/
 ```
@@ -107,6 +110,6 @@ One rule runs through everything: **harmony is stored in concert pitch**, and ea
 
 ## Credits
 
-Band samples: Salamander Grand Piano by Alexander Holm (CC-BY 3.0) and drum kit, via [Tonejs/audio](https://github.com/Tonejs/audio); upright bass from FluidR3_GM by Frank Wen (MIT), via [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts). Re-download with `scripts/fetch_samples.sh`.
+Band samples: Salamander Grand Piano by Alexander Holm (CC-BY 3.0), via [Tonejs/audio](https://github.com/Tonejs/audio); upright bass and drum kit from the Musyng Kite soundfont (CC-BY-SA 3.0), via [gleitz](https://github.com/gleitz/midi-js-soundfonts) and [paulrosen](https://github.com/paulrosen/midi-js-soundfonts) midi-js-soundfonts. The *Bye Bye Blackbird* melody was checked against the [Openbook](https://github.com/veltzer/openbook) lead sheet. Re-download with `scripts/fetch_samples.sh`.
 
 Music theory by [tonal](https://github.com/tonaljs/tonal), audio by [Tone.js](https://tonejs.github.io/), notation by [VexFlow](https://www.vexflow.com/). Clarinet fingerings checked against the [Woodwind Fingering Guide](https://www.wfg.woodwind.org/clarinet/).

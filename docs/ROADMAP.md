@@ -20,7 +20,16 @@ Piano and guitar jazz voicings for every chord, fingerings under lane notes, res
 
 Sampled band with walking bass and voice-led comping; full-range clarinet drills; substitution lab; voicing trainer.
 
+## v0.7–0.9 ✅ (Dec 2026)
+
+Piano track; instrument-first tabs; Reharm Rush; Night Keys; Bye Bye Blackbird; ballad feel and recorded kit.
+
 ## The queue (in order)
+
+**Top of the queue: chords from a song, automatically ("the Chordify part").** Drop in an audio file → beat grid and chord chart → straight into Play along and Night Keys. A browser-only first version (chroma-based, triads and 7ths) is feasible; better accuracy needs a small analysis server (see POSSIBILITIES.md). Doing it straight from a YouTube link needs that server to fetch the audio, which YouTube's terms don't allow for a public app.
+
+Then: more public-domain standards with melodies (pre-1929 tunes); MIDI keyboard scoring tried on real hardware; Night Keys for left-hand-only practice and for guitar grips; guitar track.
+
 
 v0.7 ✅ piano track: fingering engine, hands, grand staff, beginner drills.
 

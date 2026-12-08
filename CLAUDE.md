@@ -22,4 +22,6 @@ Then look at it: run `npm run preview` and screenshot desktop (1180px) and phone
 
 ## Where next
 
-docs/ROADMAP.md, Phase 1. The first item is iReal Pro import.
+docs/ROADMAP.md → "The queue". Top item: automatic chords from an audio file.
+
+Bundled tunes: only melodies first published before 1929 (US public domain) may be written out; otherwise ship changes only or have the user import their own lead sheet.

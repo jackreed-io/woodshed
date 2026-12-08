@@ -7,7 +7,8 @@ import { LineKind } from '../theory/exercises';
 import { DEFAULT_DRILL, DrillOptions } from '../theory/drills';
 import { SubId } from '../theory/subs';
 import { LabelMode } from '../components/labels';
-import { Mix } from '../audio/band';
+import { DEFAULT_LEVELS, Levels, Mix } from '../audio/band';
+import { VoicingMode } from '../theory/voicingPlan';
 
 export interface Settings {
   chartText: string;
@@ -53,6 +54,10 @@ export interface Settings {
   tab: 'play' | 'practice' | 'harmony' | 'games';
   /** The song chart, kept while a drill is loaded in its place. */
   songText: string;
+  /** Night Keys (piano voicing highway) choices. */
+  night: { mode: VoicingMode; melody: 'bars' | 'notes' | 'off'; hear: boolean; bass: boolean };
+  /** Band part volumes. */
+  levels: Levels;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -85,6 +90,8 @@ export const DEFAULT_SETTINGS: Settings = {
   chosen: false,
   tab: 'play',
   songText: PRESETS[0].text,
+  night: { mode: 'lush', melody: 'bars', hear: true, bass: true },
+  levels: DEFAULT_LEVELS,
 };
 
 const STORAGE_KEY = 'woodshed.settings.v1';
@@ -94,7 +101,7 @@ function load(): Settings {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const saved = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...saved, mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) }, drill: { ...DEFAULT_DRILL, ...(saved.drill ?? {}) } };
+    return { ...DEFAULT_SETTINGS, ...saved, mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) }, drill: { ...DEFAULT_DRILL, ...(saved.drill ?? {}) }, night: { ...DEFAULT_SETTINGS.night, ...(saved.night ?? {}) }, levels: { ...DEFAULT_LEVELS, ...(saved.levels ?? {}) } };
   } catch {
     // Storage can be unavailable (private mode, sandboxed previews) — just use defaults.
     return DEFAULT_SETTINGS;

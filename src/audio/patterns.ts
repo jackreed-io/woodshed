@@ -21,6 +21,9 @@ export interface StepEvents {
   /** Hi-hat closed with the foot (the "chick" on 2 and 4). */
   hatFoot?: number;
   ride?: number;
+  /** Side stick (rim click). */
+  stick?: number;
+  crash?: number;
   /** Bass note (sounding MIDI) and its length in beats. */
   bass?: { midi: number; beats: number; velocity?: number };
   /** Comping chord (sounding MIDI notes) and its length in beats. */
@@ -37,11 +40,6 @@ function chordOf(symbol: string | null): ParsedChord | null {
 /** Lowest MIDI note with this pitch class at or above `floor`. */
 function atOrAbove(pc: number, floor: number): number {
   return floor + mod12(pc - floor);
-}
-/** The note with this pitch class nearest to `ref`. */
-function nearest(pc: number, ref: number): number {
-  const up = atOrAbove(pc, ref);
-  return up - ref <= 6 ? up : up - 12;
 }
 
 const BASS_FLOOR = 33; // A1
@@ -94,12 +92,13 @@ function walkingBass(chart: Chart, beat: number): number | null {
   if (into === 0) return root;
 
   const nextChord = chordOf(locate(chart, start + length).span.symbol) ?? chord;
-  const target = fitBass(nearest(bassRoot(nextChord) % 12, root));
+  // The note the bass will actually land on next.
+  const target = bassRoot(nextChord);
   const steps = Math.round(length);
   if (into === steps - 1) {
     // Chromatic approach: from below when the line is rising, from above when falling.
     const rising = target > root || (target === root && here.barIndex % 2 === 0);
-    return fitBass(rising ? target - 1 : target + 1);
+    return rising ? target - 1 : target + 1;
   }
   const third = chordPc(chord, 3) ?? chordPc(chord, 4) ?? chord.rootPc;
   const fifth = chordPc(chord, 5) ?? chord.rootPc;
@@ -169,6 +168,11 @@ export function eventsForStep(chart: Chart, style: StyleId, step: number): StepE
     if (inBar === 0) ev.kick = 0.7;
     if (onBeat) ev.ride = beatInBar === 0 ? 0.6 : 0.4;
     if (onBeat && beatInBar > 0) ev.hatFoot = 0.3;
+  } else if (style === 'ballad') {
+    // Slow and spacious: soft ride on every beat, hi-hat on 2 and 4, nothing else.
+    if (onBeat) ev.ride = beatInBar % 2 === 1 ? 0.34 : 0.26;
+    if (inBar === 2 || inBar === 6) ev.hatFoot = 0.26;
+    if (lastBar && inBar === 7) ev.ride = 0.2;
   } else if (style === 'swing') {
     // Spang-a-lang: ride on every beat, skip note on the "a" of 2 and 4, accents on 2 and 4.
     if (onBeat) ev.ride = beatInBar % 2 === 1 ? 0.62 : 0.48;
@@ -194,11 +198,12 @@ export function eventsForStep(chart: Chart, style: StyleId, step: number): StepE
     if (inBar === 5 && bar % 2 === 0) ev.snare = 0.12;
     ev.hat = onBeat ? 0.42 : 0.24;
     if (lastBar && inBar >= 5) ev.snare = 0.3 + (inBar - 5) * 0.12;
+    if (s === 0) ev.crash = 0.4;
   } else if (style === 'bossa') {
     if (inBar === 0 || inBar === 4) ev.kick = 0.45;
     if (inBar === 3 || inBar === 7) ev.kick = 0.3;
     const rim = bar % 2 === 0 ? [0, 3, 6] : [2, 5];
-    if (rim.includes(inBar)) ev.snare = 0.2;
+    if (rim.includes(inBar)) ev.stick = 0.5;
     ev.hat = onBeat ? 0.22 : 0.16;
   } else {
     if (inBar === 0) ev.kick = 0.72;
@@ -206,6 +211,7 @@ export function eventsForStep(chart: Chart, style: StyleId, step: number): StepE
     if (inBar === 2 || inBar === 6) ev.snare = 0.6;
     ev.hat = onBeat ? 0.4 : 0.24;
     if (lastBar && inBar >= 6) ev.snare = 0.4 + (inBar - 6) * 0.15;
+    if (s === 0) ev.crash = 0.45;
   }
 
   if (!chord) return ev;
@@ -213,7 +219,15 @@ export function eventsForStep(chart: Chart, style: StyleId, step: number): StepE
   // ── Bass ────────────────────────────────────────────────────────────
   const root = bassRoot(chord);
   const fifth = atOrAbove(chordPc(chord, 5) ?? chord.rootPc, root);
-  if (style === 'swing' || !fourFour) {
+  if (style === 'ballad' && fourFour) {
+    // Bass "in two": root on 1, then the 5th (or a step into the next chord) on 3.
+    if (inBar === 0 || spanStart) ev.bass = { midi: root, beats: Math.min(1.9, here.span.beats - 0.1), velocity: 0.8 };
+    else if (inBar === 4) {
+      const walked = walkingBass(chart, beat + 1);
+      const nextBar = locate(chart, beat + 2).span.symbol !== here.span.symbol;
+      ev.bass = { midi: nextBar && walked !== null ? walked : fifth - 12 >= BASS_LOW ? fifth - 12 : fifth, beats: 1.9, velocity: 0.68 };
+    }
+  } else if (style === 'swing' || !fourFour) {
     if (onBeat) {
       const midi = walkingBass(chart, beat);
       if (midi !== null) ev.bass = { midi, beats: 0.9, velocity: beatInBar % 2 === 0 ? 0.85 : 0.72 };
@@ -242,7 +256,11 @@ export function eventsForStep(chart: Chart, style: StyleId, step: number): StepE
   const rootless = voiced(bar, here.spanIndex) ?? compVoicing(chord);
   const remaining = here.span.start + here.span.beats - here.beatInBar;
 
-  if (style === 'swing' && fourFour) {
+  if (style === 'ballad' && fourFour) {
+    // Let each chord ring; a soft re-strike half-way through long ones.
+    if (spanStart) ev.chord = { midis: rootless, beats: Math.max(0.5, Math.min(4, remaining) - 0.05), velocity: 0.4 };
+    else if (inBar === 5 && remaining >= 1.5 && bar % 2 === 1) ev.chord = { midis: rootless.slice(1), beats: remaining - 0.05, velocity: 0.28 };
+  } else if (style === 'swing' && fourFour) {
     // Four comping figures, rotated bar by bar; the fourth pushes the next bar's chord early.
     const figures: Record<number, { step: number; beats: number }[]> = {
       0: [{ step: 0, beats: 1.3 }, { step: 3, beats: 0.4 }], // Charleston

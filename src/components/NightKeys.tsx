@@ -1,0 +1,344 @@
+import { MutableRefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { INSTRUMENTS } from '../instruments/defs';
+import { analyseCadences } from '../theory/cadence';
+import { Chart } from '../theory/chart';
+import { keyLabel, mod12, pretty } from '../theory/keys';
+import { LineNote, noteAt } from '../theory/melody';
+import { PlannedChord, planVoicings, VOICING_MODES, VoicingMode } from '../theory/voicingPlan';
+import { chordColor, drawHighway, HighwayEvent } from './highway';
+import { Player } from './Player';
+import { SheetMusic } from './SheetMusic';
+
+export type CompFn = (step: number) => { midis: number[]; beats: number } | null;
+export type MelodyView = 'bars' | 'notes' | 'off';
+
+interface Props {
+  chart: Chart;
+  /** The top line (melody or exercise), concert pitch, with right-hand fingering. */
+  line: LineNote[];
+  fingers?: number[];
+  getBeat: () => number;
+  playing: boolean;
+  countIn: number | null;
+  tempo: number;
+  mode: VoicingMode;
+  melody: MelodyView;
+  hear: boolean;
+  showBass: boolean;
+  /** The band's pianist reads its part from here while this view is open. */
+  compRef: MutableRefObject<CompFn | null>;
+  onTogglePlay: () => void;
+  onTempo: (bpm: number) => void;
+  onMode: (m: VoicingMode) => void;
+  onMelody: (v: MelodyView) => void;
+  onHear: (on: boolean) => void;
+  onBass: (on: boolean) => void;
+  onPickBar: (bar: number) => void;
+  onHearChord: (midis: number[]) => void;
+  onExit: () => void;
+}
+
+const piano = INSTRUMENTS.piano;
+const LOOKAHEAD = 14;
+
+const Shape = ({ kind }: { kind: 'root' | 'third' | 'fifth' | 'seventh' | 'ext' }) => (
+  <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+    {kind === 'root' && <circle cx="10" cy="10" r="7" />}
+    {kind === 'third' && <path d="M10 2 L18 16 L2 16 Z" />}
+    {kind === 'fifth' && <rect x="3.5" y="3.5" width="13" height="13" />}
+    {kind === 'seventh' && <path d="M10 1.5 L17.5 10 L10 18.5 L2.5 10 Z" />}
+    {kind === 'ext' && <path d="M10 1.5 12.4 7.4 18.7 7.8 13.8 11.9 15.4 18 10 14.6 4.6 18 6.2 11.9 1.3 7.8 7.6 7.4Z" />}
+  </svg>
+);
+
+/**
+ * Night Keys: full-screen piano practice. Top third is the tune (bars or real
+ * notation, with note names and fingering); the rest is the voicing highway,
+ * with everything else floating over it.
+ */
+export function NightKeys(p: Props) {
+  const { chart, line, mode } = p;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const total = chart.bars.length * chart.beatsPerBar;
+  const [seed, setSeed] = useState(() => 1 + Math.floor(Math.random() * 9999));
+  const [hud, setHud] = useState<{ cur: PlannedChord | null; next: PlannedChord | null }>({ cur: null, next: null });
+  const [active, setActive] = useState(-1);
+  const [bar, setBar] = useState(0);
+  const [tall, setTall] = useState(() => window.innerHeight >= 860);
+  const [midi, setMidi] = useState<'off' | 'on' | 'none' | 'blocked'>('off');
+  const [score, setScore] = useState({ hit: 0, seen: 0, streak: 0 });
+  const held = useRef(new Set<number>());
+  const results = useRef(new Map<string, 'hit' | 'miss'>());
+
+  const analysis = useMemo(() => analyseCadences(chart), [chart]);
+  const plans = useMemo(() => new Map<number, PlannedChord[]>(), [chart, mode, seed]);
+  const planFor = (pass: number) => {
+    if (!plans.has(pass)) plans.set(pass, planVoicings(chart, mode, pass, seed));
+    return plans.get(pass)!;
+  };
+  const live = useRef({ getBeat: p.getBeat, planFor, total, bpb: chart.beatsPerBar, line, showBass: p.showBass, midi });
+  live.current = { getBeat: p.getBeat, planFor, total, bpb: chart.beatsPerBar, line, showBass: p.showBass, midi };
+
+  // The band's pianist plays exactly the voicing on screen, once, as each chord arrives.
+  useEffect(() => {
+    p.compRef.current = (step) => {
+      if (!p.hear || step < 0) return null;
+      const beat = step / 2;
+      const pass = Math.floor(beat / total);
+      const local = beat - pass * total;
+      const hit = planFor(pass).find((c) => Math.abs(c.start - local) < 1e-6);
+      return hit ? { midis: hit.voicing.notes.map((n) => n.midi), beats: Math.max(0.5, hit.beats * 0.96) } : null;
+    };
+    return () => {
+      p.compRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plans, p.hear, total]);
+
+  useEffect(() => {
+    results.current.clear();
+    setScore({ hit: 0, seen: 0, streak: 0 });
+  }, [plans]);
+
+  // Draw the highway every frame; touch React state only when something changes.
+  useEffect(() => {
+    let raf = 0;
+    let lastKey = '';
+    let lastNote = -2;
+    let lastBar = -1;
+    const frame = () => {
+      const cv = canvas.current;
+      const s = live.current;
+      if (cv) {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const W = cv.clientWidth;
+        const H = cv.clientHeight;
+        if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+          cv.width = Math.round(W * dpr);
+          cv.height = Math.round(H * dpr);
+        }
+        const now = s.getBeat();
+        const pass = Math.floor(Math.max(0, now) / s.total);
+        const events: HighwayEvent[] = [];
+        for (let k = pass; k * s.total < now + LOOKAHEAD; k++) {
+          for (const c of s.planFor(k)) events.push({ key: `${k}:${c.bar}:${c.span}`, start: k * s.total + c.start, end: k * s.total + c.start + c.beats, plan: c });
+        }
+        const ctx = cv.getContext('2d');
+        if (ctx && W > 0 && H > 0) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          drawHighway(ctx, W, H, { now, events, beatsPerBar: s.bpb, lookahead: LOOKAHEAD, showBass: s.showBass, held: held.current, results: results.current });
+        }
+        const cur = [...events].reverse().find((e) => e.start <= now && e.end > now) ?? null;
+        const next = events.find((e) => e.start > now) ?? null;
+        const key = `${cur?.key}|${next?.key}`;
+        if (key !== lastKey) {
+          lastKey = key;
+          setHud({ cur: cur?.plan ?? null, next: next?.plan ?? null });
+        }
+        // MIDI: a chord counts once every one of its notes (any octave) is held during its turn.
+        if (s.midi === 'on' && cur && !results.current.has(cur.key)) {
+          const pcs = new Set([...held.current].map(mod12));
+          if (cur.plan.voicing.notes.every((n) => pcs.has(mod12(n.midi)))) {
+            results.current.set(cur.key, 'hit');
+            setScore((x) => ({ hit: x.hit + 1, seen: x.seen + 1, streak: x.streak + 1 }));
+          } else if (cur.end - now < 0.12) {
+            results.current.set(cur.key, 'miss');
+            setScore((x) => ({ hit: x.hit, seen: x.seen + 1, streak: 0 }));
+          }
+        }
+        const idx = now < 0 ? -1 : noteAt(s.line, now, s.total);
+        if (idx !== lastNote) {
+          lastNote = idx;
+          setActive(idx);
+        }
+        const b = Math.floor((((now % s.total) + s.total) % s.total) / s.bpb);
+        if (b !== lastBar) {
+          lastBar = b;
+          setBar(b);
+        }
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.fullscreenElement && p.onExit();
+    const onResize = () => setTall(window.innerHeight >= 860);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const connectMidi = async () => {
+    type MidiIn = { onmidimessage: ((e: { data: ArrayLike<number> }) => void) | null };
+    const nav = navigator as unknown as { requestMIDIAccess?: () => Promise<{ inputs: { forEach(cb: (input: MidiIn) => void): void } }> };
+    if (!nav.requestMIDIAccess) return setMidi('none');
+    try {
+      const access = await nav.requestMIDIAccess();
+      let count = 0;
+      access.inputs.forEach((input) => {
+        count++;
+        input.onmidimessage = (e) => {
+          const status = e.data[0];
+          const note = e.data[1];
+          const velocity = e.data[2];
+          const type = status & 0xf0;
+          if (type === 0x90 && velocity > 0) held.current.add(note);
+          else if (type === 0x80 || type === 0x90) held.current.delete(note);
+        };
+      });
+      setMidi(count ? 'on' : 'none');
+    } catch {
+      setMidi('blocked');
+    }
+  };
+
+  const { cur, next } = hud;
+  const info = cur ? analysis[cur.bar]?.[cur.span] : null;
+  const shuffling = mode.startsWith('shuffle');
+
+  return (
+    <div className="night">
+      <div className="night-bar">
+        <button className={`night-play${p.playing ? ' on' : ''}`} onClick={p.onTogglePlay} aria-label={p.playing ? 'Stop' : 'Play'}>
+          {p.playing ? '■' : '▶'}
+        </button>
+        <div className="night-tempo">
+          <button onClick={() => p.onTempo(Math.max(30, p.tempo - 4))} aria-label="Slower">
+            −
+          </button>
+          <b>{p.tempo}</b>
+          <button onClick={() => p.onTempo(Math.min(320, p.tempo + 4))} aria-label="Faster">
+            +
+          </button>
+        </div>
+        <select value={mode} onChange={(e) => p.onMode(e.target.value as VoicingMode)} aria-label="Voicings" title={VOICING_MODES.find((m) => m.id === mode)?.hint}>
+          {VOICING_MODES.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+        {shuffling && (
+          <button className="night-btn" onClick={() => setSeed((s) => s + 1)} title="Deal a new set of voicings">
+            ⟳ Reshuffle
+          </button>
+        )}
+        <div className="night-seg" role="group" aria-label="Melody view">
+          {(['bars', 'notes', 'off'] as const).map((v) => (
+            <button key={v} className={p.melody === v ? 'on' : ''} onClick={() => p.onMelody(v)}>
+              {v === 'bars' ? 'Melody: bars' : v === 'notes' ? 'Sheet music' : 'Hide'}
+            </button>
+          ))}
+        </div>
+        <label className={`night-check${p.hear ? ' on' : ''}`} title="The band's pianist plays each voicing as it arrives">
+          <input type="checkbox" checked={p.hear} onChange={() => p.onHear(!p.hear)} /> Hear voicings
+        </label>
+        <label className={`night-check${p.showBass ? ' on' : ''}`} title="Show the bass player's note under rootless voicings">
+          <input type="checkbox" checked={p.showBass} onChange={() => p.onBass(!p.showBass)} /> Bass note
+        </label>
+        <button className={`night-btn${midi === 'on' ? ' on' : ''}`} onClick={connectMidi} title="Connect a MIDI keyboard to have your chords checked">
+          {midi === 'on' ? `MIDI ✓ ${score.hit}/${score.seen}${score.streak > 1 ? ` · ${score.streak} in a row` : ''}` : midi === 'none' ? 'No MIDI keyboard found' : midi === 'blocked' ? 'MIDI not allowed here' : 'Connect MIDI'}
+        </button>
+        <span className="night-title">{chart.title}</span>
+        <button className="night-btn night-exit" onClick={p.onExit}>
+          ✕ Exit
+        </button>
+      </div>
+
+      {p.melody !== 'off' && (
+        <div className={`night-top night-${p.melody}`}>
+          {p.melody === 'bars' ? (
+            <Player chart={chart} line={line} def={piano} fingers={p.fingers} hand="R" getBeat={p.getBeat} onNote={() => undefined} ghost={false} size={tall ? 'stage' : 'normal'} />
+          ) : (
+            <SheetMusic chart={chart} line={line} def={piano} fingers={p.fingers} names active={active} bar={bar} follow scale={tall ? 1.3 : 1.05} onPickBar={p.onPickBar} />
+          )}
+        </div>
+      )}
+
+      <div className="night-stage">
+        <canvas ref={canvas} className="night-canvas" />
+
+        <div className="night-hud night-now">
+          {p.countIn !== null ? (
+            <span className="nh-chord">{p.countIn}</span>
+          ) : cur ? (
+            <>
+              <span className="nh-label">Now</span>
+              <button className="nh-chord" style={{ color: chordColor(cur.chord.rootPc, 1, 70) }} onClick={() => p.onHearChord(cur.voicing.notes.map((n) => n.midi))} title="Tap to hear this voicing">
+                {pretty(cur.symbol)}
+              </button>
+              <span className="nh-voicing">{cur.voicing.name}</span>
+              <span className="nh-degrees">
+                {cur.voicing.notes.map((n, i) => (
+                  <i key={i}>{n.degree}</i>
+                ))}
+              </span>
+            </>
+          ) : (
+            <span className="nh-label">No chord</span>
+          )}
+        </div>
+
+        <div className="night-right">
+        {next && (
+          <div className="night-hud night-next">
+            <span className="nh-label">Next</span>
+            <span className="nh-next" style={{ color: chordColor(next.chord.rootPc, 1, 72) }}>
+              {pretty(next.symbol)}
+            </span>
+            <span className="nh-voicing">{next.voicing.name}</span>
+          </div>
+        )}
+
+        <div className="night-hud night-cadence">
+          {info?.cadence ? (
+            <>
+              <span className="nh-label">Cadence</span>
+              <span className="nc-name">{info.cadence.label}</span>
+              <span className="nc-steps">
+                {info.cadence.steps.map((s, i) => (
+                  <i key={i} className={i === info.step ? 'on' : ''}>
+                    {s}
+                  </i>
+                ))}
+              </span>
+            </>
+          ) : info ? (
+            <>
+              <span className="nh-label">In the key of {cur ? keyLabel(chart.bars[cur.bar].key) : ''}</span>
+              <span className="nc-steps">
+                <i className="on">{info.roman}</i>
+              </span>
+            </>
+          ) : null}
+        </div>
+        </div>
+
+        <div className="night-hud night-legend">
+          <span>
+            <Shape kind="root" /> root
+          </span>
+          <span>
+            <Shape kind="third" /> 3rd
+          </span>
+          <span>
+            <Shape kind="fifth" /> 5th
+          </span>
+          <span>
+            <Shape kind="seventh" /> 7th
+          </span>
+          <span>
+            <Shape kind="ext" /> 9 · 11 · 13
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}

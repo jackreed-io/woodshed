@@ -10,6 +10,7 @@ import { VoicingsPanel } from './components/VoicingsPanel';
 import { SubsPanel } from './components/SubsPanel';
 import { TrainerPanel } from './components/TrainerPanel';
 import { ReharmRush } from './components/ReharmRush';
+import { CompFn, NightKeys } from './components/NightKeys';
 import { reharmonise, SubId } from './theory/subs';
 import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
@@ -87,8 +88,24 @@ export function App() {
   const ytBeat = useRef<number | null>(null);
 
   // The audio callbacks read the latest state through this ref.
-  const live = useRef<BandState>({ chart, style, tempo, mix: settings.mix, countIn: settings.countIn, line: bandLine });
-  live.current = { chart, style, tempo, mix: settings.mix, countIn: settings.countIn, line: bandLine };
+  // ── Night Keys: the piano voicing highway ─────────────────────────────
+  const [night, setNight] = useState(false);
+  const nightComp = useRef<CompFn | null>(null);
+  const nightLine = useMemo(() => (chart.melody.length ? chart.melody : buildExercise(chart, chart.key, 'guide', 60)), [chart]);
+  const nightFingers = useMemo(() => pianoFingering(nightLine.map((n) => n.midi), 'R'), [nightLine]);
+
+  const bandState = (): BandState => ({
+    chart,
+    style,
+    tempo,
+    mix: night ? { ...settings.mix, keys: true } : settings.mix,
+    countIn: settings.countIn,
+    line: night ? nightLine : bandLine,
+    comp: night ? (step) => nightComp.current?.(step) ?? null : null,
+    levels: settings.levels,
+  });
+  const live = useRef<BandState>(bandState());
+  live.current = bandState();
 
   const setBeat = useCallback((beat: number) => {
     const c = live.current.chart;
@@ -269,6 +286,19 @@ export function App() {
       /* fullscreen not allowed here; the stage layout still fills the window */
     }
   };
+  const enterNight = () => {
+    if (settings.source !== 'band') update({ source: 'band' });
+    setNight(true);
+    try {
+      void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    } catch {
+      /* fine without */
+    }
+  };
+  const leaveNight = () => {
+    setNight(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  };
   const leaveStage = () => {
     setStage(false);
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
@@ -357,6 +387,36 @@ export function App() {
     );
   }
 
+  if (night) {
+    return (
+      <div className="app">
+        <NightKeys
+          chart={chart}
+          line={nightLine}
+          fingers={nightFingers}
+          getBeat={getBeat}
+          playing={playing}
+          countIn={pos.countIn}
+          tempo={tempo}
+          mode={settings.night.mode}
+          melody={settings.night.melody}
+          hear={settings.night.hear}
+          showBass={settings.night.bass}
+          compRef={nightComp}
+          onTogglePlay={togglePlay}
+          onTempo={(t) => update({ tempo: t })}
+          onMode={(mode) => update({ night: { ...settings.night, mode } })}
+          onMelody={(melody) => update({ night: { ...settings.night, melody } })}
+          onHear={(hear) => update({ night: { ...settings.night, hear } })}
+          onBass={(bass) => update({ night: { ...settings.night, bass } })}
+          onPickBar={(b) => selectSpan(b, 0)}
+          onHearChord={onHearChord}
+          onExit={leaveNight}
+        />
+      </div>
+    );
+  }
+
   const tab = settings.tab;
   const showTransport = tab === 'play' || tab === 'practice';
 
@@ -381,6 +441,11 @@ export function App() {
               </button>
             ))}
           </div>
+        )}
+        {!stage && (
+          <button className="btn night-open" onClick={enterNight} title="Full-screen piano: voicings coming at you on a 3D keyboard">
+            ☾ Night keys
+          </button>
         )}
         <button className="btn stage-btn" onClick={stage ? leaveStage : enterStage} title="Space bar plays and stops">
           {stage ? 'Exit full screen' : '⛶ Full screen'}
@@ -543,16 +608,8 @@ export function App() {
 
               <div className="transport">
                 <span className="step-label">
-                  <span className="step-num">2</span> Play with
+                  <span className="step-num">2</span> The band plays
                 </span>
-                <div className="seg" role="group" aria-label="Backing source">
-                  <button className={settings.source === 'band' ? 'on' : ''} onClick={() => switchSource('band')}>
-                    The band
-                  </button>
-                  <button className={settings.source === 'youtube' ? 'on' : ''} onClick={() => switchSource('youtube')}>
-                    A YouTube video
-                  </button>
-                </div>
                 {settings.source === 'band' && (
                   <select value={style} onChange={(e) => update({ style: e.target.value as StyleId })} aria-label="Style">
                     {STYLES.map((s) => (
@@ -577,8 +634,23 @@ export function App() {
                         count-in
                       </label>
                     </div>
+                    <div className="levels">
+                      {(['drums', 'bass', 'keys', 'lead'] as const).map((part) => (
+                        <label key={part}>
+                          <span>{part === 'keys' ? 'piano' : part === 'lead' ? 'lane line' : part}</span>
+                          <input type="range" min={0} max={1.5} step={0.05} value={settings.levels[part]} onChange={(e) => update({ levels: { ...settings.levels, [part]: Number(e.target.value) } })} />
+                        </label>
+                      ))}
+                    </div>
                   </details>
                 )}
+                <details className="more">
+                  <summary>Use a YouTube video instead</summary>
+                  <label className={`check${settings.source === 'youtube' ? ' on' : ''}`}>
+                    <input type="checkbox" checked={settings.source === 'youtube'} onChange={() => switchSource(settings.source === 'youtube' ? 'band' : 'youtube')} />
+                    Follow a YouTube video (you type its chords into the song)
+                  </label>
+                </details>
               </div>
               {settings.source === 'youtube' && (
                 <YouTubePanel
@@ -695,6 +767,17 @@ export function App() {
 
         {tab === 'games' && (
           <>
+            <section className="panel night-card">
+              <div>
+                <h2>
+                  Night Keys <span className="tag">piano</span>
+                </h2>
+                <p>Full-screen piano on “{chart.title}”: the tune on top with note names and fingering, and jazz voicings rolling towards a 3D keyboard — the chord to play lit up, the next one glowing on the keys. Voicings can shuffle every time round.</p>
+              </div>
+              <button className="btn btn-primary" onClick={enterNight}>
+                ☾ Open Night Keys
+              </button>
+            </section>
             <ReharmRush />
             <TrainerPanel chartSymbols={chartSymbols} onHear={onHearChord} defaultInstrument={lead.id === 'guitar' || lead.id === 'bass' ? 'guitar' : 'piano'} />
           </>

@@ -3,6 +3,8 @@ import { Band, BandState } from '../audio/band';
 import { Bar, Chart, parseChart, StyleId } from '../theory/chart';
 import { pretty } from '../theory/keys';
 import { BarOption, SubId, SUBS, subOptionsForBar, withBar } from '../theory/subs';
+import { PlannedChord, planVoicings } from '../theory/voicingPlan';
+import { drawHighway, HighwayEvent } from './highway';
 
 /**
  * Reharm Rush — substitutions as a game, played in time with the band.
@@ -74,6 +76,8 @@ export function ReharmRush() {
   const loopRef = useRef(-1);
   const beatRef = useRef(-99);
   const track = useRef<HTMLDivElement>(null);
+  const keys = useRef<HTMLCanvasElement>(null);
+  const planCache = useRef<{ chart: Chart | null; plan: PlannedChord[] }>({ chart: null, plan: [] });
 
   // The chart the band actually plays: the template plus your moves (or the secret swap).
   const chart: Chart = useMemo(() => {
@@ -174,8 +178,32 @@ export function ReharmRush() {
   // Animation: scroll the tiles and follow the band's position.
   useEffect(() => {
     let raf = 0;
+    let tick = 0;
     const frame = () => {
       const beat = band.currentBeat();
+      // The voicings the pianist is playing, rolling towards the keys.
+      const cv = keys.current;
+      if (cv && (beat !== null || tick++ % 20 === 0)) {
+        const c = live.current.chart;
+        if (planCache.current.chart !== c) planCache.current = { chart: c, plan: planVoicings(c, 'rootless') };
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const [W, H] = [cv.clientWidth, cv.clientHeight];
+        if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+          cv.width = Math.round(W * dpr);
+          cv.height = Math.round(H * dpr);
+        }
+        const now = beat ?? 0;
+        const total = n * bpb;
+        const events: HighwayEvent[] = [];
+        for (let k = Math.floor(Math.max(0, now) / total); k * total < now + 10; k++) {
+          for (const pc of planCache.current.plan) events.push({ key: `${k}:${pc.bar}:${pc.span}`, start: k * total + pc.start, end: k * total + pc.start + pc.beats, plan: pc });
+        }
+        const ctx = cv.getContext('2d');
+        if (ctx && W > 0) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          drawHighway(ctx, W, H, { now, events, beatsPerBar: bpb, low: 36, high: 84, lookahead: 10, compact: true });
+        }
+      }
       if (beat !== null) {
         beatRef.current = beat;
         const total = n * bpb;
@@ -345,6 +373,8 @@ export function ReharmRush() {
           </div>
         </div>
       </div>
+
+      <canvas ref={keys} className="rush-keys" aria-label="The piano voicings being played, and the ones coming up" />
 
       {phase === 'playing' && mode === 'remix' && (
         <div className="rush-cards">

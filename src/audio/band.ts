@@ -20,12 +20,29 @@ export interface BandState {
   countIn: boolean;
   /** The line the player is showing (sounding pitch), so the band can play it too. */
   line: LineNote[];
+  /**
+   * When set, the pianist plays exactly what this returns for each 8th-note step
+   * (null = nothing) instead of comping — used when a voicing is being shown on screen.
+   */
+  comp?: ((step: number) => { midis: number[]; beats: number } | null) | null;
+  /** Volume of each part, 0–1.5 (1 = normal). */
+  levels?: Levels;
 }
+
+export interface Levels {
+  drums: number;
+  bass: number;
+  keys: number;
+  lead: number;
+}
+export const DEFAULT_LEVELS: Levels = { drums: 1, bass: 1, keys: 1, lead: 1 };
 
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 const SAMPLES = `${import.meta.env.BASE_URL}samples/`;
 
 const PIANO_NOTES = ['A1', 'C2', 'Ds2', 'Fs2', 'A2', 'C3', 'Ds3', 'Fs3', 'A3', 'C4', 'Ds4', 'Fs4', 'A4', 'C5', 'Ds5', 'Fs5', 'A5', 'C6'];
+/** General MIDI drum notes: kick, side stick, snare, closed hat, pedal hat, open hat, crash, ride, ride bell. */
+const DRUM_NOTES = ['C2', 'Db2', 'D2', 'Gb2', 'Ab2', 'Bb2', 'Db3', 'Eb3', 'F3'];
 const BASS_NOTES = ['E1', 'G1', 'Bb1', 'Db2', 'E2', 'G2', 'Bb2', 'Db3', 'E3', 'G3', 'Bb3'];
 const urlMap = (names: string[]) => Object.fromEntries(names.map((n) => [n.replace('s', '#'), `${n}.mp3`]));
 
@@ -50,7 +67,7 @@ export class Band {
   private lead!: Tone.Sampler;
   private upright!: Tone.Sampler;
   private kit!: Tone.Sampler;
-  private ride!: Tone.MetalSynth;
+  private buses: { drums: Tone.Gain; bass: Tone.Gain; keys: Tone.Gain; lead: Tone.Gain } | null = null;
   // Fallbacks
   private synthKeys!: Tone.PolySynth;
   private synthBass!: Tone.MonoSynth;
@@ -88,6 +105,7 @@ export class Band {
     const bassBus = send(0.06);
     const drumBus = send(0.16);
     const leadBus = send(0.2);
+    this.buses = { drums: drumBus, bass: bassBus, keys: pianoBus, lead: leadBus };
 
     // ── Samples ──
     let pending = 4;
@@ -101,20 +119,10 @@ export class Band {
     };
     this.piano = new Tone.Sampler({ urls: urlMap(PIANO_NOTES), baseUrl: `${SAMPLES}piano/`, release: 1.2, volume: -9, onload: done, onerror: fail }).connect(pianoBus);
     this.lead = new Tone.Sampler({ urls: urlMap(PIANO_NOTES), baseUrl: `${SAMPLES}piano/`, release: 0.8, volume: -4, onload: done, onerror: fail }).connect(leadBus);
-    this.upright = new Tone.Sampler({ urls: urlMap(BASS_NOTES), baseUrl: `${SAMPLES}bass/`, release: 0.25, volume: 1, onload: done, onerror: fail }).connect(
+    this.upright = new Tone.Sampler({ urls: urlMap(BASS_NOTES), baseUrl: `${SAMPLES}bass/`, release: 0.3, volume: 2, onload: done, onerror: fail }).connect(
       new Tone.Filter({ frequency: 1800, type: 'lowpass', rolloff: -12 }).connect(bassBus),
     );
-    this.kit = new Tone.Sampler({ urls: { C1: 'kick.mp3', D1: 'snare.mp3', 'F#1': 'hihat.mp3' }, baseUrl: `${SAMPLES}drums/`, release: 0.3, volume: -5, onload: done, onerror: fail }).connect(drumBus);
-    this.ride = new Tone.MetalSynth({
-      envelope: { attack: 0.001, decay: 1.1, release: 0.3 },
-      harmonicity: 5.1,
-      modulationIndex: 24,
-      resonance: 5200,
-      octaves: 1.2,
-      volume: -30,
-    }).connect(new Tone.Filter({ frequency: 3500, type: 'highpass' }).connect(drumBus));
-    this.ride.frequency.value = 330;
-
+    this.kit = new Tone.Sampler({ urls: Object.fromEntries(DRUM_NOTES.map((n) => [n, `${n}.mp3`])), baseUrl: `${SAMPLES}drums/`, release: 0.5, volume: -4, onload: done, onerror: fail }).connect(drumBus);
     // ── Fallback synths ──
     this.synthKeys = new Tone.PolySynth(Tone.FMSynth, {
       harmonicity: 2,
@@ -186,7 +194,7 @@ export class Band {
     transport.bpm.value = st.tempo;
     transport.swingSubdivision = '8n';
     const swingAt = Math.max(0.2, Math.min(0.55, 0.55 - (st.tempo - 110) / 450));
-    transport.swing = st.style === 'swing' ? swingAt : st.style === 'shuffle' ? 0.62 : 0;
+    transport.swing = st.style === 'swing' ? swingAt : st.style === 'ballad' ? 0.4 : st.style === 'shuffle' ? 0.62 : 0;
   }
 
   /** Jump to the top of a bar while playing. */
@@ -228,7 +236,7 @@ export class Band {
     if (step < 0) {
       // Count-in: hi-hat on every beat (click if samples aren't ready).
       if (onBeat) {
-        if (this.sampled) this.kit.triggerAttackRelease('F#1', 0.1, time, step === -stepsPerBar ? 0.8 : 0.55);
+        if (this.sampled) this.kit.triggerAttackRelease('Db2', 0.2, time, step === -stepsPerBar ? 0.9 : 0.65); // stick count-in
         else this.click.triggerAttackRelease(step === -stepsPerBar ? 1760 : 1320, 0.03, time);
       }
       Tone.getDraw().schedule(() => this.onStep(step), time);
@@ -236,6 +244,13 @@ export class Band {
     }
 
     const ev = eventsForStep(st.chart, st.style, step);
+    if (st.comp) ev.chord = st.comp(step) ?? undefined;
+    if (this.buses && st.levels) {
+      this.buses.drums.gain.value = st.levels.drums;
+      this.buses.bass.gain.value = st.levels.bass;
+      this.buses.keys.gain.value = st.levels.keys;
+      this.buses.lead.gain.value = st.levels.lead;
+    }
     if (st.mix.click && onBeat) {
       const downbeat = step % stepsPerBar === 0;
       this.click.triggerAttackRelease(downbeat ? 1760 : 1320, 0.03, time, downbeat ? 0.9 : 0.5);
@@ -243,15 +258,17 @@ export class Band {
 
     if (st.mix.drums) {
       if (this.sampled) {
-        if (ev.kick) this.kit.triggerAttackRelease('C1', 0.3, human(time, 0.006), vary(ev.kick));
-        if (ev.snare) this.kit.triggerAttackRelease('D1', 0.3, human(time, 0.01), vary(ev.snare));
-        if (ev.hat) this.kit.triggerAttackRelease('F#1', 0.1, human(time, 0.006), vary(ev.hat * 0.8));
-        if (ev.hatFoot) this.kit.triggerAttackRelease('F#1', 0.06, human(time, 0.004), vary(ev.hatFoot * 0.7));
+        if (ev.kick) this.kit.triggerAttackRelease('C2', 0.4, human(time, 0.006), vary(ev.kick));
+        if (ev.snare) this.kit.triggerAttackRelease('D2', 0.4, human(time, 0.01), vary(ev.snare));
+        if (ev.stick) this.kit.triggerAttackRelease('Db2', 0.2, human(time, 0.006), vary(ev.stick));
+        if (ev.hat) this.kit.triggerAttackRelease('Gb2', 0.15, human(time, 0.006), vary(ev.hat));
+        if (ev.hatFoot) this.kit.triggerAttackRelease('Ab2', 0.15, human(time, 0.004), vary(ev.hatFoot));
+        if (ev.ride) this.kit.triggerAttackRelease('Eb3', 1.6, human(time, 0.004), vary(ev.ride * 0.75, 0.2));
+        if (ev.crash) this.kit.triggerAttackRelease('Db3', 2.5, time, ev.crash);
       } else {
         if (ev.kick) this.synthKick.triggerAttackRelease(50, 0.2, time, ev.kick);
-        if (ev.snare || ev.hat || ev.hatFoot) this.synthNoise.triggerAttackRelease(0.05, time, ev.snare ?? ev.hat ?? ev.hatFoot);
+        if (ev.snare || ev.hat || ev.hatFoot || ev.ride || ev.stick) this.synthNoise.triggerAttackRelease(0.05, time, ev.snare ?? ev.hat ?? ev.hatFoot ?? ev.stick ?? (ev.ride ?? 0.3) * 0.6);
       }
-      if (ev.ride) this.ride.triggerAttackRelease(0.8, human(time, 0.004), vary(ev.ride, 0.18));
     }
 
     if (st.mix.bass && ev.bass) {

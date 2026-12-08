@@ -6,6 +6,32 @@ export interface Preset {
 /** Starter charts. All chords are in concert pitch. */
 export const PRESETS: Preset[] = [
   {
+    // "Bye Bye Blackbird" — Ray Henderson (music) and Mort Dixon (words), published 1926;
+    // in the US public domain since 2022. Melody checked against the lead sheet in the
+    // Openbook project (github.com/veltzer/openbook); the changes are the usual jazz ones.
+    id: 'bye-bye-blackbird',
+    text: `title: Bye Bye Blackbird (Henderson, 1926)
+key: F
+tempo: 120
+style: swing
+[A] | Fmaj7 | Gm7 C7 | Fmaj7 | Fmaj7 |
+> A4 A4 A4 A4 | Bb4 A4 A4 . | A4 G4 G4 . | G4 F4 F4 . |
+| Am7 | Abdim7 | Gm7 | C7 |
+> F4 | G4 | F4 E4 | . r r r |
+[B] | Gm7 | GmMaj7 | Gm7 | C7 |
+> Bb4 Bb4 Bb4 Bb4 | C5 Bb4 Bb4 . | Bb4 A4 A4 . | A4 G4 G4 . |
+| Gm7 | C7 | Fmaj7 | Fmaj7 |
+> G4 | A4 | G4 F4 | . |
+[C] | F7 | F7 | Eb7 | D7b9 |
+> F4 C5 C5 C5 | C5 . . Bb4 A4 . G4 . | G4 | F#4 |
+| Gm7 | Gm7 | Db7 | C7b9 |
+> D4 Bb4 Bb4 Bb4 | Bb4 . . A4 G4 . F4 . | F4 | E4 |
+[D] | Fmaj7 | Fmaj7 | Am7b5 | D7b9 |
+> A4 A4 A4 A4 | Bb4 A4 A4 . | A4 G4 G4 . | G4 F#4 F#4 . |
+| Gm7 | C7 | Fmaj7 | Gm7 C7 |
+> G4 Bb4 | . E4 | F4 r | r |`,
+  },
+  {
     // An original riff head written for this app (not a transcription of any tune),
     // pitched to sit in the clarinet's low register.
     id: 'woodshed-blues',

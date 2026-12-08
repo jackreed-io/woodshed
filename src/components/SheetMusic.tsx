@@ -29,6 +29,8 @@ interface Props {
   fingers?: number[];
   lowLine?: LineNote[];
   lowFingers?: number[];
+  /** Print each note's name above it (helps while key signatures are still sinking in). */
+  names?: boolean;
 }
 
 const LEAD_IN = 62;
@@ -39,7 +41,7 @@ const LINE = '#5d584c';
  * rests, ties, key signatures and chord symbols, in the instrument's written
  * pitch, with noteheads in the same function colours as everywhere else.
  */
-function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPickBar, clef, fingers, lowLine, lowFingers }: Props) {
+function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPickBar, clef, fingers, lowLine, lowFingers, names = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
@@ -82,7 +84,7 @@ function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPi
     const room = (inf: NoteInfo[], c: 'treble' | 'bass') => {
       const bottom = c === 'treble' ? 30 : 18;
       const steps = inf.map((n) => octaveForSpelling(n.written, n.name) * 7 + 'CDEFGAB'.indexOf(Note.get(n.name).letter) - bottom);
-      return { above: Math.max(0, (Math.max(8, ...steps) - 10) * 5) + (fingers ? 12 : 0), below: Math.max(0, -Math.min(0, ...steps) * 5 - 8) };
+      return { above: Math.max(0, (Math.max(8, ...steps) - 10) * 5) + (fingers ? 12 : 0) + (names ? 14 : 0), below: Math.max(0, -Math.min(0, ...steps) * 5 - 8) + (names && fingers ? 12 : 0) };
     };
     const up = room(info, topClef);
     const dn = low ? room(low.info, 'bass') : null;
@@ -102,7 +104,7 @@ function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPi
     let prevKey = '';
 
     /** Draw one bar of one line on a stave; returns its notes for ties. */
-    const drawPart = (stave: Stave, pieces: Piece[], inf: NoteInfo[], c: 'treble' | 'bass', keySpec: string, b: number, opts: { chords: boolean; fingers?: number[]; ids?: string[][]; fingerPos: 'top' | 'bottom' }) => {
+    const drawPart = (stave: Stave, pieces: Piece[], inf: NoteInfo[], c: 'treble' | 'bass', keySpec: string, b: number, opts: { src: LineNote[]; names?: boolean; chords: boolean; fingers?: number[]; ids?: string[][]; fingerPos: 'top' | 'bottom' }) => {
       const spans = chart.bars[b].spans;
       const labelled = new Set<number>();
       const notes = pieces.map((p) => {
@@ -117,7 +119,12 @@ function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPi
           opts.ids?.[p.note].push(`vf-${sn.getAttribute('id')}`);
           // Finger number, only where the note starts (not on tied continuations).
           const f = opts.fingers?.[p.note];
-          const startsHere = Math.abs((line[p.note]?.start ?? -1) - (b * chart.beatsPerBar + p.start)) < 1e-4 || opts.fingerPos === 'bottom';
+          const startsHere = Math.abs((opts.src[p.note]?.start ?? -1) - (b * chart.beatsPerBar + p.start)) < 1e-4;
+          if (opts.names && startsHere) {
+            const na = new Annotation(pretty(n.name)).setFont('Arial', 9, 'bold').setVerticalJustification(Annotation.VerticalJustify.TOP);
+            na.setStyle({ fillStyle: n.color, strokeStyle: n.color });
+            sn.addModifier(na, 0);
+          }
           if (f && startsHere) {
             const fa = new Annotation(String(f)).setFont('Arial', 10, 'bold').setVerticalJustification(opts.fingerPos === 'top' ? Annotation.VerticalJustify.TOP : Annotation.VerticalJustify.BOTTOM);
             fa.setStyle({ fillStyle: '#3b3a36', strokeStyle: '#3b3a36' });
@@ -191,9 +198,9 @@ function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPi
       prevKey = keySpec;
       geometry.push({ x, y: y + 28, w, h: lowStave ? lowStave.getYForLine(4) - y - 18 : 74 + up.below });
 
-      const notes = drawPart(stave, pieces, info, topClef, keySpec, b, { chords: true, fingers, ids: noteIds, fingerPos: 'top' });
+      const notes = drawPart(stave, pieces, info, topClef, keySpec, b, { src: line, names, chords: true, fingers, ids: noteIds, fingerPos: names ? 'bottom' : 'top' });
       if (low && lowStave) {
-        const lowNotes = drawPart(lowStave, low.bars[b], low.info, 'bass', keySpec, b, { chords: false, fingers: lowFingers, fingerPos: 'bottom' });
+        const lowNotes = drawPart(lowStave, low.bars[b], low.info, 'bass', keySpec, b, { src: lowLine ?? [], chords: false, fingers: lowFingers, fingerPos: 'bottom' });
         low.bars[b].forEach((p, i) => {
           if (p.tie && i + 1 < low.bars[b].length) new StaveTie({ first_note: lowNotes[i], last_note: lowNotes[i + 1], first_indices: [0], last_indices: [0] }).setContext(ctx).draw();
         });
@@ -218,7 +225,7 @@ function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPi
     ids.current = noteIds;
     lit.current = [];
     setRects(geometry);
-  }, [prepared, width, chart, line, def, clef, fingers, lowFingers]);
+  }, [prepared, width, chart, line, lowLine, def, clef, fingers, lowFingers, names]);
 
   // Light the note being played, and keep its system in view.
   useEffect(() => {

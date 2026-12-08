@@ -46,3 +46,15 @@ describe('piano fingering', () => {
     }
   });
 });
+
+describe('melody fingering', () => {
+  it('uses neighbouring fingers for steps (opening of Bye Bye Blackbird)', () => {
+    // A A A A | Bb A A | A G G | G F F
+    const f = pianoFingering([69, 69, 69, 69, 70, 69, 69, 69, 67, 67, 67, 65, 65], 'R');
+    expect(new Set(f.slice(0, 4)).size).toBe(1); // repeated note keeps its finger
+    expect(f[4] - f[3]).toBe(1); // up a half step → next finger
+    expect(f[5]).toBe(f[3]);
+    expect(f[8]).toBe(f[7] - 1);
+    expect(f[11]).toBe(f[10] - 1);
+  });
+});

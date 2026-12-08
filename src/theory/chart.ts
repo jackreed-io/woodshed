@@ -2,9 +2,10 @@ import { isNoChord, normalizeSymbol, parseChord } from './chords';
 import { Key, parseKey } from './keys';
 import { LineNote, parseMelody } from './melody';
 
-export type StyleId = 'swing' | 'shuffle' | 'straight' | 'bossa';
+export type StyleId = 'swing' | 'ballad' | 'shuffle' | 'straight' | 'bossa';
 export const STYLES: { id: StyleId; label: string }[] = [
   { id: 'swing', label: 'Swing' },
+  { id: 'ballad', label: 'Jazz ballad' },
   { id: 'shuffle', label: 'Blues shuffle' },
   { id: 'straight', label: 'Straight 8ths' },
   { id: 'bossa', label: 'Bossa' },
@@ -101,8 +102,8 @@ export function parseChart(text: string): ParseResult {
         else warnings.push(`Time signature "${value}" isn't supported yet.`);
       } else if (field === 'style') {
         const s = value.toLowerCase();
-        if (s === 'swing' || s === 'shuffle' || s === 'straight' || s === 'bossa') style = s;
-        else warnings.push(`Unknown style "${value}" (use swing, shuffle, straight or bossa).`);
+        if (s === 'swing' || s === 'ballad' || s === 'shuffle' || s === 'straight' || s === 'bossa') style = s;
+        else warnings.push(`Unknown style "${value}" (use swing, ballad, shuffle, straight or bossa).`);
       }
       continue;
     }

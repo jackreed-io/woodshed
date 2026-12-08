@@ -30,7 +30,10 @@ function pairCost(f1: number, f2: number, d: number): number {
   const a = Math.abs(d);
   if ((up && f2 > f1) || (!up && f2 < f1)) {
     const comfort = SPAN[`${Math.min(f1, f2)}-${Math.max(f1, f2)}`];
-    return a <= comfort ? 0 : (a - comfort) * 2 + (a > comfort + 3 ? 20 : 0);
+    // Among comfortable choices, prefer the natural one: neighbouring fingers for steps, a finger skipped for 3rds…
+    const ideal = a <= 2 ? 1 : a <= 4 ? 2 : a <= 6 ? 3 : 4;
+    const natural = 0.2 * Math.abs(Math.abs(f2 - f1) - ideal);
+    return natural + (a <= comfort ? 0 : (a - comfort) * 2 + (a > comfort + 3 ? 20 : 0));
   }
   // Thumb under (going up) or finger over the thumb (coming down).
   const other = up ? f1 : f2;

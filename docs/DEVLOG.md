@@ -2,6 +2,26 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.9 — Night Keys, a jazz standard, a better band (8 Dec 2026)
+
+- **Night Keys: a full-screen, 3D piano for voicings.** A night-sky highway with chord voicings rolling towards a perspective keyboard.
+  - The chord to play lights its keys; the next chord glows faintly on the keys (dashed) while its blocks approach.
+  - Every chord has its own colour. Every note carries a shape for its job: ● root, ▲ 3rd, ■ 5th, ◆ 7th, ★ 9/11/13, plus the number and note name on the key.
+  - Voicings: shells, rootless one-hand, lush two-hand, or **shuffle** (one hand, two hands, or everything), re-dealt every time round the form. The band's pianist plays exactly the voicing shown.
+  - The bass player's note is shown (dashed, far left) under rootless voicings.
+  - Top of the screen is the tune: press-and-hold bars or real sheet music, with **note names above every note** and fingering. Or hide it for a bigger piano.
+  - Floating over the road: the chord now and next, the voicing's name and recipe, and the **cadence you're in with its key** ("ii–V–I in F major", with the current step lit).
+  - A MIDI keyboard can be connected to have chords checked (written but not yet tried with a real keyboard).
+- **A real jazz standard with its melody:** *Bye Bye Blackbird* (Ray Henderson, 1926; public domain in the US), 32 bars, melody checked against an open lead sheet.
+- **Band:** recorded drum kit throughout (ride, crash, side stick, pedal hi-hat replace the synthesized cymbal), a better upright bass, a new **Jazz ballad** feel (bass in two, ringing chords), bass lines that always step into the note they land on, and **volume sliders** for drums, bass, piano and the lane line under Band settings.
+- **Reharm Rush** now shows the voicings being played, and the ones coming, on the same 3D keyboard.
+- The band is simply how you play along now; the YouTube option is folded away. Sheet music can print note names.
+
+![Night Keys on Bye Bye Blackbird: lush two-hand voicings, melody as bars](screenshots/night-lush.png)
+![Night Keys with sheet music on top (note names above the notes) and voicings on shuffle](screenshots/night-notes.png)
+![Night Keys with the tune hidden: rootless one-hand voicings](screenshots/night-rootless.png)
+![Reharm Rush with the keyboard showing the voicings](screenshots/rush-keys.png)
+
 ## v0.8 — a cleaner app, and Reharm Rush (8 Dec 2026)
 
 - **Start by choosing your instrument.** A welcome screen asks what you're playing (clarinet, guitar, bass or keys); everything after that is set up for it. Switch any time from the "Playing" button at the top.
