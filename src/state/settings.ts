@@ -56,7 +56,7 @@ export interface Settings {
   /** The song chart, kept while a drill is loaded in its place. */
   songText: string;
   /** Night Keys (piano voicing highway) choices. */
-  night: { mode: VoicingMode; melody: 'bars' | 'notes' | 'off'; hear: boolean; bass: boolean; view: HighwayView };
+  night: { mode: VoicingMode; melody: 'bars' | 'notes' | 'off'; hear: boolean; bass: boolean; view: HighwayView; jam: { road: 'fits' | 'line' | 'grips'; position: number } };
   /** Band part volumes. */
   levels: Levels;
 }
@@ -91,7 +91,7 @@ export const DEFAULT_SETTINGS: Settings = {
   chosen: false,
   tab: 'play',
   songText: PRESETS[0].text,
-  night: { mode: 'lush', melody: 'bars', hear: true, bass: true, view: DEFAULT_VIEW },
+  night: { mode: 'lush', melody: 'bars', hear: true, bass: true, view: DEFAULT_VIEW, jam: { road: 'fits', position: 5 } },
   levels: DEFAULT_LEVELS,
 };
 
@@ -102,7 +102,7 @@ function load(): Settings {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const saved = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...saved, mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) }, drill: { ...DEFAULT_DRILL, ...(saved.drill ?? {}) }, night: { ...DEFAULT_SETTINGS.night, ...(saved.night ?? {}), view: cleanView(saved.night?.view) }, levels: { ...DEFAULT_LEVELS, ...(saved.levels ?? {}) } };
+    return { ...DEFAULT_SETTINGS, ...saved, mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) }, drill: { ...DEFAULT_DRILL, ...(saved.drill ?? {}) }, night: { ...DEFAULT_SETTINGS.night, ...(saved.night ?? {}), view: cleanView(saved.night?.view), jam: { ...DEFAULT_SETTINGS.night.jam, ...(saved.night?.jam ?? {}) } }, levels: { ...DEFAULT_LEVELS, ...(saved.levels ?? {}) } };
   } catch {
     // Storage can be unavailable (private mode, sandboxed previews) — just use defaults.
     return DEFAULT_SETTINGS;

@@ -2,6 +2,24 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.13 — the night road for clarinet and guitar (8 Dec 2026)
+
+Jack asked for a Night Keys-style player to jam on with guitar and clarinet, with both improvising and a written line.
+
+- **☾ Night clarinet / ☾ Night guitar.** The night button now opens a road built for whichever instrument you chose (bass gets one too). Same night sky, chord names on the road, Now / Next and the cadence with its key.
+- **Two things can come down the road, with a switch:**
+  - *Notes that fit*: for each chord, its chord tones come at you; the softer scale notes that also work are marked small where they land.
+  - *Written line*: the tune (or a guide-tone line when a song has no melody) note by note, with the usual lane on top.
+- **Clarinet** reads everything a tone up, as written for B♭ clarinet. The road is a ladder of written pitches, and a strip of **fingerings for the notes of the current chord** sits above it. You choose the register.
+- **Guitar** has one lane per string, low E on the left like a chord box. Every note carries its **fret number**, with the note name or degree under it, and lands on a neck drawn as a chord box: lit dots to play now, dashed dots for what's next, small dots for scale notes. You choose the position on the neck. A third switch, *Chord grips*, brings shell voicings down the road for comping.
+- Colour per chord or by note job, note names and degrees, and chord-name placement all work here too (◐ View).
+
+![Night clarinet: the notes that fit each chord, with fingerings](screenshots/night-clarinet.png)
+![Night guitar: the notes that fit in 5th position](screenshots/night-guitar.png)
+![Night guitar: chord grips](screenshots/night-guitar-grips.png)
+![Written line: clarinet and guitar](screenshots/night-jam-lines.png)
+![On a phone: guitar grips and clarinet](screenshots/night-jam-phone.png)
+
 ## v0.12 — Night Keys: chord names on the road, clearer "what's next" keys (8 Dec 2026)
 
 Jack's notes: the chord names sat off to the left, away from where he's looking; and the preview of the next chord on the keys was sometimes too faint, especially in some colours.

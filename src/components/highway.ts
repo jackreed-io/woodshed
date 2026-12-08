@@ -1,5 +1,5 @@
 import { mod12, pretty, tidy } from '../theory/keys';
-import { PlannedChord } from '../theory/voicingPlan';
+import { ParsedChord } from '../theory/chords';
 import { DegreeSpec, spellVoiced } from '../theory/voicings';
 
 /**
@@ -18,7 +18,26 @@ export interface HighwayEvent {
   /** Absolute beats (not wrapped). */
   start: number;
   end: number;
-  plan: PlannedChord;
+  plan: RoadChord;
+  /** Name painted on the road; defaults to the chord symbol, null paints nothing. */
+  label?: string | null;
+  /** Notes that also fit while this is the chord (scale tones): marked softly on the keys only. */
+  soft?: RoadNote[];
+}
+
+export interface RoadNote {
+  midi: number;
+  spec: DegreeSpec;
+  degree: string;
+  /** Letter name; worked out from the chord when missing. */
+  name?: string;
+}
+/** What the road needs to know about a chord. A planned piano voicing fits this as it is. */
+export interface RoadChord {
+  symbol: string;
+  chord: ParsedChord;
+  voicing: { notes: RoadNote[] };
+  bass: number | null;
 }
 
 export interface HighwayOptions {
@@ -135,11 +154,11 @@ export function drawShape(ctx: CanvasRenderingContext2D, spec: DegreeSpec, x: nu
 }
 
 const frac = (v: number) => v - Math.floor(v);
-const FONT = "'Avenir Next', 'Segoe UI', system-ui, sans-serif";
+export const FONT = "'Avenir Next', 'Segoe UI', system-ui, sans-serif";
 
 /** A chord name drawn once, large, so it can be laid on the road in perspective every frame. */
 const sprites = new Map<string, HTMLCanvasElement>();
-function nameSprite(text: string, color: string): HTMLCanvasElement {
+export function nameSprite(text: string, color: string): HTMLCanvasElement {
   const key = `${color}|${text}`;
   let c = sprites.get(key);
   if (!c) {
@@ -341,12 +360,12 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
   const visible = o.events.filter((e) => e.end > now && e.start - now < L).sort((a, b) => b.start - a.start);
   const current = visible.filter((e) => e.start <= now);
   const upcoming = visible.filter((e) => e.start > now);
-  const next = upcoming[upcoming.length - 1];
+  const next = [...upcoming].reverse().find((e) => e.plan.voicing.notes.length > 0);
 
   type Voiced = { midi: number; spec: DegreeSpec; degree: string; name: string; hue: number; bass?: boolean };
   const notesOf = (e: HighwayEvent): Voiced[] => {
     const c = e.plan.chord;
-    const v: Voiced[] = e.plan.voicing.notes.map((n) => ({ midi: n.midi, spec: n.spec, degree: n.degree, name: pretty(spellVoiced(c, n)), hue: hueOf(c.rootPc, n.spec) }));
+    const v: Voiced[] = e.plan.voicing.notes.map((n) => ({ midi: n.midi, spec: n.spec, degree: n.degree, name: n.name ?? pretty(spellVoiced(c, n)), hue: hueOf(c.rootPc, n.spec) }));
     if (o.showBass && e.plan.bass !== null) v.unshift({ midi: e.plan.bass, spec: '1', degree: '1', name: pretty(tidy(c.root)), hue: hueOf(c.rootPc, '1'), bass: true });
     return v;
   };
@@ -455,11 +474,12 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
       return t >= 0.97 ? L : (t * D0) / (1 - t) - near;
     };
     for (const e of visible) {
+      if (e.label === null) continue;
       const len = e.end - e.start;
       const isCurrent = e.start <= now;
       const fade = 1 - Math.max(0, e.start - now) / L;
       // Pale, so the name never blends into its own chord's notes.
-      const sp = nameSprite(pretty(e.plan.symbol), byJob ? '#eceaff' : `hsl(${chordHue(e.plan.chord.rootPc)}, 75%, 90%)`);
+      const sp = nameSprite(pretty(e.label ?? e.plan.symbol), byJob ? '#eceaff' : `hsl(${chordHue(e.plan.chord.rootPc)}, 75%, 90%)`);
       const aspect = sp.width / sp.height;
       let width = Math.min(Math.max(compact ? 30 : 46, Math.min(130, kw * (compact ? 0.075 : 0.09))) * aspect, kw * (compact ? 0.4 : 0.52));
       // Set back from the chord's front edge, clear of the name tags standing there.
@@ -566,7 +586,7 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     }
 
     // chord name travelling beside its blocks
-    if (chordNames === 'side' && !isCurrent && minX < Infinity) {
+    if (chordNames === 'side' && e.label !== null && !isCurrent && minX < Infinity) {
       const p = proj(cx, d0);
       const size = Math.max(11, (compact ? 24 : 34) * (flat ? 0.6 : p.s));
       ctx.font = `800 ${size}px ${FONT}`;
@@ -620,6 +640,25 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     for (const v of notesOf(next)) if (!v.bass) ghost.set(v.midi, { v, hue: v.hue });
   }
   const fs = Math.max(8, Math.min(15, w * 0.52));
+  const softs = new Map<number, RoadNote & { hue: number }>();
+  for (const e of current) for (const n of e.soft ?? []) if (!lit.has(n.midi)) softs.set(n.midi, { ...n, hue: hueOf(e.plan.chord.rootPc, n.spec) });
+  /** A scale tone that fits but isn't in the chord: a small dot and its name, no glow. */
+  const softKey = (k: { l: number; r: number; black: boolean }, yEnd: number, n: RoadNote & { hue: number }) => {
+    const f = k.black ? 0.6 : 1;
+    const mx = (front(k.l, f) + front(k.r, f)) / 2;
+    const r = Math.max(2.5, (k.r - k.l) * (k.black ? 0.24 : 0.17));
+    const y = yEnd - r - (k.black ? 4 : fs * 1.25);
+    ctx.fillStyle = `hsla(${n.hue}, 85%, ${k.black ? 66 : 46}%, 0.9)`;
+    ctx.beginPath();
+    ctx.arc(mx, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    if (!k.black && !compact && n.name) {
+      ctx.font = `700 ${fs * 0.74}px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(30, 30, 70, 0.8)';
+      ctx.fillText(n.name, mx, yEnd - fs * 0.3);
+    }
+  };
 
   const keyPath = (k: { l: number; r: number }, y1: number, f: number, press = 0) => {
     ctx.beginPath();
@@ -709,8 +748,10 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
       ctx.setLineDash([]);
       labelKey(k, topEnd, gh, true);
     }
+    const sf = softs.get(m);
+    if (sf && !on && !gh) softKey(k, topEnd, sf);
     if (on) labelKey(k, topEnd + press, on, false);
-    else if (!gh && mod12(m) === 0 && !compact) {
+    else if (!gh && !sf && mod12(m) === 0 && !compact) {
       ctx.font = `600 ${fs * 0.72}px 'Avenir Next', 'Segoe UI', system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(30, 30, 70, 0.45)';
@@ -765,6 +806,7 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
       labelKey(k, blackEnd, gh, true);
     }
     if (on) labelKey(k, blackEnd, on, false);
+    else if (!gh && softs.has(m)) softKey(k, blackEnd, softs.get(m)!);
     if (o.held?.has(m)) {
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 2.5;

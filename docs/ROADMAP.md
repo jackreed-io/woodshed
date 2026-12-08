@@ -22,13 +22,13 @@ Sampled band with walking bass and voice-led comping; full-range clarinet drills
 
 ## v0.7–0.9 ✅ (Dec 2026)
 
-Piano track; instrument-first tabs; Reharm Rush; Night Keys; Bye Bye Blackbird; ballad feel and recorded kit; Night Keys key lanes, looks and View panel; note names on notes and colour by note job.
+Piano track; instrument-first tabs; Reharm Rush; Night Keys; Bye Bye Blackbird; ballad feel and recorded kit; Night Keys key lanes, looks and View panel; note names on notes and colour by note job. Night road for clarinet, guitar and bass.
 
 ## The queue (in order)
 
 **Top of the queue: chords from a song, automatically ("the Chordify part").** Drop in an audio file → beat grid and chord chart → straight into Play along and Night Keys. A browser-only first version (chroma-based, triads and 7ths) is feasible; better accuracy needs a small analysis server (see POSSIBILITIES.md). Doing it straight from a YouTube link needs that server to fetch the audio, which YouTube's terms don't allow for a public app.
 
-**Asked for next: a Night Keys-style player for guitar and clarinet, to jam on.** Guitar: a fretboard in perspective with grips and the notes that fit each chord coming down the neck. Clarinet: one note at a time, with the notes that fit the chord and the fingering for each. To settle first: improvising (show what fits) or playing a written line, or both.
+**Party split-screen (Jack's idea, not urgent):** cast the app to a TV or projector and give every friend their own view of the same chart, like split-screen in a video game. Each pane is the night road for one instrument, all following the same band. Wanted to start: clarinet, violin, guitar, flute, trumpet, alto saxophone, piano. Needs new instruments first (violin and flute in concert pitch, trumpet in B♭, alto sax in E♭, each with a fingering or position picture), then a pane layout for two to six players.
 
 Night Keys ideas not yet built: a still "next chord" card showing the hand shape, voice-leading threads between chords (which notes move, which hold), a chord gate joining each hand, wait-for-you mode, key-press animation.
 

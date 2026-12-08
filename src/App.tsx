@@ -10,6 +10,7 @@ import { VoicingsPanel } from './components/VoicingsPanel';
 import { SubsPanel } from './components/SubsPanel';
 import { TrainerPanel } from './components/TrainerPanel';
 import { ReharmRush } from './components/ReharmRush';
+import { NightJam } from './components/NightJam';
 import { CompFn, NightKeys } from './components/NightKeys';
 import { reharmonise, SubId } from './theory/subs';
 import { InstrumentPanel } from './components/InstrumentPanel';
@@ -90,6 +91,8 @@ export function App() {
   // The audio callbacks read the latest state through this ref.
   // ── Night Keys: the piano voicing highway ─────────────────────────────
   const [night, setNight] = useState(false);
+  // Keyboard players get Night Keys; clarinet, guitar and bass get the jam road.
+  const nightKeys = night && lead.view === 'keyboard';
   const nightComp = useRef<CompFn | null>(null);
   const nightLine = useMemo(() => (chart.melody.length ? chart.melody : buildExercise(chart, chart.key, 'guide', 60)), [chart]);
   const nightFingers = useMemo(() => pianoFingering(nightLine.map((n) => n.midi), 'R'), [nightLine]);
@@ -98,10 +101,10 @@ export function App() {
     chart,
     style,
     tempo,
-    mix: night ? { ...settings.mix, keys: true } : settings.mix,
+    mix: nightKeys ? { ...settings.mix, keys: true } : settings.mix,
     countIn: settings.countIn,
-    line: night ? nightLine : bandLine,
-    comp: night ? (step) => nightComp.current?.(step) ?? null : null,
+    line: nightKeys ? nightLine : bandLine,
+    comp: nightKeys ? (step) => nightComp.current?.(step) ?? null : null,
     levels: settings.levels,
   });
   const live = useRef<BandState>(bandState());
@@ -387,6 +390,33 @@ export function App() {
     );
   }
 
+  if (night && !nightKeys) {
+    return (
+      <div className="app">
+        <NightJam
+          chart={chart}
+          def={lead}
+          line={nightLine}
+          getBeat={getBeat}
+          playing={playing}
+          countIn={pos.countIn}
+          tempo={tempo}
+          road={settings.night.jam.road}
+          position={settings.night.jam.position}
+          registerId={leadRegister.id}
+          view={settings.night.view}
+          onTogglePlay={togglePlay}
+          onTempo={(t) => update({ tempo: t })}
+          onRoad={(road) => update({ night: { ...settings.night, jam: { ...settings.night.jam, road } } })}
+          onPosition={(position) => update({ night: { ...settings.night, jam: { ...settings.night.jam, position } } })}
+          onRegister={(reg) => onRegister(lead.id, reg)}
+          onView={(view) => update({ night: { ...settings.night, view } })}
+          onExit={leaveNight}
+        />
+      </div>
+    );
+  }
+
   if (night) {
     return (
       <div className="app">
@@ -445,8 +475,8 @@ export function App() {
           </div>
         )}
         {!stage && (
-          <button className="btn night-open" onClick={enterNight} title="Full-screen piano: voicings coming at you on a 3D keyboard">
-            ☾ Night keys
+          <button className="btn night-open" onClick={enterNight} title={lead.view === 'keyboard' ? 'Full-screen piano: voicings coming at you on a 3D keyboard' : `Full-screen night road for ${lead.short.toLowerCase()}: the notes that fit each chord, or the tune, coming at you`}>
+            {lead.view === 'keyboard' ? '☾ Night keys' : `☾ Night ${lead.short.toLowerCase()}`}
           </button>
         )}
         <button className="btn stage-btn" onClick={stage ? leaveStage : enterStage} title="Space bar plays and stops">
@@ -772,12 +802,18 @@ export function App() {
             <section className="panel night-card">
               <div>
                 <h2>
-                  Night Keys <span className="tag">piano</span>
+                  {lead.view === 'keyboard' ? 'Night Keys' : `Night ${lead.short}`} <span className="tag">{lead.short.toLowerCase()}</span>
                 </h2>
-                <p>Full-screen piano on “{chart.title}”: the tune on top with note names and fingering, and jazz voicings rolling towards a 3D keyboard — the chord to play lit up, the next one glowing on the keys. Voicings can shuffle every time round.</p>
+                {lead.view === 'keyboard' ? (
+                  <p>Full-screen piano on “{chart.title}”: the tune on top with note names and fingering, and jazz voicings rolling towards a 3D keyboard — the chord to play lit up, the next one glowing on the keys. Voicings can shuffle every time round.</p>
+                ) : lead.view === 'clarinet' ? (
+                  <p>Full-screen night road on “{chart.title}”, written for your clarinet: the notes that fit each chord come at you with their fingerings, or switch to the tune itself, note by note.</p>
+                ) : (
+                  <p>Full-screen night road on “{chart.title}”: every string is a lane, notes come down carrying their fret number and land on the neck. Jam on the notes that fit each chord, follow the tune, or comp with chord grips.</p>
+                )}
               </div>
               <button className="btn btn-primary" onClick={enterNight}>
-                ☾ Open Night Keys
+                ☾ Open {lead.view === 'keyboard' ? 'Night Keys' : `Night ${lead.short}`}
               </button>
             </section>
             <ReharmRush />
