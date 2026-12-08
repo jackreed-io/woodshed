@@ -148,7 +148,7 @@ export function NightKeys(p: Props) {
         const ctx = cv.getContext('2d');
         if (ctx && W > 0 && H > 0) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          drawHighway(ctx, W, H, { now, events, beatsPerBar: s.bpb, low: range.low, high: range.high, lookahead: LOOKAHEAD, showBass: s.showBass, held: held.current, results: results.current, look: v.look, tilt: v.tilt, beams: v.beams, dim: v.dim, marks: v.marks, colour: v.colour });
+          drawHighway(ctx, W, H, { now, events, beatsPerBar: s.bpb, low: range.low, high: range.high, lookahead: LOOKAHEAD, showBass: s.showBass, held: held.current, results: results.current, look: v.look, tilt: v.tilt, beams: v.beams, dim: v.dim, marks: v.marks, colour: v.colour, chordNames: v.chordNames });
         }
         const cur = [...events].reverse().find((e) => e.start <= now && e.end > now) ?? null;
         const next = events.find((e) => e.start > now) ?? null;
@@ -325,6 +325,14 @@ export function NightKeys(p: Props) {
               <button className={p.view.colour === 'job' ? 'on' : ''} onClick={() => p.onView({ ...p.view, colour: 'job' })} title="Root, 3rd and 7th, 5th and each extension always keep the same colour">
                 By note job
               </button>
+            </div>
+            <span className="nv-label">Chord names</span>
+            <div className="nv-row">
+              {(['road', 'side', 'off'] as const).map((m) => (
+                <button key={m} className={p.view.chordNames === m ? 'on' : ''} onClick={() => p.onView({ ...p.view, chordNames: m })}>
+                  {m === 'road' ? 'On the road' : m === 'side' ? 'Beside the notes' : 'Hidden'}
+                </button>
+              ))}
             </div>
             <span className="nv-label">On each note</span>
             <div className="nv-row">

@@ -147,6 +147,7 @@ describe('saved Night Keys view', () => {
     expect(old.dim).toBe(true);
     expect(old.marks).toBe('names');
     expect(old.colour).toBe('chord');
+    expect(old.chordNames).toBe('road');
     expect('shapes' in old).toBe(false);
   });
 });

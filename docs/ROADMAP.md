@@ -28,6 +28,8 @@ Piano track; instrument-first tabs; Reharm Rush; Night Keys; Bye Bye Blackbird; 
 
 **Top of the queue: chords from a song, automatically ("the Chordify part").** Drop in an audio file → beat grid and chord chart → straight into Play along and Night Keys. A browser-only first version (chroma-based, triads and 7ths) is feasible; better accuracy needs a small analysis server (see POSSIBILITIES.md). Doing it straight from a YouTube link needs that server to fetch the audio, which YouTube's terms don't allow for a public app.
 
+**Asked for next: a Night Keys-style player for guitar and clarinet, to jam on.** Guitar: a fretboard in perspective with grips and the notes that fit each chord coming down the neck. Clarinet: one note at a time, with the notes that fit the chord and the fingering for each. To settle first: improvising (show what fits) or playing a written line, or both.
+
 Night Keys ideas not yet built: a still "next chord" card showing the hand shape, voice-leading threads between chords (which notes move, which hold), a chord gate joining each hand, wait-for-you mode, key-press animation.
 
 Then: more public-domain standards with melodies (pre-1929 tunes); MIDI keyboard scoring tried on real hardware; Night Keys for left-hand-only practice and for guitar grips; guitar track.

@@ -47,12 +47,15 @@ export interface HighwayOptions {
   marks?: MarkMode;
   /** One colour per chord, or one colour per job in the chord (root, 3rd and 7th, …). */
   colour?: ColourMode;
+  /** Where chord names go: painted on the middle of the road, beside the notes, or nowhere. */
+  chordNames?: NameMode;
 }
 
 export type RoadLook = 'classic' | 'lanes' | 'neon';
 export type Tilt = 'mid' | 'high' | 'top';
 export type MarkMode = 'names' | 'degrees' | 'shapes' | 'none';
 export type ColourMode = 'chord' | 'job';
+export type NameMode = 'road' | 'side' | 'off';
 
 export const ROAD_LOOKS: { id: RoadLook; label: string; hint: string }[] = [
   { id: 'lanes', label: 'Key lanes', hint: 'The keys run up the road. Light, fat notes for white keys; dark, skinny notes for black keys.' },
@@ -75,8 +78,9 @@ export interface HighwayView {
   dim: boolean;
   marks: MarkMode;
   colour: ColourMode;
+  chordNames: NameMode;
 }
-export const DEFAULT_VIEW: HighwayView = { look: 'lanes', tilt: 'mid', zoom: true, beams: true, dim: false, marks: 'names', colour: 'chord' };
+export const DEFAULT_VIEW: HighwayView = { look: 'lanes', tilt: 'mid', zoom: true, beams: true, dim: false, marks: 'names', colour: 'chord', chordNames: 'road' };
 
 /** Drop anything a saved view holds that no longer exists (an old look, say). */
 export function cleanView(v: Partial<HighwayView> | undefined): HighwayView {
@@ -85,7 +89,8 @@ export function cleanView(v: Partial<HighwayView> | undefined): HighwayView {
   if (!TILTS.some((t) => t.id === out.tilt)) out.tilt = DEFAULT_VIEW.tilt;
   if (!['names', 'degrees', 'shapes', 'none'].includes(out.marks)) out.marks = DEFAULT_VIEW.marks;
   if (out.colour !== 'job') out.colour = 'chord';
-  return { look: out.look, tilt: out.tilt, zoom: !!out.zoom, beams: !!out.beams, dim: !!out.dim, marks: out.marks, colour: out.colour };
+  if (!['road', 'side', 'off'].includes(out.chordNames)) out.chordNames = DEFAULT_VIEW.chordNames;
+  return { look: out.look, tilt: out.tilt, zoom: !!out.zoom, beams: !!out.beams, dim: !!out.dim, marks: out.marks, colour: out.colour, chordNames: out.chordNames };
 }
 
 /**
@@ -130,6 +135,33 @@ export function drawShape(ctx: CanvasRenderingContext2D, spec: DegreeSpec, x: nu
 }
 
 const frac = (v: number) => v - Math.floor(v);
+const FONT = "'Avenir Next', 'Segoe UI', system-ui, sans-serif";
+
+/** A chord name drawn once, large, so it can be laid on the road in perspective every frame. */
+const sprites = new Map<string, HTMLCanvasElement>();
+function nameSprite(text: string, color: string): HTMLCanvasElement {
+  const key = `${color}|${text}`;
+  let c = sprites.get(key);
+  if (!c) {
+    if (sprites.size > 120) sprites.clear();
+    const size = 128;
+    c = document.createElement('canvas');
+    const g = c.getContext('2d')!;
+    g.font = `800 ${size}px ${FONT}`;
+    c.width = Math.ceil(g.measureText(text).width) + 28;
+    c.height = Math.ceil(size * 1.14);
+    g.font = `800 ${size}px ${FONT}`;
+    g.textAlign = 'center';
+    g.lineJoin = 'round';
+    g.lineWidth = 10;
+    g.strokeStyle = 'rgba(3, 4, 14, 0.5)';
+    g.strokeText(text, c.width / 2, size * 0.9);
+    g.fillStyle = color;
+    g.fillText(text, c.width / 2, size * 0.9);
+    sprites.set(key, c);
+  }
+  return c;
+}
 
 export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number, o: HighwayOptions) {
   const low = o.low ?? 24;
@@ -140,6 +172,7 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
   const look = o.look ?? 'lanes';
   const tilt = o.tilt ?? 'mid';
   const marks = o.marks ?? 'names';
+  const chordNames = o.chordNames ?? 'road';
   const byJob = o.colour === 'job';
   const hueOf = (rootPc: number, spec: DegreeSpec) => (byJob ? JOB_HUES[spec] : chordHue(rootPc));
 
@@ -317,7 +350,6 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     if (o.showBass && e.plan.bass !== null) v.unshift({ midi: e.plan.bass, spec: '1', degree: '1', name: pretty(tidy(c.root)), hue: hueOf(c.rootPc, '1'), bass: true });
     return v;
   };
-  const FONT = "'Avenir Next', 'Segoe UI', system-ui, sans-serif";
   /**
    * A small tag standing on a note: dark with a rim in the note's colour, or
    * filled with that colour when the note is the root, so the root is always
@@ -387,6 +419,57 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
       ctx.lineTo(b.x, b.y);
       ctx.stroke();
     }
+  }
+
+  // Chord names painted on the middle of the road, lying flat under each
+  // chord's notes: see-through, so the notes and their tags stay on top, and
+  // right where the eyes already are. The chord being played keeps its name
+  // parked just above the keys until its time runs out.
+  if (chordNames === 'road') {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, hitY);
+    ctx.clip();
+    // How flat the lettering lies. A true ground-plane would squash far-off
+    // names into slivers, so every name keeps the same on-screen shape.
+    const squash = flat ? 1 : tilt === 'high' ? 0.8 : 0.62;
+    const span = hitY - (flat ? H * 0.03 : vy);
+    /** Road depth (beats) that covers `px` of screen starting at depth `near`. */
+    const depthFor = (near: number, px: number) => {
+      if (flat) return (px / span) * L;
+      const t = near / (near + D0) + px / span;
+      return t >= 0.97 ? L : (t * D0) / (1 - t) - near;
+    };
+    for (const e of visible) {
+      const len = e.end - e.start;
+      const isCurrent = e.start <= now;
+      const fade = 1 - Math.max(0, e.start - now) / L;
+      // Pale, so the name never blends into its own chord's notes.
+      const sp = nameSprite(pretty(e.plan.symbol), byJob ? '#eceaff' : `hsl(${chordHue(e.plan.chord.rootPc)}, 75%, 90%)`);
+      const aspect = sp.width / sp.height;
+      let width = Math.min(Math.max(compact ? 30 : 46, Math.min(130, kw * (compact ? 0.075 : 0.09))) * aspect, kw * (compact ? 0.4 : 0.52));
+      // Set back from the chord's front edge, clear of the name tags standing there.
+      const offset = Math.min(0.7, len * 0.3);
+      const room = len - offset - 0.25;
+      const arriving = e.start - now + offset;
+      let depth = depthFor(Math.max(0.12, arriving), (width / aspect) * proj(cx, Math.max(0.12, arriving)).s * squash);
+      if (depth > room) {
+        width *= room / depth;
+        depth = room;
+      }
+      // Travel with the chord, park just above the keys while it is played, then slide out with its tail.
+      const at = Math.min(Math.max(arriving, 0.12), e.end - now - 0.2 - depth);
+      if (at >= L || at + depth <= -1 || depth <= 0) continue;
+      ctx.globalAlpha = isCurrent ? 0.5 : e === next ? 0.62 : 0.22 + 0.3 * fade;
+      const slices = flat ? 1 : 14;
+      for (let i = 0; i < slices; i++) {
+        const p0 = proj(cx, at + (depth * i) / slices);
+        const p1 = proj(cx, at + (depth * (i + 1)) / slices);
+        const dw = width * (p0.s + p1.s) * 0.5;
+        ctx.drawImage(sp, 0, sp.height * (1 - (i + 1) / slices), sp.width, sp.height / slices, cx - dw / 2, p1.y, dw, p0.y - p1.y + 0.6);
+      }
+    }
+    ctx.restore();
   }
 
   for (const e of visible) {
@@ -468,8 +551,8 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
       tag(markText(t.n), t.x, t.y - bh / 2 - 2 - (t.black ? bh + 1 : 0), size, t.n.hue, t.n.spec === '1', isNext ? 1 : 0.55 + 0.4 * fade);
     }
 
-    // chord name travelling with its blocks
-    if (!isCurrent && minX < Infinity) {
+    // chord name travelling beside its blocks
+    if (chordNames === 'side' && !isCurrent && minX < Infinity) {
       const p = proj(cx, d0);
       const size = Math.max(11, (compact ? 24 : 34) * (flat ? 0.6 : p.s));
       ctx.font = `800 ${size}px ${FONT}`;
@@ -518,7 +601,8 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
   const ghost = new Map<number, { v: Voiced; hue: number }>();
   let ghostAlpha = 0;
   if (next) {
-    ghostAlpha = 0.14 + 0.3 * Math.max(0, Math.min(1, 1 - (next.start - now) / 4));
+    // Strong enough to read in any colour (pale gold on a white key used to vanish), still clearly not yet lit.
+    ghostAlpha = 0.34 + 0.28 * Math.max(0, Math.min(1, 1 - (next.start - now) / 4));
     for (const v of notesOf(next)) if (!v.bass) ghost.set(v.midi, { v, hue: v.hue });
   }
   const fs = Math.max(8, Math.min(15, w * 0.52));
@@ -601,12 +685,12 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
       ctx.fill();
     }
     if (gh && !on) {
-      ctx.fillStyle = `hsla(${gh.hue}, 95%, 66%, ${ghostAlpha})`;
+      ctx.fillStyle = `hsla(${gh.hue}, 94%, 52%, ${ghostAlpha})`;
       keyPath(k, topEnd, 1);
       ctx.fill();
-      ctx.strokeStyle = `hsla(${gh.hue}, 100%, 78%, ${0.45 + ghostAlpha})`;
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = `hsla(${gh.hue}, 100%, 34%, 0.95)`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 3]);
       ctx.stroke();
       ctx.setLineDash([]);
       labelKey(k, topEnd, gh, true);
@@ -656,11 +740,11 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     ctx.fillStyle = on ? `hsla(${on.hue}, 70%, 26%, 1)` : '#04040a';
     ctx.fillRect(front(k.l, 0.62) + 0.6, blackEnd, front(k.r, 0.62) - front(k.l, 0.62) - 1.2, face * 0.55);
     if (gh && !on) {
-      ctx.fillStyle = `hsla(${gh.hue}, 95%, 62%, ${ghostAlpha + 0.12})`;
+      ctx.fillStyle = `hsla(${gh.hue}, 96%, 60%, ${ghostAlpha + 0.14})`;
       keyPath(k, blackEnd, 0.62);
       ctx.fill();
-      ctx.strokeStyle = `hsla(${gh.hue}, 100%, 78%, ${0.5 + ghostAlpha})`;
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = `hsla(${gh.hue}, 100%, 82%, 0.95)`;
+      ctx.lineWidth = 1.8;
       ctx.setLineDash([4, 3]);
       ctx.stroke();
       ctx.setLineDash([]);
