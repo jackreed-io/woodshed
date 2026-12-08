@@ -2,6 +2,28 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.10 — Night Keys you can actually read: key lanes, looks and a View panel (8 Dec 2026)
+
+Jack's note from his phone: hard to tell black keys from white as the notes come down, and the keyboard is so wide the keys are tiny.
+
+- **The keys now run up the road.** Wide pale lanes for white keys, narrow dark lanes for black keys, so a note's lane tells you which kind of key it lands on.
+- **Notes are fat or skinny, light or dark.** White-key notes are wide and light; black-key notes are narrow, dark, raised and rimmed in the chord colour. Shape badges flip colour to stay readable.
+- **Zoom to the tune.** Only the octaves the voicings use are drawn (four on Bye Bye Blackbird instead of six), so every key is about half as wide again.
+- **A View button with switches**, remembered between visits:
+  - Road: *Key lanes* (new default), *Piano road* (ivory and ebony, boldest), *Neon* (black-key notes are outlines), *Classic* (the v0.9 look).
+  - Camera: *3D*, *High* (far notes stay bigger), *Top-down* (flat, like a piano roll).
+  - Shapes: all, only the 3rd and 7th, or none.
+  - Landing beams to the next chord; dim the keys you don't need; zoom on or off.
+- **Phone layout:** the overlays are now one slim strip, and the toolbar is two rows instead of four (Hear voicings and Bass note moved into View), so the road gets most of the screen.
+- Chord names travel beside their blocks instead of on top of them. Reharm Rush's keyboard gets the key lanes too.
+
+![Before, and option A: key lanes (phone)](screenshots/night-options-1.png)
+![Option B: Piano road, and option C: Neon](screenshots/night-options-2.png)
+![Option D: high camera, and option E: top-down](screenshots/night-options-3.png)
+![Option F: everything turned towards clarity, and the View panel](screenshots/night-options-4.png)
+![Key lanes on a computer screen](screenshots/night-lanes.png)
+![Piano road with the high camera, View panel open](screenshots/night-view-panel.png)
+
 ## v0.9 — Night Keys, a jazz standard, a better band (8 Dec 2026)
 
 - **Night Keys: a full-screen, 3D piano for voicings.** A night-sky highway with chord voicings rolling towards a perspective keyboard.
