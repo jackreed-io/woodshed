@@ -24,7 +24,7 @@ import { PRESETS } from './data/presets';
 import { sightLevels, sightPieceOf, sightReading } from './theory/sightread';
 import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS, registerOf, ClarinetReads, instrumentDef } from './instruments/defs';
 import { writtenContext } from './instruments/transpose';
-import { locate, nextChange, parseChart, STYLES, StyleId } from './theory/chart';
+import { locate, nextChange, parseChart, StyleId } from './theory/chart';
 import { buildExercise, LINE_KINDS, LineKind } from './theory/exercises';
 import { parseChord } from './theory/chords';
 import { buildDrill } from './theory/drills';
@@ -326,8 +326,8 @@ export function App() {
     } else update({ tab });
     window.scrollTo({ top: 0 });
   };
-  const chooseInstrument = (id: InstrumentId) => {
-    update({ instruments: [id, ...settings.instruments.filter((i) => i !== id)].slice(0, 1), chosen: true, voicingTab: id === 'guitar' ? 'guitar' : 'piano' });
+  const chooseInstrument = (id: InstrumentId, readsAs?: ClarinetReads) => {
+    update({ instruments: [id, ...settings.instruments.filter((i) => i !== id)].slice(0, 1), chosen: true, voicingTab: id === 'guitar' ? 'guitar' : 'piano', ...(readsAs ? { clarinetReads: readsAs } : {}) });
     setPicking(false);
   };
 
@@ -412,16 +412,16 @@ export function App() {
           <h1>{settings.chosen ? 'Switch instrument' : 'Welcome to Woodshed'}</h1>
           <p className="welcome-sub">What are you playing today?</p>
           <div className="inst-cards">
-            {INSTRUMENT_ORDER.map((id) => (
-              <button key={id} className={`inst-card ic-${id}${settings.chosen && lead.id === id ? ' on' : ''}`} onClick={() => chooseInstrument(id)}>
+            {INSTRUMENT_ORDER.flatMap((id): { id: InstrumentId; r?: ClarinetReads }[] => (id === 'clarinet' ? [{ id, r: 'bb' }, { id, r: 'c' }] : [{ id }])).map(({ id, r }) => (
+              <button key={`${id}${r ?? ''}`} className={`inst-card ic-${id}${r === 'c' ? ' ic-clarinet-c' : ''}${settings.chosen && lead.id === id && (!r || r === reads) ? ' on' : ''}`} onClick={() => chooseInstrument(id, r)}>
                 <span className="ic-glyph" aria-hidden="true">
                   {{ clarinet: '𝄞', guitar: '♯', bass: '𝄢', piano: '♫' }[id]}
                 </span>
-                <span className="ic-name">{INSTRUMENTS[id].name}</span>
+                <span className="ic-name">{instrumentDef(id, r).name}</span>
                 <span className="ic-what">
                   {
                     {
-                      clarinet: 'Fingerings for every note, reading in B♭, scales across the whole range.',
+                      clarinet: r === 'c' ? 'The same clarinet, read in concert pitch like guitar and piano charts. Each note shows the fingering that sounds it.' : 'Fingerings for every note, reading B♭ parts, scales across the whole range.',
                       guitar: 'Notes and shapes on the neck, solo scales, jazz chord grips.',
                       bass: 'Notes on the neck, walking lines, arpeggios through the changes.',
                       piano: 'Light-up keys, finger numbers, both hands, lush jazz voicings.',
@@ -582,11 +582,6 @@ export function App() {
             ))}
           </div>
         )}
-        {!stage && (
-          <button className="btn night-open" onClick={enterNight} title={lead.view === 'keyboard' ? 'Full-screen piano: voicings coming at you on a 3D keyboard' : `Full-screen night road for ${lead.short.toLowerCase()}: the notes that fit each chord, or the tune, coming at you`}>
-            {lead.view === 'keyboard' ? '☾ Night keys' : `☾ Night ${lead.short.toLowerCase()}`}
-          </button>
-        )}
         <button className="btn stage-btn" onClick={stage ? leaveStage : enterStage} title="Space bar plays and stops">
           {stage ? 'Exit full screen' : '⛶ Full screen'}
         </button>
@@ -651,12 +646,17 @@ export function App() {
           </span>
           <h1>Woodshed</h1>
         </div>
+        <div className="top-actions">
+        <button className="btn night-open top-night" onClick={enterNight} title={lead.view === 'keyboard' ? 'Full-screen piano: voicings coming at you on a 3D keyboard' : `Full-screen night view for ${lead.short.toLowerCase()}`}>
+          {lead.view === 'keyboard' ? '☾ Night keys' : `☾ Night ${lead.short.toLowerCase()}`}
+        </button>
         <button className="inst-switch" onClick={() => setPicking(true)} title="Change instrument">
           <small>Playing</small>
           <b>
             {lead.name} <span aria-hidden="true">▾</span>
           </b>
         </button>
+        </div>
       </header>
       <nav className="tabs" aria-label="Sections">
         {TABS.map((t) => (
@@ -762,20 +762,14 @@ export function App() {
                 <span className="step-label">
                   <span className="step-num">2</span> The band plays
                 </span>
-                {settings.source === 'band' && (
-                  <select value={style} onChange={(e) => update({ style: e.target.value as StyleId })} aria-label="Style">
-                    {STYLES.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
-                )}
+              </div>
+              {settings.source === 'band' && <div className="main-band">{nightBand}</div>}
+              <div className="transport transport-more">
                 {settings.source === 'band' && (
                   <details className="more">
-                    <summary>Band settings</summary>
+                    <summary>Volumes, click and count-in</summary>
                     <div className="mix">
-                      {(['drums', 'bass', 'keys', 'melody', 'click'] as const).map((part) => (
+                      {(['melody', 'click'] as const).map((part) => (
                         <label key={part} className={`check${settings.mix[part] ? ' on' : ''}`}>
                           <input type="checkbox" checked={settings.mix[part]} onChange={() => update({ mix: { ...settings.mix, [part]: !settings.mix[part] } })} />
                           {part === 'melody' ? 'play the lane line' : part}

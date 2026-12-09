@@ -6,6 +6,7 @@ import { keyLabel, mod12, pretty } from '../theory/keys';
 import { LineNote, noteAt } from '../theory/melody';
 import { keyboardRange, PlannedChord, planSpan, planVoicings, VOICING_MODES, VoicingMode } from '../theory/voicingPlan';
 import { chordColor, drawHighway, HighwayEvent, HighwayView, jobColor } from './highway';
+import { MenuGroup, MenuTab, NightMenu } from './NightMenu';
 import { NightViewPanel } from './NightViewPanel';
 import { Pick } from './Pick';
 import { Player } from './Player';
@@ -80,9 +81,7 @@ export function NightKeys(p: Props) {
   const [bar, setBar] = useState(0);
   const [tall, setTall] = useState(() => window.innerHeight >= 860);
   const [midi, setMidi] = useState<'off' | 'on' | 'none' | 'blocked'>('off');
-  const [viewOpen, setViewOpen] = useState(false);
-  const [songOpen, setSongOpen] = useState(false);
-  const [bandOpen, setBandOpen] = useState(false);
+  const [menu, setMenu] = useState<string | null>(null);
   const [score, setScore] = useState({ hit: 0, seen: 0, streak: 0 });
   const held = useRef(new Set<number>());
   const results = useRef(new Map<string, 'hit' | 'miss'>());
@@ -300,6 +299,50 @@ export function NightKeys(p: Props) {
   // Chord names keep their chord colour unless colour is doing the other job.
   const nameColor = (rootPc: number, light: number) => (byJob ? '#f1efff' : chordColor(rootPc, 1, light));
 
+  const seg = (on: boolean) => (on ? 'on' : '');
+  const practice = (
+    <>
+      <MenuGroup label="Voicings" hint={VOICING_MODES.find((m) => m.id === mode)?.hint}>
+        <Pick value={mode} onChange={(e) => p.onMode(e.target.value as VoicingMode)} aria-label="Voicings">
+          {VOICING_MODES.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </Pick>
+        {shuffling && (
+          <button onClick={() => setSeed((x) => x + 1)}>⟳ Reshuffle</button>
+        )}
+      </MenuGroup>
+      <MenuGroup label="The tune, on top">
+        {(['bars', 'notes', 'off'] as const).map((v) => (
+          <button key={v} className={seg(p.melody === v)} onClick={() => p.onMelody(v)}>
+            {v === 'bars' ? 'Note bars' : v === 'notes' ? 'Sheet music' : 'Hidden'}
+          </button>
+        ))}
+      </MenuGroup>
+      <MenuGroup label="Sound and bass">
+        <label className="nv-check">
+          <input type="checkbox" checked={p.hear} onChange={() => p.onHear(!p.hear)} /> Hear the voicings
+        </label>
+        <label className="nv-check">
+          <input type="checkbox" checked={p.showBass} onChange={() => p.onBass(!p.showBass)} /> Show the bass note
+        </label>
+      </MenuGroup>
+      <MenuGroup label="MIDI keyboard" hint="Plug in a MIDI keyboard to have the chords you play checked.">
+        <button className={seg(midi === 'on')} onClick={connectMidi}>
+          {midi === 'on' ? `Connected · ${score.hit}/${score.seen}` : midi === 'none' ? 'No MIDI keyboard found' : midi === 'blocked' ? 'MIDI not allowed here' : 'Connect MIDI'}
+        </button>
+      </MenuGroup>
+    </>
+  );
+  const menuTabs: MenuTab[] = [
+    { id: 'practice', label: 'Practice', content: practice },
+    ...(p.songMenu ? [{ id: 'song', label: 'Song', content: p.songMenu }] : []),
+    ...(p.bandMenu ? [{ id: 'band', label: 'Band', content: p.bandMenu }] : []),
+    { id: 'look', label: 'Look', content: <NightViewPanel bare view={p.view} onView={p.onView} onClose={() => setMenu(null)} /> },
+  ];
+
   return (
     <div className="night">
       <div className="night-bar">
@@ -318,50 +361,23 @@ export function NightKeys(p: Props) {
             +
           </button>
         </div>
-        <Pick value={mode} onChange={(e) => p.onMode(e.target.value as VoicingMode)} aria-label="Voicings" title={VOICING_MODES.find((m) => m.id === mode)?.hint}>
-          {VOICING_MODES.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.label}
-            </option>
-          ))}
-        </Pick>
         {shuffling && (
-          <button className="night-btn" onClick={() => setSeed((s) => s + 1)} title="Deal a new set of voicings">
+          <button className="night-btn" onClick={() => setSeed((x) => x + 1)} title="Deal a new set of voicings">
             ⟳ Reshuffle
           </button>
         )}
-        <div className="night-seg" role="group" aria-label="Melody view">
-          {(['bars', 'notes', 'off'] as const).map((v) => (
-            <button key={v} className={p.melody === v ? 'on' : ''} onClick={() => p.onMelody(v)}>
-              {v === 'bars' ? 'Melody: bars' : v === 'notes' ? 'Sheet music' : 'Hide'}
-            </button>
-          ))}
-        </div>
-        <label className={`night-check${p.hear ? ' on' : ''}`} title="The band's pianist plays each voicing as it arrives">
-          <input type="checkbox" checked={p.hear} onChange={() => p.onHear(!p.hear)} /> Hear voicings
-        </label>
-        <label className={`night-check${p.showBass ? ' on' : ''}`} title="Show the bass player's note under rootless voicings">
-          <input type="checkbox" checked={p.showBass} onChange={() => p.onBass(!p.showBass)} /> Bass note
-        </label>
-        <button className={`night-btn night-midi${midi === 'on' ? ' on' : ''}`} onClick={connectMidi} title="Connect a MIDI keyboard to have your chords checked">
-          {midi === 'on' ? `MIDI ✓ ${score.hit}/${score.seen}${score.streak > 1 ? ` · ${score.streak} in a row` : ''}` : midi === 'none' ? 'No MIDI keyboard found' : midi === 'blocked' ? 'MIDI not allowed here' : 'Connect MIDI'}
-        </button>
-        {p.bandMenu && (
-          <button className={`night-btn night-band-btn${bandOpen ? ' on' : ''}`} onClick={() => setBandOpen((x) => !x)} aria-expanded={bandOpen} title="How the band plays: feel, jazzier chords, who plays. Changes while it plays.">
-            ♬ Band
-          </button>
+        {midi === 'on' && (
+          <span className="night-btn night-score" title="Chords you played right, from your MIDI keyboard">
+            MIDI ✓ {score.hit}/{score.seen}
+            {score.streak > 1 ? ` · ${score.streak} in a row` : ''}
+          </span>
         )}
-        {p.songMenu && (
-          <button className={`night-btn night-song-btn${songOpen ? ' on' : ''}`} onClick={() => setSongOpen((x) => !x)} aria-expanded={songOpen} title="Choose a song, change key or tempo, loop a section, reharmonise">
-            ♪ Song
-          </button>
-        )}
-        <button className={`night-btn night-view-btn${viewOpen ? ' on' : ''}`} onClick={() => setViewOpen((x) => !x)} aria-expanded={viewOpen} title="Change how the road, notes and keys look">
-          ◐ View
+        <button className={`night-btn night-menu-btn${menu ? ' on' : ''}`} onClick={() => setMenu((m) => (m ? null : 'practice'))} aria-expanded={!!menu} title="Everything else: voicings, the tune, song, band, how it looks">
+          ☰ Menu
         </button>
         <span className="night-title">{chart.title}</span>
-        <button className="night-btn night-exit" onClick={p.onExit}>
-          ✕ Exit
+        <button className="night-btn night-exit" onClick={p.onExit} aria-label="Exit">
+          ✕<span className="nb-label"> Exit</span>
         </button>
       </div>
 
@@ -377,42 +393,7 @@ export function NightKeys(p: Props) {
 
       <div className="night-stage">
         <canvas ref={canvas} className="night-canvas" />
-        {bandOpen && p.bandMenu && (
-          <div className="night-view night-band" role="dialog" aria-label="Band options">
-            <div className="nv-head">
-              <b>The band</b>
-              <button onClick={() => setBandOpen(false)} aria-label="Close band options">
-                ✕
-              </button>
-            </div>
-            {p.bandMenu}
-          </div>
-        )}
-        {songOpen && p.songMenu && (
-          <div className="night-view night-song" role="dialog" aria-label="Song options">
-            <div className="nv-head">
-              <b>Song</b>
-              <button onClick={() => setSongOpen(false)} aria-label="Close song options">
-                ✕
-              </button>
-            </div>
-            {p.songMenu}
-          </div>
-        )}
-
-        {viewOpen && (
-          <NightViewPanel view={p.view} onView={p.onView} onClose={() => setViewOpen(false)}>
-            <div className="nv-phone">
-              <span className="nv-label">Sound and bass</span>
-              <label className="nv-check">
-                <input type="checkbox" checked={p.hear} onChange={() => p.onHear(!p.hear)} /> Hear voicings
-              </label>
-              <label className="nv-check">
-                <input type="checkbox" checked={p.showBass} onChange={() => p.onBass(!p.showBass)} /> Show the bass note
-              </label>
-            </div>
-          </NightViewPanel>
-        )}
+        {menu && <NightMenu tabs={menuTabs} tab={menu} onTab={(t) => setMenu(t)} onClose={() => setMenu(null)} />}
 
         <div className="night-hud night-now">
           {p.countIn !== null ? (

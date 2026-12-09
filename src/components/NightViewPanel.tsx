@@ -8,19 +8,16 @@ interface Props {
   /** 'notes' leaves out the keyboard-road options (road look, camera, zoom, beams, dimming). */
   parts?: 'all' | 'notes';
   children?: ReactNode;
+  /** Just the controls, for a menu tab (no box, title or close button). */
+  bare?: boolean;
 }
 
 /** The "View" panel shared by the night views: how the road and its notes look. */
-export function NightViewPanel({ view, onView, onClose, parts = 'all', children }: Props) {
+export function NightViewPanel({ view, onView, onClose, parts = 'all', children, bare = false }: Props) {
   const full = parts === 'all';
+  const Box = bare ? BareBox : PanelBox;
   return (
-    <div className="night-view" role="dialog" aria-label="View options">
-      <div className="nv-head">
-        <b>View</b>
-        <button onClick={() => onClose()} aria-label="Close view options">
-          ✕
-        </button>
-      </div>
+    <Box onClose={onClose}>
       {full && (
         <>
           <span className="nv-label">Road</span>
@@ -96,6 +93,24 @@ export function NightViewPanel({ view, onView, onClose, parts = 'all', children 
         </>
       )}
       {children}
+    </Box>
+  );
+}
+
+function PanelBox({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  return (
+    <div className="night-view" role="dialog" aria-label="View options">
+      <div className="nv-head">
+        <b>View</b>
+        <button onClick={() => onClose()} aria-label="Close view options">
+          ✕
+        </button>
+      </div>
+      {children}
     </div>
   );
+}
+
+function BareBox({ children }: { onClose: () => void; children: ReactNode }) {
+  return <div className="nm-look">{children}</div>;
 }

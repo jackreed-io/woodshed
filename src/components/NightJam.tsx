@@ -12,6 +12,7 @@ import { spellVoiced } from '../theory/voicings';
 import { ClarinetDiagram } from './ClarinetDiagram';
 import { drawFretRoad, FretEvent, FretNote } from './fretRoad';
 import { chordColor, HighwayEvent, HighwayView, jobColor, RoadNote } from './highway';
+import { MenuGroup, MenuTab, NightMenu } from './NightMenu';
 import { NightViewPanel } from './NightViewPanel';
 import { Pick } from './Pick';
 import { SheetMusic } from './SheetMusic';
@@ -124,10 +125,14 @@ export function NightJam(p: Props) {
   const strings = useMemo(() => def.strings ?? [], [def]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const total = chart.bars.length * chart.beatsPerBar;
-  const [viewOpen, setViewOpen] = useState(false);
-  const [songOpen, setSongOpen] = useState(false);
-  const [sightOpen, setSightOpen] = useState(false);
-  const [bandOpen, setBandOpen] = useState(false);
+  // The one menu (null = closed, else the tab showing), and a short message after a switch that changes everything.
+  const [menu, setMenu] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(t);
+  }, [toast]);
   const [sheetAt, setSheetAt] = useState({ note: -1, bar: 0 });
   const [vw, setVw] = useState(() => window.innerWidth);
   const [vh, setVh] = useState(() => window.innerHeight);
@@ -599,6 +604,193 @@ export function NightJam(p: Props) {
   ];
   const tint = (t: FitTone) => (byJob ? jobColor(t.spec) : cur ? chordColor(cur.chord.rootPc, 1, 66) : '#fff');
 
+  const switchReads = (to: ClarinetReads) => {
+    p.onReads?.(to);
+    setToast(to === 'c' ? 'Reading in C: notes, keys and chords in concert pitch. Fingerings follow.' : 'Reading B♭ clarinet parts: written a whole step above what sounds.');
+  };
+  const seg = (on: boolean) => (on ? 'on' : '');
+  const practice = (
+    <>
+      <MenuGroup label="On the road">
+        {plays.map(([id, label]) => (
+          <button key={id} className={seg(play === id)} onClick={() => p.onJam({ play: id })}>
+            {label}
+          </button>
+        ))}
+      </MenuGroup>
+      {usesMaterial && (
+        <MenuGroup label="Notes" hint={MATERIALS.find((m) => m.id === material)?.hint}>
+          {MATERIALS.map((m) => (
+            <button key={m.id} className={seg(material === m.id)} onClick={() => p.onJam({ material: m.id })}>
+              {m.label}
+            </button>
+          ))}
+        </MenuGroup>
+      )}
+      {play === 'run' && (
+        <MenuGroup label="Pattern" hint={patternNow?.about}>
+          <Pick value={jam.pattern} onChange={(e) => p.onJam({ pattern: e.target.value as PatternId })} aria-label="Practice pattern">
+            {[1, 2, 3, 4, 5].map((level) => (
+              <optgroup key={level} label={`Level ${level}`}>
+                {PATTERNS.filter((x) => x.level === level).map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {'●'.repeat(x.level)}
+                    {'○'.repeat(5 - x.level)} {x.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </Pick>
+          {jam.pattern !== 'guide' &&
+            PACES.map((x) => (
+              <button key={x.id} className={seg(jam.pace === x.id)} onClick={() => p.onJam({ pace: x.id })}>
+                {x.label}
+              </button>
+            ))}
+        </MenuGroup>
+      )}
+      {play === 'grips' && (
+        <MenuGroup label="Chord shapes" hint={gripNow?.about}>
+          <Pick value={jam.grip} onChange={(e) => p.onJam({ grip: e.target.value as GripStyle })} aria-label="Kind of chord shape">
+            {GRIP_STYLES.map((x) => (
+              <option key={x.id} value={x.id}>
+                {'●'.repeat(x.level)}
+                {'○'.repeat(5 - x.level)} {x.label}
+              </option>
+            ))}
+          </Pick>
+          {jam.grip.startsWith('drop2') && (
+            <>
+              <button className={seg(jam.gripMotion === 'smooth')} onClick={() => p.onJam({ gripMotion: 'smooth' })}>
+                Nearest shape
+              </button>
+              <button className={seg(jam.gripMotion === 'climb')} onClick={() => p.onJam({ gripMotion: 'climb' })}>
+                Climb the inversions
+              </button>
+            </>
+          )}
+        </MenuGroup>
+      )}
+      {fretted && play !== 'grips' && (
+        <MenuGroup label="Where on the neck">
+          <Pick value={jam.where === 'neck' ? 'neck' : String(jam.position)} onChange={(e) => (e.target.value === 'neck' ? p.onJam({ where: 'neck' }) : p.onJam({ where: 'position', position: Number(e.target.value) }))} aria-label="Where on the neck">
+            <option value="neck">{play === 'run' ? 'Up and down the neck' : 'Whole neck'}</option>
+            {POSITIONS.map((f) => (
+              <option key={f} value={f}>
+                {ordinal(f)}
+              </option>
+            ))}
+          </Pick>
+          {usesMaterial && material === 'triad' && strings.length > 3 && (
+            <Pick value={stringSet} onChange={(e) => p.onJam({ stringSet: Number(e.target.value) })} aria-label="Which three strings">
+              {Array.from({ length: strings.length - 2 }, (_, k) => strings.length - 3 - k).map((low) => (
+                <option key={low} value={low}>
+                  Strings {tuning[low + 2]}–{tuning[low + 1]}–{tuning[low]}
+                </option>
+              ))}
+            </Pick>
+          )}
+        </MenuGroup>
+      )}
+      {fretted && (
+        <MenuGroup label="Layout">
+          <button className={seg(jam.layout === 'tab')} onClick={() => p.onJam({ layout: 'tab' })}>
+            Tab
+          </button>
+          <button className={seg(jam.layout === 'highway')} onClick={() => p.onJam({ layout: 'highway' })}>
+            Highway
+          </button>
+        </MenuGroup>
+      )}
+      {!fretted && p.onReads && (
+        <MenuGroup label="You read" hint={p.reads === 'c' ? 'Concert pitch, like guitar and piano charts. Each note shows the fingering that makes it sound.' : 'B♭ clarinet parts: written a whole step above what sounds.'}>
+          <button className={seg(p.reads !== 'c')} onClick={() => switchReads('bb')}>
+            B♭ parts
+          </button>
+          <button className={seg(p.reads === 'c')} onClick={() => switchReads('c')}>
+            C (concert)
+          </button>
+        </MenuGroup>
+      )}
+      {!fretted && (
+        <MenuGroup label="The music" hint={jam.motion === 'sheet' ? 'Lines of sheet music with a line moving along them. For the tune and the patterns; free jam stays scrolling.' : 'The notes come to you and are played at the ladder on the left.'}>
+          <button className={seg(jam.motion === 'scroll')} onClick={() => p.onJam({ motion: 'scroll' })}>
+            Scrolling road
+          </button>
+          <button className={seg(jam.motion === 'sheet')} onClick={() => p.onJam({ motion: 'sheet' })}>
+            Sheet music
+          </button>
+        </MenuGroup>
+      )}
+      {!fretted && jam.motion === 'scroll' && (
+        <MenuGroup label="Notes on the road">
+          <button className={seg(jam.notation === 'staff')} onClick={() => p.onJam({ notation: 'staff' })}>
+            On a staff
+          </button>
+          <button className={seg(jam.notation === 'boxes')} onClick={() => p.onJam({ notation: 'boxes' })}>
+            As boxes
+          </button>
+        </MenuGroup>
+      )}
+      {!fretted && (
+        <MenuGroup label="Show">
+          <label className="nv-check">
+            <input type="checkbox" checked={jam.fingerings} onChange={() => p.onJam({ fingerings: !jam.fingerings })} /> Fingerings
+          </label>
+          {play === 'tune' && (
+            <label className="nv-check">
+              <input type="checkbox" checked={jam.hear} onChange={() => p.onJam({ hear: !jam.hear })} /> Hear the tune
+            </label>
+          )}
+        </MenuGroup>
+      )}
+      {!fretted && play !== 'tune' && (
+        <MenuGroup label="Register">
+          <Pick value={register.id} onChange={(e) => p.onRegister(e.target.value)} aria-label="Register">
+            {def.registers.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+              </option>
+            ))}
+          </Pick>
+        </MenuGroup>
+      )}
+    </>
+  );
+  const pieces = p.sight && (
+    <>
+      {[1, 2, 3, 4, 5].map((level) => (
+        <div key={level} className="sight-level">
+          <div className="nv-label">
+            Level {level} · {p.sight!.levels[level]}
+          </div>
+          {p.sight!.pieces
+            .filter((x) => x.level === level)
+            .map((x) => (
+              <button
+                key={x.id}
+                className={`sight-piece${x.id === p.sight!.currentId ? ' on' : ''}`}
+                onClick={() => {
+                  p.sight!.onPick(x.id);
+                  setMenu(null);
+                }}
+              >
+                <b>{x.title}</b>
+                <span>{x.focus}</span>
+              </button>
+            ))}
+        </div>
+      ))}
+    </>
+  );
+  const menuTabs: MenuTab[] = [
+    { id: 'practice', label: 'Practice', content: practice },
+    ...(pieces ? [{ id: 'pieces', label: 'Pieces', content: pieces }] : []),
+    ...(p.songMenu ? [{ id: 'song', label: 'Song', content: p.songMenu }] : []),
+    ...(p.bandMenu ? [{ id: 'band', label: 'Band', content: p.bandMenu }] : []),
+    { id: 'look', label: 'Look', content: <NightViewPanel bare view={view} onView={p.onView} onClose={() => setMenu(null)} parts={fretted ? 'notes' : 'all'} /> },
+  ];
+
   return (
     <div className="night">
       <div className="night-bar">
@@ -617,188 +809,15 @@ export function NightJam(p: Props) {
             +
           </button>
         </div>
-        <Pick value={play} onChange={(e) => p.onJam({ play: e.target.value as JamPlay })} aria-label="What comes down the road">
-          {plays.map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </Pick>
-        {usesMaterial && (
-          <div className="night-seg" role="group" aria-label="What to work on">
-            {MATERIALS.map((m) => (
-              <button key={m.id} className={material === m.id ? 'on' : ''} onClick={() => p.onJam({ material: m.id })} title={m.hint}>
-                {m.label}
-              </button>
-            ))}
-          </div>
-        )}
-        {fretted && play !== 'grips' && (
-          <Pick
-            value={jam.where === 'neck' ? 'neck' : String(jam.position)}
-            onChange={(e) =>
-              e.target.value === 'neck'
-                ? p.onJam({ where: 'neck' })
-                : p.onJam({
-                    where: 'position',
-                    position: Number(e.target.value),
-                  })
-            }
-            aria-label="Where on the neck"
-          >
-            <option value="neck">{play === 'run' ? 'Up and down the neck' : 'Whole neck'}</option>
-            {POSITIONS.map((f) => (
-              <option key={f} value={f}>
-                {ordinal(f)}
-              </option>
-            ))}
-          </Pick>
-        )}
-        {fretted && usesMaterial && material === 'triad' && strings.length > 3 && (
-          <Pick value={stringSet} onChange={(e) => p.onJam({ stringSet: Number(e.target.value) })} aria-label="Which three strings" title="Triads are learned three strings at a time">
-            {Array.from({ length: strings.length - 2 }, (_, k) => strings.length - 3 - k).map((low) => (
-              <option key={low} value={low}>
-                Strings {tuning[low + 2]}–{tuning[low + 1]}–{tuning[low]}
-              </option>
-            ))}
-          </Pick>
-        )}
-        {!fretted && play !== 'tune' && (
-          <Pick value={register.id} onChange={(e) => p.onRegister(e.target.value)} aria-label="Register">
-            {def.registers.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.label}
-              </option>
-            ))}
-          </Pick>
-        )}
-        {fretted && (
-          <div className="night-seg" role="group" aria-label="Layout">
-            <button className={jam.layout === 'tab' ? 'on' : ''} onClick={() => p.onJam({ layout: 'tab' })} title="Strings run sideways; notes scroll along them with their fret numbers">
-              Tab
-            </button>
-            <button className={jam.layout === 'highway' ? 'on' : ''} onClick={() => p.onJam({ layout: 'highway' })} title="Frets are lanes; notes fly towards the neck">
-              Highway
-            </button>
-          </div>
-        )}
-        {!fretted && (
-          <div className="night-seg" role="group" aria-label="How notes are drawn">
-            <button className={jam.notation === 'boxes' ? 'on' : ''} onClick={() => p.onJam({ notation: 'boxes' })}>
-              Boxes
-            </button>
-            <button className={jam.notation === 'staff' ? 'on' : ''} onClick={() => p.onJam({ notation: 'staff' })}>
-              Staff
-            </button>
-          </div>
-        )}
-        {!fretted && p.onReads && (
-          <div className="night-seg" role="group" aria-label="How you read the clarinet">
-            <button className={p.reads !== 'c' ? 'on' : ''} onClick={() => p.onReads!('bb')} title="Read B♭ clarinet parts: the notes are written a whole step above what sounds">
-              Read B♭
-            </button>
-            <button className={p.reads === 'c' ? 'on' : ''} onClick={() => p.onReads!('c')} title="Read concert pitch, like a guitar or piano chart. Every note shows the fingering that makes it sound.">
-              Read C
-            </button>
-          </div>
-        )}
-        {!fretted && (
-          <div className="night-seg" role="group" aria-label="What moves">
-            <button className={jam.motion === 'scroll' ? 'on' : ''} onClick={() => p.onJam({ motion: 'scroll' })} title="The notes come to you">
-              Scroll
-            </button>
-            <button className={jam.motion === 'sheet' ? 'on' : ''} onClick={() => p.onJam({ motion: 'sheet' })} title="Real sheet music, laid out in lines, with a line that moves along it. For the tune and for the practice patterns.">
-              Sheet
-            </button>
-          </div>
-        )}
-        {!fretted && (
-          <label className={`night-check jam-check${jam.fingerings ? ' on' : ''}`}>
-            <input type="checkbox" checked={jam.fingerings} onChange={() => p.onJam({ fingerings: !jam.fingerings })} /> Fingerings
-          </label>
-        )}
-        {play === 'run' && (
-          <Pick value={jam.pattern} onChange={(e) => p.onJam({ pattern: e.target.value as PatternId })} aria-label="Practice pattern" title="How the notes are run through each chord">
-            {[1, 2, 3, 4, 5].map((level) => (
-              <optgroup key={level} label={`Level ${level}`}>
-                {PATTERNS.filter((x) => x.level === level).map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {'●'.repeat(x.level)}
-                    {'○'.repeat(5 - x.level)} {x.label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </Pick>
-        )}
-        {play === 'run' && jam.pattern !== 'guide' && (
-          <div className="night-seg" role="group" aria-label="How fast the notes go">
-            {PACES.map((x) => (
-              <button key={x.id} className={jam.pace === x.id ? 'on' : ''} onClick={() => p.onJam({ pace: x.id })}>
-                {x.label}
-              </button>
-            ))}
-          </div>
-        )}
-        {play === 'grips' && (
-          <Pick value={jam.grip} onChange={(e) => p.onJam({ grip: e.target.value as GripStyle })} aria-label="Kind of chord shape">
-            {GRIP_STYLES.map((x) => (
-              <option key={x.id} value={x.id}>
-                {'●'.repeat(x.level)}
-                {'○'.repeat(5 - x.level)} {x.label}
-              </option>
-            ))}
-          </Pick>
-        )}
-        {play === 'grips' && jam.grip.startsWith('drop2') && (
-          <Pick value={jam.gripMotion} onChange={(e) => p.onJam({ gripMotion: e.target.value as 'smooth' | 'climb' })} aria-label="How the shapes move">
-            <option value="smooth">Nearest shape (comping)</option>
-            <option value="climb">Climb the inversions</option>
-          </Pick>
-        )}
-        {play === 'tune' && (
-          <label className={`night-check jam-check${jam.hear ? ' on' : ''}`} title="The band plays the tune along with you, so you can hear whether you match it">
-            <input type="checkbox" checked={jam.hear} onChange={() => p.onJam({ hear: !jam.hear })} /> Hear it
-          </label>
-        )}
-        {p.sight && (
-          <button
-            className={`night-btn night-sight-btn${sightOpen ? ' on' : ''}`}
-            onClick={() => {
-              setSightOpen((x) => !x);
-              setSongOpen(false);
-              setViewOpen(false);
-              setBandOpen(false);
-            }}
-            aria-expanded={sightOpen}
-            title="Short graded pieces to read, each with a backing track"
-          >
-            ♫ Sight-read
-          </button>
-        )}
-        {p.bandMenu && (
-          <button
-            className={`night-btn night-band-btn${bandOpen ? ' on' : ''}`}
-            onClick={() => {
-              setBandOpen((x) => !x);
-              setSightOpen(false);
-              setSongOpen(false);
-              setViewOpen(false);
-            }}
-            aria-expanded={bandOpen}
-            title="How the band plays: feel, jazzier chords, who plays. Changes while it plays."
-          >
-            ♬ Band
-          </button>
-        )}
-        {p.songMenu && (
-          <button className={`night-btn night-song-btn${songOpen ? ' on' : ''}`} onClick={() => setSongOpen((x) => !x)} aria-expanded={songOpen} title="Choose a song, change key or tempo, loop a section, reharmonise">
-            ♪ Song
-          </button>
-        )}
-        <button className={`night-btn night-view-btn${viewOpen ? ' on' : ''}`} onClick={() => setViewOpen((x) => !x)} aria-expanded={viewOpen} title="Change how the road and its notes look">
-          ◐ View
+        <button className={`night-btn night-menu-btn${menu ? ' on' : ''}`} onClick={() => setMenu((m) => (m ? null : 'practice'))} aria-expanded={!!menu} title="Everything else: what to practise, pieces, song, band, how it looks">
+          ☰ Menu
         </button>
+        {p.onReads && (
+          <button className="night-btn night-reads" onClick={() => switchReads(p.reads === 'c' ? 'bb' : 'c')} title="Tap to switch how you read the clarinet">
+            <span className="nb-label">Reads </span>
+            <b>{p.reads === 'c' ? 'C' : 'B♭'}</b>
+          </button>
+        )}
         {byJob && fretted && !cards && (
           <span className="night-key">
             {(
@@ -821,8 +840,8 @@ export function NightJam(p: Props) {
           {chart.title}
           {def.transposingLabel ? ` · written ${def.transposingLabel}` : shift ? ' · read in C' : ''}
         </span>
-        <button className="night-btn night-exit" onClick={p.onExit}>
-          ✕ Exit
+        <button className="night-btn night-exit" onClick={p.onExit} aria-label="Exit">
+          ✕<span className="nb-label"> Exit</span>
         </button>
       </div>
 
@@ -929,64 +948,8 @@ export function NightJam(p: Props) {
               <SheetMusic chart={chart} line={sheetLine} def={def} names={view.marks === 'names' || view.marks === 'both'} active={sheetAt.note} bar={Math.min(sheetAt.bar, chart.bars.length - 1)} follow="top" lineCursor scale={vw < 700 ? 0.82 : 1.5} onPickBar={p.onPickBar ?? (() => undefined)} />
             </div>
           )}
-          {songOpen && p.songMenu && (
-            <div className="night-view night-song" role="dialog" aria-label="Song options">
-              <div className="nv-head">
-                <b>Song</b>
-                <button onClick={() => setSongOpen(false)} aria-label="Close song options">
-                  ✕
-                </button>
-              </div>
-              {p.songMenu}
-            </div>
-          )}
-
-          {sightOpen && p.sight && (
-            <div className="night-view night-sight" role="dialog" aria-label="Sight-reading pieces">
-              <div className="nv-head">
-                <b>Sight-reading, with a backing track</b>
-                <button onClick={() => setSightOpen(false)} aria-label="Close sight-reading pieces">
-                  ✕
-                </button>
-              </div>
-              {[1, 2, 3, 4, 5].map((level) => (
-                <div key={level} className="sight-level">
-                  <div className="nv-label">
-                    Level {level} · {p.sight!.levels[level]}
-                  </div>
-                  {p.sight!.pieces
-                    .filter((x) => x.level === level)
-                    .map((x) => (
-                      <button
-                        key={x.id}
-                        className={`sight-piece${x.id === p.sight!.currentId ? ' on' : ''}`}
-                        onClick={() => {
-                          p.sight!.onPick(x.id);
-                          setSightOpen(false);
-                        }}
-                      >
-                        <b>{x.title}</b>
-                        <span>{x.focus}</span>
-                      </button>
-                    ))}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {bandOpen && p.bandMenu && (
-            <div className="night-view night-band" role="dialog" aria-label="Band options">
-              <div className="nv-head">
-                <b>The band</b>
-                <button onClick={() => setBandOpen(false)} aria-label="Close band options">
-                  ✕
-                </button>
-              </div>
-              {p.bandMenu}
-            </div>
-          )}
-
-          {viewOpen && <NightViewPanel view={view} onView={p.onView} onClose={() => setViewOpen(false)} parts={fretted ? 'notes' : 'all'} />}
+          {menu && <NightMenu tabs={menuTabs} tab={menu} onTab={(t) => setMenu(t)} onClose={() => setMenu(null)} />}
+          {toast && <div className="night-toast" role="status">{toast}</div>}
 
           {cards && (
             <div className="night-hud night-now">

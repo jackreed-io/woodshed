@@ -104,6 +104,9 @@ export function SongMenu({ written, settings, tempo, update, songs, songId, onSo
           <span>to</span>
           <input type="number" min={1} max={bars} value={(loop?.[1] ?? bars - 1) + 1} onChange={(e) => update({ loop: [loop?.[0] ?? 0, Math.max(0, Number(e.target.value) - 1)] })} aria-label="Last bar of the loop" />
         </div>
+        <details className="arrange-more" open={settings.choruses > 0 || settings.practice.tempoStep !== 0 || settings.practice.keyStep !== 0 ? true : undefined}>
+          <summary>Repeat and build up{settings.choruses > 0 || settings.practice.tempoStep || settings.practice.keyStep ? ' · on' : ''}</summary>
+          <div className="arrange-more-body">
         <label title="Stop by itself after this many times through">
           <span>Times round</span>
           <Pick value={settings.choruses} onChange={(e) => update({ choruses: Number(e.target.value) })} aria-label="How many times round">
@@ -134,6 +137,8 @@ export function SongMenu({ written, settings, tempo, update, songs, songId, onSo
             <option value={7}>up a 5th</option>
           </Pick>
         </label>
+          </div>
+        </details>
       </div>
       <div className="reharm-row">
         <span className="reharm-label" title="Swap in richer chords. Each step adds more moves.">

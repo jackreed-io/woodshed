@@ -2,6 +2,37 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.21 — one menu in the night views, easier navigation everywhere (8 Dec 2026)
+
+Jack couldn't get Read C to switch and asked for the menus to be made easy and organised, with an audit of the whole app.
+
+**Read C.** In every test (desktop, phone, stopped, playing, by mouse and by touch) the switch worked, so the likely causes were a page still on the previous version or a change too quiet to notice: the fingering pictures stay the same, only the note names move a step. Now it is hard to miss: a **Reads B♭ / Reads C pill** in the night bar switches with one tap and shows a message saying what changed, the same choice is in Menu → Practice, and the instrument picker has **Clarinet, read in C** as its own card.
+
+**Night views (clarinet, guitar, bass and Night Keys).**
+- The bar at the top is down to: play/pause, stop, tempo, **☰ Menu**, the reads pill (clarinet) and exit. On a phone it is one line (it was three, plus the hint, half the screen).
+- **One menu with tabs** instead of five separate buttons and panels: **Practice** (what is on the road, notes, pattern and pace, chord shapes, where on the neck, how you read, sheet or scrolling, fingerings, hear the tune, register), **Pieces** (sight-reading), **Song**, **Band** and **Look**. A panel on the right on a laptop, a sheet from the bottom on a phone. Esc or a tap outside closes it.
+- Choices that were drop-downs or tiny toggles are big buttons with a line saying what the selected one does.
+- Night Keys: voicings, the tune on top, hear voicings, bass note and MIDI are in Practice; the MIDI score shows in the bar while connected.
+
+**Main screen.**
+- **☾ Night clarinet** (or keys, guitar, bass) is in the header, always one tap away, instead of buried in step 3.
+- **The band** section is the same Band menu as the night views (feel, jazz chords or changes, who plays); volumes, click and count-in are folded under one line.
+- Song options: "Times round" and "Each time round" are folded under **Repeat and build up** (open by itself when one is set).
+- The instrument picker fits all five cards on one row.
+
+![The night bar on a phone, with the Reads pill and the message after switching](screenshots/menu-bar-phone.png)
+![Menu → Practice on a phone](screenshots/menu-practice-phone.png)
+![Menu → Practice on a laptop](screenshots/menu-practice.png)
+![Menu → Pieces](screenshots/menu-pieces-phone.png)
+![Menu → Song, with Repeat and build up folded](screenshots/menu-song-phone.png)
+![Night Keys' menu](screenshots/menu-night-keys.png)
+![Night guitar's menu](screenshots/menu-guitar.png)
+![The instrument picker with Clarinet, read in C](screenshots/picker-read-in-c.png)
+![The band section on the main screen](screenshots/main-band.png)
+![The main screen header on a phone, with the Night button](screenshots/main-header-phone.png)
+
+**Audit notes, not changed yet:** the main screen is still long on a phone (song, chord grid, band, lane, sheet, notes that fit, instrument); a later step could make "Play along" a two-column layout on wide screens and fold "Notes that fit" behind a tab; the Chords & harmony tab's substitution list and the Reharmonise levels overlap; "Games" holds the night-view card, Reharm Rush and the ear trainer and could be renamed.
+
 ## v0.20 — the clarinet read in C, real sheet music in the night view, book-style fingering diagrams (8 Dec 2026)
 
 Jack plays with guitarists and other C instruments and wants to skip the B♭ transposing: learn the clarinet as if it were a C instrument, reading normal concert sheet music and charts, with the standard B♭ reading kept for other people. He also found the night staff lines hard to see, wanted the music laid out line by line like normal sheet music (two to four lines in view) instead of turning bar by bar, and sent photos of a band-book fingering chart to copy.
