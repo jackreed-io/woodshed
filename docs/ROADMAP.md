@@ -28,7 +28,7 @@ Piano track; instrument-first tabs; Reharm Rush; Night Keys; Bye Bye Blackbird; 
 
 **Top of the queue: chords from a song, automatically ("the Chordify part").** Drop in an audio file → beat grid and chord chart → straight into Play along and Night Keys. A browser-only first version (chroma-based, triads and 7ths) is feasible; better accuracy needs a small analysis server (see POSSIBILITIES.md). Doing it straight from a YouTube link needs that server to fetch the audio, which YouTube's terms don't allow for a public app.
 
-Open on the night views: whether guitar should also get a sideways tab view (Yousician-style) next to the neck view; a treble clef and key signature on the clarinet staff; pentatonic and blues as a fourth thing to work on.
+Open on the night views: which guitar layout to keep as the default (Tab or Highway); a treble clef and key signature on the clarinet staff; pentatonic and blues as a fourth thing to work on.
 
 **Party split-screen (Jack's idea, not urgent):** cast the app to a TV or projector and give every friend their own view of the same chart, like split-screen in a video game. Each pane is the night road for one instrument, all following the same band. Wanted to start: clarinet, violin, guitar, flute, trumpet, alto saxophone, piano. Needs new instruments first (violin and flute in concert pitch, trumpet in B♭, alto sax in E♭, each with a fingering or position picture), then a pane layout for two to six players.
 

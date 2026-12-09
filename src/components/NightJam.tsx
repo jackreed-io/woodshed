@@ -26,6 +26,8 @@ export interface JamSettings {
   position: number;
   /** Triads: index of the lowest of the three strings they are played on. */
   stringSet: number;
+  /** Guitar and bass: notes fly towards the neck, or scroll sideways as tab. */
+  layout: 'highway' | 'tab';
   /** Clarinet: show the fingering panel. */
   fingerings: boolean;
   /** Clarinet: notes as bars in lanes, or as noteheads on a staff. */
@@ -37,6 +39,7 @@ export const DEFAULT_JAM: JamSettings = {
   where: 'position',
   position: 5,
   stringSet: 3,
+  layout: 'tab',
   fingerings: true,
   notation: 'boxes',
 };
@@ -169,9 +172,19 @@ export function NightJam(p: Props) {
         } else if (play === 'free') {
           // The whole map arrives when it is small enough to read as a shape; on the whole neck, just the roots.
           const hard = maps[i].dots.filter((d) => !d.soft);
+          let coming = boxes[i] || material === 'triad' ? hard : hard.filter((d) => d.spec === '1');
+          // Tab can only show one fret per string at a time, so for triads it suggests a single shape:
+          // the one nearest the last, which is how triads are voice-led through changes.
+          const shapes = maps[i].shapes;
+          if (jam.layout === 'tab' && material === 'triad' && shapes?.length) {
+            const mean = (ns: FretNote[]) => ns.reduce((a, n) => a + n.fret, 0) / ns.length;
+            const pick = shapes.reduce((best, sh) => (Math.abs(mean(sh.notes) - hand) < Math.abs(mean(best.notes) - hand) ? sh : best));
+            hand = mean(pick.notes);
+            coming = pick.notes;
+          }
           frets.push({
             ...base,
-            notes: boxes[i] || material === 'triad' ? hard : hard.filter((d) => d.spec === '1'),
+            notes: coming,
             dots: maps[i].dots,
             shapes: maps[i].shapes,
           });
@@ -318,7 +331,7 @@ export function NightJam(p: Props) {
     }
     return { keys, frets, range, maxFret };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chords, play, material, jam.where, jam.position, stringSet, register, p.line, fretted, strings]);
+  }, [chords, play, material, jam.where, jam.position, jam.layout, stringSet, register, p.line, fretted, strings]);
 
   const tuning = useMemo(() => strings.map((m) => pretty(Note.pitchClass(Note.fromMidi(m)))), [strings]);
   const live = useRef({
@@ -331,6 +344,7 @@ export function NightJam(p: Props) {
     fretted,
     tuning,
     notation: jam.notation,
+    layout: jam.layout,
   });
   live.current = {
     getBeat: p.getBeat,
@@ -342,6 +356,7 @@ export function NightJam(p: Props) {
     fretted,
     tuning,
     notation: jam.notation,
+    layout: jam.layout,
   };
 
   useEffect(() => {
@@ -389,6 +404,7 @@ export function NightJam(p: Props) {
               marks: v.marks,
               colour: v.colour,
               chordNames: v.chordNames,
+              layout: s.layout,
             });
           } else {
             const events: HighwayEvent[] = [];
@@ -462,6 +478,8 @@ export function NightJam(p: Props) {
   const chordNotes: [number, FitTone][] = [];
   if (!fretted && cur && !single) for (let m = built.range.low; m <= built.range.high; m++) for (const t of tones) if (t.pc === mod12(m)) chordNotes.push([m, t]);
   const showSide = !fretted && jam.fingerings;
+  // The floating Now / Next cards only suit the highway; the sideways layouts carry chord names along their top edge.
+  const cards = fretted && jam.layout !== 'tab';
   const usesMaterial = play === 'free' || play === 'run';
   const plays: [JamPlay, string][] = [
     ['free', 'Free jam: show what fits'],
@@ -541,6 +559,16 @@ export function NightJam(p: Props) {
             ))}
           </select>
         )}
+        {fretted && (
+          <div className="night-seg" role="group" aria-label="Layout">
+            <button className={jam.layout === 'tab' ? 'on' : ''} onClick={() => p.onJam({ layout: 'tab' })} title="Strings run sideways; notes scroll along them with their fret numbers">
+              Tab
+            </button>
+            <button className={jam.layout === 'highway' ? 'on' : ''} onClick={() => p.onJam({ layout: 'highway' })} title="Frets are lanes; notes fly towards the neck">
+              Highway
+            </button>
+          </div>
+        )}
         {!fretted && (
           <div className="night-seg" role="group" aria-label="How notes are drawn">
             <button className={jam.notation === 'boxes' ? 'on' : ''} onClick={() => p.onJam({ notation: 'boxes' })}>
@@ -559,6 +587,24 @@ export function NightJam(p: Props) {
         <button className={`night-btn night-view-btn${viewOpen ? ' on' : ''}`} onClick={() => setViewOpen((x) => !x)} aria-expanded={viewOpen} title="Change how the road and its notes look">
           ◐ View
         </button>
+        {byJob && fretted && !cards && (
+          <span className="night-key">
+            {(
+              [
+                ['1', 'root'],
+                ['3', '3rd · 7th'],
+                ['5', '5th'],
+                ['9', '9'],
+                ['11', '11'],
+                ['13', '13'],
+              ] as const
+            ).map(([spec, label]) => (
+              <span key={spec}>
+                <i style={{ background: jobColor(spec) }} /> {label}
+              </span>
+            ))}
+          </span>
+        )}
         <span className="night-title">
           {chart.title}
           {def.transposingLabel ? ` · written ${def.transposingLabel}` : ''}
@@ -636,7 +682,7 @@ export function NightJam(p: Props) {
 
           {viewOpen && <NightViewPanel view={view} onView={p.onView} onClose={() => setViewOpen(false)} parts={fretted ? 'notes' : 'all'} />}
 
-          {fretted && (
+          {cards && (
             <div className="night-hud night-now">
               {p.countIn !== null ? (
                 <span className="nh-chord">{p.countIn}</span>
@@ -670,8 +716,8 @@ export function NightJam(p: Props) {
             </div>
           )}
 
-          <div className={`night-right${fretted ? '' : ' jam-corner'}`}>
-            {fretted && next && (
+          <div className={`night-right${cards ? '' : fretted ? ' jam-topright' : ' jam-corner'}`}>
+            {cards && next && (
               <div className="night-hud night-next">
                 <span className="nh-label">Next</span>
                 <span className="nh-next" style={{ color: nameColor(next.chord.rootPc, 72) }}>
@@ -703,7 +749,7 @@ export function NightJam(p: Props) {
             </div>
           </div>
 
-          {byJob && fretted && (
+          {byJob && cards && (
             <div className="night-hud night-legend night-jobs">
               {(
                 [

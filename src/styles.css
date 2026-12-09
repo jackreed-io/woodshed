@@ -525,6 +525,12 @@ details.also { background: var(--panel); }
 .jam-finger.tiny .jf-name i { font-size: 10.5px; padding: 1px 6px; }
 .jam-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; }
 .jam-corner { top: auto; bottom: 14px; }
+.night-key { display: inline-flex; flex-wrap: wrap; gap: 3px 10px; font-size: 12px; color: #c9c6ee; align-items: center; }
+.night-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 2px; }
+.jam-topright { top: 6px; right: 10px; }
+.jam-topright .night-hud { padding: 5px 12px; }
+.jam-topright .nc-name { font-size: 13px; }
+.jam-topright .nc-steps i { font-size: 12px; padding: 1px 9px; }
 .jam-key { margin-top: auto; display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center; font-size: 11.5px; color: #c9c6ee; }
 .jam-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 2px; }
 .jam-check { min-height: 36px; }
@@ -563,6 +569,8 @@ details.also { background: var(--panel); }
   .jam-grid { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; }
   .jf-name b { font-size: 20px; }
   .jam-corner { display: none; }
+  .jam-topright { display: none; }
+  .night-key { display: none; }
   .jam-key { display: none; }
   .night-bar select { max-width: 44vw; }
   .jam-strip { padding: 6px 8px; gap: 6px; }

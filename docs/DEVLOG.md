@@ -2,6 +2,24 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.15 — guitar in tab, Yousician-style (8 Dec 2026)
+
+Jack wanted to try the sideways style for guitar too, and liked the neck map with triads at different points along the neck.
+
+- **Guitar has two layouts, with a switch: Tab and Highway.** Tab is new and is now the default.
+  - The six strings run sideways, high e on top like written tab. Notes scroll in from the right as tiles carrying their **fret number**, with the note name or degree in small print above.
+  - A **bouncing ball** lands on each note exactly when to play it.
+  - Chord names travel along the top; the cadence sits top-right.
+- **The neck map stays underneath**, unchanged: what fits the chord is lit, the next chord is dashed, triads are joined-up shapes.
+- **Triads in Tab suggest one shape per chord**, the one nearest the last, so you see how to move through the changes with the least travel. The neck still shows every shape.
+- A scale or arpeggio box shows the frets on each string side by side.
+- Bass gets the same two layouts.
+
+![Tab: one triad shape per chord, with every shape on the neck below](screenshots/night-guitar-tab-triads.png)
+![Tab: the scale for each chord in 5th position](screenshots/night-guitar-tab-scale.png)
+![Tab: arpeggios up and down the neck](screenshots/night-guitar-tab-run.png)
+![Tab on a phone](screenshots/night-guitar-tab-phone.png)
+
 ## v0.14 — clarinet turned sideways, a guitar neck across the bottom, reharmonise by degrees (8 Dec 2026)
 
 Jack's notes on v0.13: the night views for the other instruments need rethinking; look at what other apps do. Guitar is about learning what to improvise with (arpeggios, scales, arpeggios up and down the neck, triads). Clarinet should have its notes up the left side so higher is higher, with the option of a real staff, and big fingerings. And: reharmonise as an option, with degrees of intensity.

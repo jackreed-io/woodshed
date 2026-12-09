@@ -21,6 +21,7 @@ function cleanJam(saved: Partial<JamSettings> | undefined): JamSettings {
     where: j.where === 'neck' ? 'neck' : 'position',
     position: Number.isFinite(j.position) ? j.position : DEFAULT_JAM.position,
     stringSet: Number.isFinite(j.stringSet) ? j.stringSet : DEFAULT_JAM.stringSet,
+    layout: j.layout === 'highway' ? 'highway' : 'tab',
     fingerings: j.fingerings !== false,
     notation: j.notation === 'staff' ? 'staff' : 'boxes',
   };
