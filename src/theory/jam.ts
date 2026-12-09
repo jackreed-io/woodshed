@@ -5,7 +5,7 @@ import { Chart } from './chart';
 import { degreeFromRoot, intervalToDegree, ParsedChord, parseChord } from './chords';
 import { Key, mod12, pcOf, pretty, tidy } from './keys';
 import { chordScaleFor } from './scales';
-import { DegreeSpec, GUITAR_SHAPES, guitarVoicing, GuitarVoicing } from './voicings';
+import { degreeLabel, degreeSemis, DegreeSpec, GUITAR_SHAPES, guitarVoicing, GuitarVoicing } from './voicings';
 
 /**
  * Jamming: what fits over each chord, for instruments that play one note at a
@@ -278,3 +278,79 @@ export function triadShapes(chord: ParsedChord, key: Key, strings: number[], low
   }
   return out.sort((a, b) => a.spots[0].fret - b.spots[0].fret);
 }
+
+// ── guitar chord shapes to learn ────────────────────────────────────────
+
+export type GripStyle = 'shells' | 'colours' | 'drop3' | 'drop2' | 'drop2nine';
+export const GRIP_STYLES: { id: GripStyle; label: string; level: number; about: string }[] = [
+  { id: 'shells', label: 'Shells (root, 3rd, 7th)', level: 1, about: 'Three notes on the low strings. The first jazz chords to learn.' },
+  { id: 'colours', label: '9ths and 13ths', level: 2, about: 'A shell plus one colour note on top: the 9th from the 5th string, the 13th from the 6th.' },
+  { id: 'drop3', label: 'Drop 3 (root in the bass)', level: 2, about: 'A full four-note chord with the root on the 6th string.' },
+  { id: 'drop2', label: 'Drop 2, all four inversions', level: 3, about: 'Four-note chords on the top four strings. Each chord has four shapes, one for each note in the bass.' },
+  { id: 'drop2nine', label: 'Drop 2 with the 9th', level: 4, about: 'The same four shapes with the 9th in place of the root: the rootless, extended sound, in every inversion.' },
+];
+
+export interface Grip {
+  /** "root position", "1st inversion" … or the name of the shape. */
+  label: string;
+  /** Lowest string first. */
+  notes: { string: number; fret: number; midi: number; spec: DegreeSpec; degree: string }[];
+}
+
+const INVERSION_OF: Partial<Record<DegreeSpec, string>> = { '1': 'root position', '9': '9th in the bass', '3': '1st inversion', '5': '2nd inversion', '7': '3rd inversion' };
+
+/** Every place a stack of chord degrees (lowest first) fits on neighbouring strings within a hand's reach. */
+function stackOnStrings(chord: ParsedChord, specs: DegreeSpec[], strings: number[], lowestString: number, maxFret: number, reach = 4): Grip[] {
+  const out: Grip[] = [];
+  if (lowestString + specs.length > strings.length) return out;
+  const pcs = specs.map((s) => mod12(chord.rootPc + degreeSemis(chord, s)));
+  for (let f0 = 0; f0 <= maxFret; f0++) {
+    if (mod12(strings[lowestString] + f0) !== pcs[0]) continue;
+    const notes: Grip['notes'] = [{ string: lowestString, fret: f0, midi: strings[lowestString] + f0, spec: specs[0], degree: degreeLabel(chord, specs[0]) }];
+    for (let k = 1; k < specs.length; k++) {
+      const s = lowestString + k;
+      const prev = notes[k - 1].midi;
+      let found = -1;
+      for (let f = 0; f <= maxFret && found < 0; f++) if (mod12(strings[s] + f) === pcs[k] && strings[s] + f > prev && strings[s] + f - prev < 12) found = f;
+      if (found < 0) break;
+      notes.push({ string: s, fret: found, midi: strings[s] + found, spec: specs[k], degree: degreeLabel(chord, specs[k]) });
+    }
+    const frets = notes.map((n) => n.fret);
+    if (notes.length === specs.length && Math.max(...frets) - Math.min(...frets) <= reach) out.push({ label: INVERSION_OF[specs[0]] ?? '', notes });
+  }
+  return out;
+}
+
+/**
+ * The shapes of one style for a chord, lowest on the neck first. Shells and the
+ * colour chords have one shape per root string; the drop-2 styles have one per
+ * inversion (and again an octave up, where the neck allows).
+ */
+export function gripChoices(chord: ParsedChord, style: GripStyle, strings: number[], maxFret = 15): Grip[] {
+  const named = (ids: string[]): Grip[] =>
+    GUITAR_SHAPES.filter((s) => ids.includes(s.id))
+      .map((shape) => guitarVoicing(chord, shape, strings))
+      .filter((g): g is GuitarVoicing => g !== null)
+      .map((g) => ({ label: g.shape.name, notes: g.notes.map((n) => ({ string: n.string, fret: n.fret, midi: n.midi, spec: n.spec, degree: n.degree })) }));
+  let grips: Grip[];
+  if (style === 'shells') grips = named(['shell6', 'shell5']);
+  else if (style === 'colours') grips = named(['ninth5', 'thirteen6']);
+  else if (style === 'drop3') grips = named(['drop3']);
+  else {
+    const top: DegreeSpec = style === 'drop2nine' ? '9' : '1';
+    // drop 2: a close-position chord with its second-highest note dropped an octave
+    const orders: DegreeSpec[][] = [
+      ['5', top, '3', '7'],
+      ['7', '3', '5', top],
+      [top, '5', '7', '3'],
+      ['3', '7', top, '5'],
+    ];
+    grips = orders.flatMap((o) => stackOnStrings(chord, o, strings, strings.length - 4, maxFret, 4));
+  }
+  return grips.sort((a, b) => gripFret(a) - gripFret(b));
+}
+
+/** Where on the neck a grip sits (its lowest fretted note). */
+export const gripFret = (g: Grip) => Math.min(...g.notes.map((n) => n.fret));
+/** The grip that needs the smallest move from where the hand is. */
+export const nearestGrip = (grips: Grip[], handFret: number): Grip | null => (grips.length ? grips.reduce((best, g) => (Math.abs(gripFret(g) - handFret) < Math.abs(gripFret(best) - handFret) ? g : best)) : null);

@@ -73,6 +73,15 @@ main { display: grid; gap: 12px; }
 .small { font-size: 12.5px; line-height: 1.45; }
 .warn { color: var(--danger); font-size: 13px; margin: 6px 0; }
 
+.song-menu-pick { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin-bottom: 4px; }
+.song-menu-pick > span { color: var(--muted); font-weight: 600; }
+.song-menu-pick select { flex: 1; min-width: 0; min-height: 36px; }
+.arrange-loop { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13.5px; }
+.arrange-loop > span { color: var(--muted); font-weight: 600; }
+.arrange-loop .arrange-or { margin-left: 6px; font-weight: 400; }
+.btn-small.on { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+.night-view.night-song { left: 12px; right: auto; width: min(600px, calc(100% - 24px)); }
+.night-song .arrange-row { background: rgba(255, 255, 255, 0.04); border-color: rgba(160, 150, 255, 0.25); }
 .arrange-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 10px 0 4px; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; }
 .arrange-row label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 13.5px; min-width: 0; max-width: 100%; }
 .arrange-row select { max-width: 100%; }
@@ -534,6 +543,8 @@ details.also { background: var(--panel); }
 .jam-finger.tiny .jf-name i { font-size: 10.5px; padding: 1px 6px; }
 .jam-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; }
 .jam-corner { top: auto; bottom: 14px; }
+.jam-hint { flex: none; padding: 5px 14px 7px; font-size: 13px; color: #c9c6ee; background: rgba(9, 11, 32, 0.96); border-bottom: 1px solid rgba(140, 130, 255, 0.18); }
+.jam-hint b { color: #f1efff; font-weight: 700; }
 .night-key { display: inline-flex; flex-wrap: wrap; gap: 3px 10px; font-size: 12px; color: #c9c6ee; align-items: center; }
 .night-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 2px; }
 .jam-topright { top: 6px; right: 10px; }

@@ -1,4 +1,4 @@
-import { MutableRefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { ReactNode, MutableRefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { INSTRUMENTS } from '../instruments/defs';
 import { analyseCadences } from '../theory/cadence';
 import { Chart } from '../theory/chart';
@@ -40,6 +40,8 @@ interface Props {
   onPickBar: (bar: number) => void;
   onHearChord: (midis: number[]) => void;
   onExit: () => void;
+  /** Song, key, tempo, loop and reharmonise controls, shown in a panel. */
+  songMenu?: ReactNode;
 }
 
 const piano = INSTRUMENTS.piano;
@@ -74,6 +76,7 @@ export function NightKeys(p: Props) {
   const [tall, setTall] = useState(() => window.innerHeight >= 860);
   const [midi, setMidi] = useState<'off' | 'on' | 'none' | 'blocked'>('off');
   const [viewOpen, setViewOpen] = useState(false);
+  const [songOpen, setSongOpen] = useState(false);
   const [score, setScore] = useState({ hit: 0, seen: 0, streak: 0 });
   const held = useRef(new Set<number>());
   const results = useRef(new Map<string, 'hit' | 'miss'>());
@@ -334,6 +337,11 @@ export function NightKeys(p: Props) {
         <button className={`night-btn night-midi${midi === 'on' ? ' on' : ''}`} onClick={connectMidi} title="Connect a MIDI keyboard to have your chords checked">
           {midi === 'on' ? `MIDI ✓ ${score.hit}/${score.seen}${score.streak > 1 ? ` · ${score.streak} in a row` : ''}` : midi === 'none' ? 'No MIDI keyboard found' : midi === 'blocked' ? 'MIDI not allowed here' : 'Connect MIDI'}
         </button>
+        {p.songMenu && (
+          <button className={`night-btn night-song-btn${songOpen ? ' on' : ''}`} onClick={() => setSongOpen((x) => !x)} aria-expanded={songOpen} title="Choose a song, change key or tempo, loop a section, reharmonise">
+            ♪ Song
+          </button>
+        )}
         <button className={`night-btn night-view-btn${viewOpen ? ' on' : ''}`} onClick={() => setViewOpen((x) => !x)} aria-expanded={viewOpen} title="Change how the road, notes and keys look">
           ◐ View
         </button>
@@ -355,6 +363,17 @@ export function NightKeys(p: Props) {
 
       <div className="night-stage">
         <canvas ref={canvas} className="night-canvas" />
+        {songOpen && p.songMenu && (
+          <div className="night-view night-song" role="dialog" aria-label="Song options">
+            <div className="nv-head">
+              <b>Song</b>
+              <button onClick={() => setSongOpen(false)} aria-label="Close song options">
+                ✕
+              </button>
+            </div>
+            {p.songMenu}
+          </div>
+        )}
 
         {viewOpen && (
           <NightViewPanel view={p.view} onView={p.onView} onClose={() => setViewOpen(false)}>

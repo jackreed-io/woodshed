@@ -7,6 +7,7 @@
 ## What works today (v0.9)
 
 - **Night clarinet / Night guitar** — night views for jamming. Clarinet scrolls sideways past a ladder of its notes (boxes or a real staff) with big fingerings; guitar has a neck map across the bottom with sideways tab (or fret lanes) above it. Work on arpeggios, triads or scales: see what fits each chord, or run them up and down (guitar: up and down the neck).
+- **Practice patterns and chord shapes, by level** — 13 ways to run arpeggios, triads and scales through the changes (level 1 to 5, in quarters, eighths or triplets); guitar shells, 9ths and 13ths, drop 3 and drop 2 in every inversion. A Song menu inside the full-screen views changes song, key, tempo, loop and reharmonisation.
 - **Any key, any tempo** — move a song to any of the twelve keys, loop some bars, stop after a set number of times round, and speed up or change key each time round.
 - **Reharmonise by degrees** — Off, Gentle, Jazzy, Spicy, Wild.
 - **Night Keys** — full-screen 3D piano highway: voicings roll towards the keys, coloured per chord, shaped per chord tone, with the tune, note names, fingering and the current cadence and its key overlaid. Voicings can shuffle. The keys run up the road as lanes, the keyboard zooms to the tune, note names ride on the notes, and a View panel switches road look, camera height, colour (per chord or per note job), what each note carries, beams and key dimming.

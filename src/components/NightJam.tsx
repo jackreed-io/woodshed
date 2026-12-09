@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Note } from 'tonal';
 import { CLARINET_HIGH, CLARINET_LOW, clarinetFingerings } from '../instruments/clarinetFingerings';
 import { InstrumentDef } from '../instruments/defs';
 import { analyseCadences } from '../theory/cadence';
 import { Chart } from '../theory/chart';
-import { boxPool, FitTone, gripBase, jamChords, JamChord, jobOf, Material, MATERIALS, materialTones, neckSpots, neckTour, pickGrip, placeOnNeck, runThrough, triadShapes } from '../theory/jam';
+import { boxPool, fitTones, FitTone, GRIP_STYLES, gripChoices, gripFret, GripStyle, jamChords, JamChord, jobOf, Material, MATERIALS, materialTones, nearestGrip, neckSpots, neckTour, placeOnNeck, triadShapes } from '../theory/jam';
+import { Pace, PACES, PatternId, PATTERNS, PracticeChord, practiceLine } from '../theory/practice';
 import { keyLabel, mod12, pretty, transposeKey } from '../theory/keys';
 import { LineNote } from '../theory/melody';
 import { spellVoiced } from '../theory/voicings';
@@ -26,6 +27,12 @@ export interface JamSettings {
   position: number;
   /** Triads: index of the lowest of the three strings they are played on. */
   stringSet: number;
+  /** Which practice pattern a run plays, and how fast its notes go. */
+  pattern: PatternId;
+  pace: Pace;
+  /** Guitar: which family of chord shapes the grips use, and how they move. */
+  grip: GripStyle;
+  gripMotion: 'smooth' | 'climb';
   /** Guitar and bass: notes fly towards the neck, or scroll sideways as tab. */
   layout: 'highway' | 'tab';
   /** Clarinet: show the fingering panel. */
@@ -39,6 +46,10 @@ export const DEFAULT_JAM: JamSettings = {
   where: 'position',
   position: 5,
   stringSet: 3,
+  pattern: 'upDown',
+  pace: 'eighth',
+  grip: 'shells',
+  gripMotion: 'smooth',
   layout: 'tab',
   fingerings: true,
   notation: 'boxes',
@@ -63,6 +74,8 @@ interface Props {
   onRegister: (id: string) => void;
   onView: (v: HighwayView) => void;
   onExit: () => void;
+  /** Song, key, tempo, loop and reharmonise controls, shown in a panel. */
+  songMenu?: ReactNode;
 }
 
 const LOOKAHEAD = 14;
@@ -84,6 +97,7 @@ export function NightJam(p: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const total = chart.bars.length * chart.beatsPerBar;
   const [viewOpen, setViewOpen] = useState(false);
+  const [songOpen, setSongOpen] = useState(false);
   const [hud, setHud] = useState<{
     cur: JamChord | null;
     next: JamChord | null;
@@ -110,11 +124,13 @@ export function NightJam(p: Props) {
     const chordAt = (beat: number) => chords.findIndex((c) => beat >= c.start - 1e-6 && beat < c.start + c.beats - 1e-6);
     const id = (c: JamChord) => `${c.bar}:${c.span}`;
     const tonesOf = chords.map((c) => materialTones(c.chord, c.key, material));
+    const allTones = chords.map((c) => fitTones(c.chord, c.key));
+    const noteLen = PACES.find((x) => x.id === jam.pace)?.beats ?? 0.5;
     const toneAt = (i: number, midi: number): FitTone => tonesOf[i].find((t) => t.pc === mod12(midi)) ?? jobOf(chords[i].chord, chords[i].key, midi);
 
     if (fretted) {
       const whole = jam.where === 'neck';
-      maxFret = whole ? 15 : Math.max(12, jam.position + 5);
+      maxFret = whole || (play === 'grips' && jam.grip.startsWith('drop2')) ? 15 : Math.max(12, jam.position + 5);
       const fixed: [number, number] = [jam.position, jam.position + 4];
       const tour = neckTour(chords.length);
       // the stretch of neck each chord is played on
@@ -159,16 +175,23 @@ export function NightJam(p: Props) {
           box: boxes[i],
         };
         if (play === 'grips') {
-          const g = pickGrip(c.chord, hand);
-          if (g) hand = gripBase(g);
-          const notes: FretNote[] = (g?.notes ?? []).map((n) => ({
-            string: n.string,
-            fret: n.fret,
-            spec: n.spec,
-            degree: n.degree,
-            name: pretty(spellVoiced(c.chord, n)),
-          }));
-          frets.push({ ...base, box: null, notes });
+          const grips = gripChoices(c.chord, jam.grip, strings, maxFret);
+          const asNotes = (g: { notes: { string: number; fret: number; midi: number; spec: FretNote['spec']; degree: string }[] }): FretNote[] =>
+            g.notes.map((n) => ({ string: n.string, fret: n.fret, spec: n.spec, degree: n.degree, name: pretty(spellVoiced(c.chord, n)) }));
+          const climb = jam.gripMotion === 'climb' && grips.length > 1 ? grips.slice(0, Math.max(1, Math.min(4, Math.floor(c.beats)))) : [];
+          if (climb.length > 1) {
+            // inversions up the neck: the chord's time is shared between its shapes, lowest first
+            frets.push({ ...base, box: null, notes: [] });
+            climb.forEach((g, k) => {
+              const len = c.beats / climb.length;
+              frets.push({ ...base, key: `${id(c)}g${k}`, start: c.start + k * len, end: c.start + (k + 1) * len, label: null, box: null, notes: asNotes(g), shapes: [{ label: g.label, notes: asNotes(g) }] });
+            });
+            hand = gripFret(climb[climb.length - 1]);
+          } else {
+            const g = nearestGrip(grips, hand);
+            if (g) hand = gripFret(g);
+            frets.push({ ...base, box: null, notes: g ? asNotes(g) : [], shapes: g && g.label.includes('inversion') ? [{ label: g.label, notes: asNotes(g) }] : undefined });
+          }
         } else if (play === 'free') {
           // The whole map arrives when it is small enough to read as a shape; on the whole neck, just the roots.
           const hard = maps[i].dots.filter((d) => !d.soft);
@@ -197,32 +220,23 @@ export function NightJam(p: Props) {
           });
       });
       if (play === 'run') {
-        const pools = chords.map((_, i) => {
-          const [lo, hi] = boxes[i] ?? fixed;
-          return boxPool(
-            tonesOf[i].map((t) => t.pc),
-            strings,
-            lo,
-            hi,
-          );
+        const range = (i: number) => boxes[i] ?? fixed;
+        const spots = chords.map((_, i) => boxPool(allTones[i].map((t) => t.pc), strings, range(i)[0], range(i)[1]));
+        const inPool = (i: number, pcs: number[]) => spots[i].filter((sp) => pcs.includes(mod12(sp.midi))).map((sp) => sp.midi);
+        const practice: PracticeChord[] = chords.map((c, i) => ({
+          start: c.start,
+          beats: c.beats,
+          rootPc: c.chord.rootPc,
+          pool: inPool(i, tonesOf[i].map((t) => t.pc)),
+          chordPool: inPool(i, allTones[i].filter((t) => !t.soft).map((t) => t.pc)),
+          scalePool: spots[i].map((sp) => sp.midi),
+        }));
+        practiceLine(practice, jam.pattern, noteLen).forEach((n, k) => {
+          const c = chords[n.chord];
+          // notes outside the box (a chromatic approach note, say) go wherever is nearest
+          const sp = spots[n.chord].find((x) => x.midi === n.midi) ?? placeOnNeck(n.midi, strings, range(n.chord)[0], range(n.chord)[1], maxFret);
+          frets.push({ key: `r${k}`, start: n.start, end: n.start + n.beats, symbol: c.symbol, rootPc: c.chord.rootPc, label: null, box: boxes[n.chord], notes: [{ ...note(sp, toneAt(n.chord, sp.midi)), soft: false }] });
         });
-        for (const [k, st] of runThrough(
-          chords,
-          pools.map((pl) => pl.map((s) => s.midi)),
-        ).entries()) {
-          const c = chords[st.chord];
-          const s = pools[st.chord][st.pick];
-          frets.push({
-            key: `r${k}`,
-            start: st.start,
-            end: st.start + st.beats,
-            symbol: c.symbol,
-            rootPc: c.chord.rootPc,
-            label: null,
-            box: boxes[st.chord],
-            notes: [{ ...note(s, toneAt(st.chord, s.midi)), soft: false }],
-          });
-        }
       }
       if (play === 'tune') {
         p.line.forEach((n, k) => {
@@ -285,20 +299,25 @@ export function NightJam(p: Props) {
           });
       });
       if (play === 'run') {
-        for (const [k, st] of runThrough(
-          chords,
-          fits.map((f) => f.map((x) => x.midi)),
-        ).entries()) {
-          const c = chords[st.chord];
-          const f = fits[st.chord][st.pick];
-          keys.push({
-            key: `r${k}`,
-            start: st.start,
-            end: st.start + st.beats,
-            label: null,
-            plan: plan(c, [{ midi: f.midi, spec: f.spec, degree: f.degree, name: f.name }]),
-          });
-        }
+        const inReach = (pcs: number[]) => {
+          const out: number[] = [];
+          for (let m = register.low; m <= register.high; m++) if (pcs.includes(mod12(m))) out.push(m);
+          return out;
+        };
+        const practice: PracticeChord[] = chords.map((c, i) => ({
+          start: c.start,
+          beats: c.beats,
+          rootPc: c.chord.rootPc,
+          pool: fits[i].map((x) => x.midi),
+          chordPool: inReach(allTones[i].filter((t) => !t.soft).map((t) => t.pc)),
+          scalePool: inReach(allTones[i].map((t) => t.pc)),
+        }));
+        practiceLine(practice, jam.pattern, noteLen).forEach((n, k) => {
+          const c = chords[n.chord];
+          const m = Math.max(CLARINET_LOW, Math.min(CLARINET_HIGH, n.midi));
+          const t = toneAt(n.chord, m);
+          keys.push({ key: `r${k}`, start: n.start, end: n.start + n.beats, label: null, plan: plan(c, [{ midi: m, spec: t.spec, degree: t.degree, name: t.name }]) });
+        });
       }
       if (play === 'tune') {
         let lo = Infinity;
@@ -331,7 +350,7 @@ export function NightJam(p: Props) {
     }
     return { keys, frets, range, maxFret };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chords, play, material, jam.where, jam.position, jam.layout, stringSet, register, p.line, fretted, strings]);
+  }, [chords, play, material, jam.where, jam.position, jam.layout, jam.pattern, jam.pace, jam.grip, jam.gripMotion, stringSet, register, p.line, fretted, strings]);
 
   const tuning = useMemo(() => strings.map((m) => pretty(Note.pitchClass(Note.fromMidi(m)))), [strings]);
   const live = useRef({
@@ -481,6 +500,17 @@ export function NightJam(p: Props) {
   // The floating Now / Next cards only suit the highway; the sideways layouts carry chord names along their top edge.
   const cards = fretted && jam.layout !== 'tab';
   const usesMaterial = play === 'free' || play === 'run';
+  // One line saying what the current choice is and why it is worth doing.
+  const patternNow = PATTERNS.find((x) => x.id === jam.pattern);
+  const gripNow = GRIP_STYLES.find((x) => x.id === jam.grip);
+  const hint: [string, string] | null =
+    play === 'run' && patternNow
+      ? [`Level ${patternNow.level} · ${patternNow.label}.`, patternNow.about]
+      : play === 'grips' && gripNow
+        ? [`Level ${gripNow.level} · ${gripNow.label}.`, gripNow.about + (jam.gripMotion === 'climb' && jam.grip.startsWith('drop2') ? ' Each chord climbs through its shapes.' : '')]
+        : play === 'free'
+          ? [`${MATERIALS.find((m) => m.id === material)?.label}.`, MATERIALS.find((m) => m.id === material)?.hint ?? '']
+          : null;
   const plays: [JamPlay, string][] = [
     ['free', 'Free jam: show what fits'],
     ['run', `Run the ${material === 'scale' ? 'scales' : material === 'triad' ? 'triads' : 'arpeggios'} up and down`],
@@ -584,6 +614,50 @@ export function NightJam(p: Props) {
             <input type="checkbox" checked={jam.fingerings} onChange={() => p.onJam({ fingerings: !jam.fingerings })} /> Fingerings
           </label>
         )}
+        {play === 'run' && (
+          <select value={jam.pattern} onChange={(e) => p.onJam({ pattern: e.target.value as PatternId })} aria-label="Practice pattern" title="How the notes are run through each chord">
+            {[1, 2, 3, 4, 5].map((level) => (
+              <optgroup key={level} label={`Level ${level}`}>
+                {PATTERNS.filter((x) => x.level === level).map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {'●'.repeat(x.level)}
+                    {'○'.repeat(5 - x.level)} {x.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        )}
+        {play === 'run' && jam.pattern !== 'guide' && (
+          <div className="night-seg" role="group" aria-label="How fast the notes go">
+            {PACES.map((x) => (
+              <button key={x.id} className={jam.pace === x.id ? 'on' : ''} onClick={() => p.onJam({ pace: x.id })}>
+                {x.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {play === 'grips' && (
+          <select value={jam.grip} onChange={(e) => p.onJam({ grip: e.target.value as GripStyle })} aria-label="Kind of chord shape">
+            {GRIP_STYLES.map((x) => (
+              <option key={x.id} value={x.id}>
+                {'●'.repeat(x.level)}
+                {'○'.repeat(5 - x.level)} {x.label}
+              </option>
+            ))}
+          </select>
+        )}
+        {play === 'grips' && jam.grip.startsWith('drop2') && (
+          <select value={jam.gripMotion} onChange={(e) => p.onJam({ gripMotion: e.target.value as 'smooth' | 'climb' })} aria-label="How the shapes move">
+            <option value="smooth">Nearest shape (comping)</option>
+            <option value="climb">Climb the inversions</option>
+          </select>
+        )}
+        {p.songMenu && (
+          <button className={`night-btn night-song-btn${songOpen ? ' on' : ''}`} onClick={() => setSongOpen((x) => !x)} aria-expanded={songOpen} title="Choose a song, change key or tempo, loop a section, reharmonise">
+            ♪ Song
+          </button>
+        )}
         <button className={`night-btn night-view-btn${viewOpen ? ' on' : ''}`} onClick={() => setViewOpen((x) => !x)} aria-expanded={viewOpen} title="Change how the road and its notes look">
           ◐ View
         </button>
@@ -614,6 +688,11 @@ export function NightJam(p: Props) {
         </button>
       </div>
 
+      {hint && (
+        <div className="jam-hint">
+          <b>{hint[0]}</b> {hint[1]}
+        </div>
+      )}
       <div className={`night-stage${fretted ? '' : ' jam-stage'}`}>
         {showSide && (
           <div className="jam-side" aria-label="Fingerings">
@@ -679,6 +758,17 @@ export function NightJam(p: Props) {
         )}
         <div className="jam-road">
           <canvas ref={canvas} className="night-canvas" />
+          {songOpen && p.songMenu && (
+            <div className="night-view night-song" role="dialog" aria-label="Song options">
+              <div className="nv-head">
+                <b>Song</b>
+                <button onClick={() => setSongOpen(false)} aria-label="Close song options">
+                  ✕
+                </button>
+              </div>
+              {p.songMenu}
+            </div>
+          )}
 
           {viewOpen && <NightViewPanel view={view} onView={p.onView} onClose={() => setViewOpen(false)} parts={fretted ? 'notes' : 'all'} />}
 

@@ -11,9 +11,10 @@ import { SubsPanel } from './components/SubsPanel';
 import { TrainerPanel } from './components/TrainerPanel';
 import { ReharmRush } from './components/ReharmRush';
 import { NightJam } from './components/NightJam';
+import { SongMenu } from './components/SongMenu';
 import { CompFn, NightKeys } from './components/NightKeys';
-import { SubId, REHARM_LEVELS, reharmLevel, reharmoniseSome } from './theory/subs';
-import { keyChoices, nearestShift, sliceChart, transposeChart } from './theory/arrange';
+import { SubId, reharmoniseSome } from './theory/subs';
+import { nearestShift, sliceChart, transposeChart } from './theory/arrange';
 import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
 import { YouTubePanel } from './components/YouTubePanel';
@@ -53,7 +54,6 @@ export function App() {
   const looping = !settings.isDrill && settings.loop !== null && arranged.bars.length < parsed.chart.bars.length;
   const reharm = useMemo(() => reharmoniseSome(arranged, settings.subs, settings.reharmEvery), [arranged, settings.subs, settings.reharmEvery]);
   const chart = reharm.chart;
-  const reharmNow = reharmLevel(settings.subs, settings.reharmEvery);
   const tempo = settings.tempo ?? chart.tempo;
   const style: StyleId = settings.style ?? chart.style;
 
@@ -418,6 +418,22 @@ export function App() {
     );
   }
 
+  const songs = PRESETS.map((x) => ({ id: x.id, title: parseChart(x.text).chart.title }));
+  const nightSong = settings.isDrill ? null : (
+    <SongMenu
+      written={parsed.chart}
+      settings={settings}
+      tempo={tempo}
+      update={update}
+      songs={songs}
+      songId={presetId}
+      onSong={(id) => {
+        const preset = PRESETS.find((x) => x.id === id);
+        if (preset) loadChart(preset.text);
+      }}
+    />
+  );
+
   if (night && !nightKeys) {
     return (
       <div className="app">
@@ -438,6 +454,7 @@ export function App() {
           onRegister={(reg) => onRegister(lead.id, reg)}
           onView={(view) => update({ night: { ...settings.night, view } })}
           onExit={leaveNight}
+          songMenu={nightSong}
         />
       </div>
     );
@@ -470,6 +487,7 @@ export function App() {
           onPickBar={(b) => selectSpan(b, 0)}
           onHearChord={onHearChord}
           onExit={leaveNight}
+          songMenu={nightSong}
         />
       </div>
     );
@@ -663,85 +681,7 @@ export function App() {
                 )}
                 {settings.subs.length > 0 && <span className="tag tag-sub">reharmonised · {reharm.changes.length} changes</span>}
               </div>
-              {!settings.isDrill && (
-                <div className="arrange-row">
-                  <label title="Play the whole song in another key. The band, the chart and every view follow.">
-                    <span>Key</span>
-                    <select value={settings.keyShift} onChange={(e) => update({ keyShift: Number(e.target.value) })} aria-label="Key to play in">
-                      {keyChoices(parsed.chart.key).map((k) => (
-                        <option key={k.shift} value={k.shift}>
-                          {k.label}
-                          {k.original ? ' (as written)' : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="arrange-tempo" title="How fast the band plays">
-                    <span>Tempo</span>
-                    <input type="range" min={40} max={300} step={2} value={tempo} onChange={(e) => update({ tempo: Number(e.target.value) })} aria-label="Tempo" />
-                    <b>{tempo}</b>
-                    {settings.tempo !== null && settings.tempo !== parsed.chart.tempo && (
-                      <button className="btn btn-small" onClick={() => update({ tempo: null })} title="Back to the song's own tempo">
-                        ↺ {parsed.chart.tempo}
-                      </button>
-                    )}
-                  </label>
-                  <label title="Play only some of the bars, round and round">
-                    <span>Loop bars</span>
-                    <input type="number" min={1} max={parsed.chart.bars.length} value={(settings.loop?.[0] ?? 0) + 1} onChange={(e) => update({ loop: [Math.max(0, Number(e.target.value) - 1), settings.loop?.[1] ?? parsed.chart.bars.length - 1] })} aria-label="First bar of the loop" />
-                    <span>to</span>
-                    <input type="number" min={1} max={parsed.chart.bars.length} value={(settings.loop?.[1] ?? parsed.chart.bars.length - 1) + 1} onChange={(e) => update({ loop: [settings.loop?.[0] ?? 0, Math.max(0, Number(e.target.value) - 1)] })} aria-label="Last bar of the loop" />
-                    {looping && (
-                      <button className="btn btn-small" onClick={() => update({ loop: null })}>
-                        Whole tune
-                      </button>
-                    )}
-                  </label>
-                  <label title="Stop by itself after this many times through">
-                    <span>Times round</span>
-                    <select value={settings.choruses} onChange={(e) => update({ choruses: Number(e.target.value) })} aria-label="How many times round">
-                      <option value={0}>Keep going</option>
-                      {[1, 2, 3, 4, 6, 8, 12].map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label title="Practice: speed up a little every time round">
-                    <span>Each time round</span>
-                    <select value={settings.practice.tempoStep} onChange={(e) => update({ practice: { ...settings.practice, tempoStep: Number(e.target.value) } })} aria-label="Tempo change each time round">
-                      <option value={0}>same tempo</option>
-                      {[2, 4, 6, 10].map((n) => (
-                        <option key={n} value={n}>
-                          {n} bpm faster
-                        </option>
-                      ))}
-                    </select>
-                    <select value={settings.practice.keyStep} onChange={(e) => update({ practice: { ...settings.practice, keyStep: Number(e.target.value) } })} aria-label="Key change each time round">
-                      <option value={0}>same key</option>
-                      <option value={1}>up a half step</option>
-                      <option value={-1}>down a half step</option>
-                      <option value={2}>up a whole step</option>
-                      <option value={5}>up a 4th</option>
-                      <option value={7}>up a 5th</option>
-                    </select>
-                  </label>
-                </div>
-              )}
-              <div className="reharm-row">
-                <span className="reharm-label" title="Swap in richer chords. Each step adds more moves.">
-                  Reharmonise
-                </span>
-                <div className="seg" role="group" aria-label="How much to reharmonise">
-                  {REHARM_LEVELS.map((l) => (
-                    <button key={l.level} className={reharmNow === l.level ? 'on' : ''} onClick={() => update({ subs: l.subs, reharmEvery: l.every })} title={l.hint}>
-                      {l.label}
-                    </button>
-                  ))}
-                </div>
-                <span className="reharm-hint">{reharmNow === null ? 'Your own mix (set under Chords & harmony).' : REHARM_LEVELS[reharmNow].hint}</span>
-              </div>
+              {!settings.isDrill && <SongMenu written={parsed.chart} settings={settings} tempo={tempo} update={update} />}
               {parsed.warnings.length > 0 && <p className="warn">{parsed.warnings[0]}</p>}
               <ChartGrid chart={chart} display={display} bar={safeBar} span={safeSpan} beatInBar={pos.beatInBar} playing={playing && pos.countIn === null} onSelect={selectSpan} />
 

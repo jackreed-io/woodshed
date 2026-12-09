@@ -1,0 +1,139 @@
+import { Settings } from '../state/settings';
+import { keyChoices } from '../theory/arrange';
+import { Chart } from '../theory/chart';
+import { reharmLevel, REHARM_LEVELS } from '../theory/subs';
+
+interface Props {
+  /** The song as written (before any key change, loop or reharmonisation). */
+  written: Chart;
+  settings: Settings;
+  tempo: number;
+  update: (patch: Partial<Settings>) => void;
+  /** Show a song chooser at the top (for the full-screen views, which have no other one). */
+  songs?: { id: string; title: string }[];
+  songId?: string;
+  onSong?: (id: string) => void;
+}
+
+/** The named sections of a chart ([A], [B] …) as bar ranges, for one-tap loops. */
+export function sectionsOf(chart: Chart): { label: string; from: number; to: number }[] {
+  const out: { label: string; from: number; to: number }[] = [];
+  chart.bars.forEach((b, i) => {
+    if (b.section) out.push({ label: b.section, from: i, to: chart.bars.length - 1 });
+    if (b.section && out.length > 1) out[out.length - 2].to = i - 1;
+  });
+  return out;
+}
+
+/**
+ * Everything about how the song is played: which song, key, tempo, which bars
+ * to loop, how many times round, what changes each time round, and how much to
+ * reharmonise. Used under the song on the Play tab and, with a song chooser,
+ * inside the full-screen night views, so it can all be done from there.
+ */
+export function SongMenu({ written, settings, tempo, update, songs, songId, onSong }: Props) {
+  const bars = written.bars.length;
+  const loop = settings.loop;
+  const looping = loop !== null && !(Math.min(loop[0], loop[1]) <= 0 && Math.max(loop[0], loop[1]) >= bars - 1);
+  const sections = sectionsOf(written);
+  const level = reharmLevel(settings.subs, settings.reharmEvery);
+  const isLoop = (from: number, to: number) => looping && loop !== null && Math.min(loop[0], loop[1]) === from && Math.max(loop[0], loop[1]) === to;
+  return (
+    <div className="song-menu">
+      {songs && onSong && (
+        <label className="song-menu-pick">
+          <span>Song</span>
+          <select value={songId ?? ''} onChange={(e) => onSong(e.target.value)} aria-label="Choose a song">
+            {!songId && <option value="">{written.title}</option>}
+            {songs.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="arrange-row">
+        <label title="Play the whole song in another key. The band, the chart and every view follow.">
+          <span>Key</span>
+          <select value={settings.keyShift} onChange={(e) => update({ keyShift: Number(e.target.value) })} aria-label="Key to play in">
+            {keyChoices(written.key).map((k) => (
+              <option key={k.shift} value={k.shift}>
+                {k.label}
+                {k.original ? ' (as written)' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="arrange-tempo" title="How fast the band plays">
+          <span>Tempo</span>
+          <input type="range" min={40} max={300} step={2} value={tempo} onChange={(e) => update({ tempo: Number(e.target.value) })} aria-label="Tempo" />
+          <b>{tempo}</b>
+          {settings.tempo !== null && settings.tempo !== written.tempo && (
+            <button className="btn btn-small" onClick={() => update({ tempo: null })} title="Back to the song's own tempo">
+              ↺ {written.tempo}
+            </button>
+          )}
+        </label>
+        <div className="arrange-loop" title="Play only some of the bars, round and round, to shed those changes">
+          <span>Loop</span>
+          <button className={`btn btn-small${!looping ? ' on' : ''}`} onClick={() => update({ loop: null })}>
+            Whole tune
+          </button>
+          {sections.map((s) => (
+            <button key={`${s.label}${s.from}`} className={`btn btn-small${isLoop(s.from, s.to) ? ' on' : ''}`} onClick={() => update({ loop: [s.from, s.to] })} title={`Bars ${s.from + 1}–${s.to + 1}`}>
+              {s.label}
+            </button>
+          ))}
+          <span className="arrange-or">bars</span>
+          <input type="number" min={1} max={bars} value={(loop?.[0] ?? 0) + 1} onChange={(e) => update({ loop: [Math.max(0, Number(e.target.value) - 1), loop?.[1] ?? bars - 1] })} aria-label="First bar of the loop" />
+          <span>to</span>
+          <input type="number" min={1} max={bars} value={(loop?.[1] ?? bars - 1) + 1} onChange={(e) => update({ loop: [loop?.[0] ?? 0, Math.max(0, Number(e.target.value) - 1)] })} aria-label="Last bar of the loop" />
+        </div>
+        <label title="Stop by itself after this many times through">
+          <span>Times round</span>
+          <select value={settings.choruses} onChange={(e) => update({ choruses: Number(e.target.value) })} aria-label="How many times round">
+            <option value={0}>Keep going</option>
+            {[1, 2, 3, 4, 6, 8, 12].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label title="Practice: speed up a little, or change key, every time round">
+          <span>Each time round</span>
+          <select value={settings.practice.tempoStep} onChange={(e) => update({ practice: { ...settings.practice, tempoStep: Number(e.target.value) } })} aria-label="Tempo change each time round">
+            <option value={0}>same tempo</option>
+            {[2, 4, 6, 10].map((n) => (
+              <option key={n} value={n}>
+                {n} bpm faster
+              </option>
+            ))}
+          </select>
+          <select value={settings.practice.keyStep} onChange={(e) => update({ practice: { ...settings.practice, keyStep: Number(e.target.value) } })} aria-label="Key change each time round">
+            <option value={0}>same key</option>
+            <option value={1}>up a half step</option>
+            <option value={-1}>down a half step</option>
+            <option value={2}>up a whole step</option>
+            <option value={5}>up a 4th</option>
+            <option value={7}>up a 5th</option>
+          </select>
+        </label>
+      </div>
+      <div className="reharm-row">
+        <span className="reharm-label" title="Swap in richer chords. Each step adds more moves.">
+          Reharmonise
+        </span>
+        <div className="seg" role="group" aria-label="How much to reharmonise">
+          {REHARM_LEVELS.map((l) => (
+            <button key={l.level} className={level === l.level ? 'on' : ''} onClick={() => update({ subs: l.subs, reharmEvery: l.every })} title={l.hint}>
+              {l.label}
+            </button>
+          ))}
+        </div>
+        <span className="reharm-hint">{level === null ? 'Your own mix (set under Chords & harmony).' : REHARM_LEVELS[level].hint}</span>
+      </div>
+    </div>
+  );
+}

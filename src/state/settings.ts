@@ -11,6 +11,8 @@ import { DEFAULT_LEVELS, Levels, Mix } from '../audio/band';
 import { VoicingMode } from '../theory/voicingPlan';
 import { cleanView, DEFAULT_VIEW, HighwayView } from '../components/highway';
 import { DEFAULT_JAM, JamSettings } from '../components/NightJam';
+import { GRIP_STYLES } from '../theory/jam';
+import { PATTERNS } from '../theory/practice';
 
 /** Keep only jam settings that still exist (earlier versions saved other names). */
 function cleanJam(saved: Partial<JamSettings> | undefined): JamSettings {
@@ -21,6 +23,10 @@ function cleanJam(saved: Partial<JamSettings> | undefined): JamSettings {
     where: j.where === 'neck' ? 'neck' : 'position',
     position: Number.isFinite(j.position) ? j.position : DEFAULT_JAM.position,
     stringSet: Number.isFinite(j.stringSet) ? j.stringSet : DEFAULT_JAM.stringSet,
+    pattern: PATTERNS.some((x) => x.id === j.pattern) ? j.pattern : DEFAULT_JAM.pattern,
+    pace: ['quarter', 'eighth', 'triplet'].includes(j.pace) ? j.pace : DEFAULT_JAM.pace,
+    grip: GRIP_STYLES.some((x) => x.id === j.grip) ? j.grip : DEFAULT_JAM.grip,
+    gripMotion: j.gripMotion === 'climb' ? 'climb' : 'smooth',
     layout: j.layout === 'highway' ? 'highway' : 'tab',
     fingerings: j.fingerings !== false,
     notation: j.notation === 'staff' ? 'staff' : 'boxes',

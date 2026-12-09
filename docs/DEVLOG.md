@@ -2,6 +2,34 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.17 — practice patterns with levels, guitar chord shapes and inversions, and a Song menu inside the night views (8 Dec 2026)
+
+Jack asked for the practice side to be fleshed out (ascending, descending and two-octave arpeggios and more, rated by difficulty), extended guitar chords and inversions to learn, looping a section to shed it, and choosing the song and key without leaving the full-screen view. He also pointed at Open Studio and Pickup Music.
+
+What those two do (see docs/RESEARCH-learning-apps.md): both are graded pathways with guided practice, not software you jam with. Open Studio takes one tune and covers it from every angle (voicings, reharms, comping, soloing) with a trio to play along to. Pickup Music's triad pathway goes roots, then inversions, then voice-leading between chords.
+
+- **13 practice patterns, rated level 1 to 5**, for "Run it" on guitar, bass and clarinet:
+  - Level 1: one octave up and down; up from the root; down from the top.
+  - Level 2: 3rds and 7ths only; up one chord, down the next.
+  - Level 3: two octaves; start on each chord tone (arpeggio inversions); skipping in thirds; groups of three; 1-2-3-5 then 3-4-5-7.
+  - Level 4: arpeggio up, scale down; approach each chord tone from a half step below.
+  - Level 5: never restart (carry on from the nearest note at every chord change).
+- **Pace:** quarters, eighths or triplets. With "Each time round: faster" in the Song menu, that is the intensity dial.
+- A line under the toolbar says what the chosen pattern is and why it is worth doing.
+- **Guitar chord shapes, rated too:** shells (1), 9ths and 13ths (2), drop 3 (2), **drop 2 in all four inversions** (3), **drop 2 with the 9th** in place of the root (4). Drop 2 can take the nearest shape each time (comping) or **climb the inversions** up the neck on every chord. The shape being played is joined up and named on the neck (root position, 1st inversion …).
+- **♪ Song, in Night Keys and the night guitar and clarinet views:** choose a song, change key, tempo, loop, times round, what changes each time round, and how much to reharmonise, without leaving full screen.
+- **Loop a section in one tap:** the Loop control has a button for each section of the tune (A, B, C, D) next to the bar numbers. Loop a section, then run any pattern or chord shape over just those changes.
+
+![A practice pattern on guitar: up one chord, down the next](screenshots/practice-pattern-guitar.png)
+![Drop 2, climbing through the inversions of each chord](screenshots/guitar-drop2-inversions.png)
+![Drop 2 with the 9th, on the highway](screenshots/guitar-drop2-ninths.png)
+![A practice pattern on clarinet: arpeggio up, scale down, on the staff](screenshots/practice-pattern-clarinet.png)
+![The Song menu inside night guitar: key, a looped section, reharmonised](screenshots/night-song-menu.png)
+![The Song menu inside Night Keys](screenshots/night-song-menu-keys.png)
+![The Song menu on a phone](screenshots/night-song-menu-phone.png)
+
+**Not done yet** (all on the roadmap): inversion practice on piano in Night Keys; altered and other extended guitar shapes (7♯9, 7♭9, 6/9, m11, quartal); chord shapes for bass; enclosures, triad pairs and other patterns; a guided day-by-day pathway that moves you up the levels; looping by tapping bars on the chart; editing or importing a song from inside the night views.
+
 ## v0.16 — any key, any tempo, loops and practice steps, the iReal Pro way (8 Dec 2026)
 
 Jack wanted to move any song to another key, slow it down, and have the practice features he knows from iReal Pro.

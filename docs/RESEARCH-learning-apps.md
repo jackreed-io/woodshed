@@ -51,3 +51,13 @@ That last point is the pattern across the field: apps ship the **changes** freel
 - **Clarinet**: Clarinet+ is a fingering chart you drive from a staff, with play-along songs and switches for fingerings and note names; tonestro listens and scores pitch and rhythm against sheet music. No note-highway for clarinet turned up. Sources: App Store listings.
 
 What Woodshed took: neck across the bottom with fret lanes and string height (Rocksmith), a still map by position or whole neck with chord-tone jobs (the trainers), a sideways staff with fingerings for clarinet (Clarinet+ / tonestro). Not taken: colour per string (colour already means chord or note job here).
+
+
+## Practice patterns and graded teaching (looked up 8 Dec 2026)
+
+- **Open Studio** (openstudiojazz.com): lessons plus Guided Practice Sessions where you play along with their trio; pathways from beginner to advanced; weekly lessons take one standard and cover voicings, reharms, comping and soloing. Their stated ingredients: ear training, technique, voicings, improvisation, rhythm.
+- **Pickup Music** (pickupmusic.com): Learning Pathways in six grades with daily practice plans. The Triads pathway goes roots and inversions, then voice-leading between chords; the arpeggio class goes triads, four-note chords, then extensions.
+- **TrueFire Guitar Gym**: levelled arpeggio workouts at fixed tempos (40 bpm, 80 bpm): difficulty is partly just tempo.
+- **Standard exercises through changes** (Premier Guitar "Jazz Chops: Arpeggio Blowout", jazzguitar.be "Arpeggio Up, Scale Down", Piano With Jonny "Rock Climber", Guitar Player "Learn Arpeggios in One Hour", Learn Jazz Standards "Chord Tone Exercise"): one-octave arpeggios up and down; alternating direction chord by chord; arpeggio up then scale down; constant eighth notes outlining each chord; the 1-2-3-5 / 3-4-5-7 cells; arpeggios in inversions up the neck.
+
+What Woodshed took: a rated list of patterns, pace as a separate dial, triads and four-note chords with inversions and voice-leading, "one tune, every angle" by looping a section and switching between patterns, shapes and reharmonisation. Not taken: video lessons and human feedback, which are what those services actually sell.

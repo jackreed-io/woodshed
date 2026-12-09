@@ -127,3 +127,35 @@ describe('staff positions for the sideways road', () => {
     expect(staffStep(61, 'D♭') - staffStep(61, 'C♯')).toBe(1);
   });
 });
+
+import { GRIP_STYLES, gripChoices, gripFret, nearestGrip } from '../src/theory/jam';
+
+describe('jam: guitar chord shapes', () => {
+  const frets = (symbol: string, style: Parameters<typeof gripChoices>[1]) => gripChoices(parseChord(symbol)!, style, E_STD).map((g) => g.notes.map((n) => n.fret).join('-'));
+  it('drop 2 gives a shape for each inversion on the top four strings', () => {
+    const g = gripChoices(parseChord('Cmaj7')!, 'drop2', E_STD, 15);
+    expect(g.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(g.map((x) => x.label))).toEqual(new Set(['root position', '1st inversion', '2nd inversion', '3rd inversion']));
+    for (const x of g) {
+      expect(x.notes.map((n) => n.string)).toEqual([2, 3, 4, 5]);
+      expect(new Set(x.notes.map((n) => n.midi % 12))).toEqual(new Set([0, 4, 7, 11]));
+      const f = x.notes.map((n) => n.fret);
+      expect(Math.max(...f) - Math.min(...f)).toBeLessThanOrEqual(4);
+    }
+    // the well-known Cmaj7 drop 2 with the 5th in the bass: x x 5 5 5 7
+    expect(frets('Cmaj7', 'drop2')).toContain('5-5-5-7');
+    expect(g.map(gripFret)).toEqual([...g.map(gripFret)].sort((a, b) => a - b));
+  });
+  it('drop 2 with the 9th swaps the root for the 9th in every shape', () => {
+    for (const x of gripChoices(parseChord('C7')!, 'drop2nine', E_STD)) expect(new Set(x.notes.map((n) => n.midi % 12))).toEqual(new Set([2, 4, 7, 10]));
+  });
+  it('shells and colour chords come from the named shapes', () => {
+    expect(frets('G7', 'shells')).toContain('3-3-4'); // G on the 6th string, F, B
+    expect(gripChoices(parseChord('C7')!, 'colours', E_STD).some((x) => x.notes.some((n) => n.spec === '9'))).toBe(true);
+  });
+  it('picks the nearest shape to the hand, and rates the styles easiest first', () => {
+    const g = gripChoices(parseChord('Cmaj7')!, 'drop2', E_STD);
+    expect(gripFret(nearestGrip(g, 8)!)).toBeGreaterThanOrEqual(7);
+    expect(GRIP_STYLES.map((s) => s.level)).toEqual([...GRIP_STYLES.map((s) => s.level)].sort((a, b) => a - b));
+  });
+});
