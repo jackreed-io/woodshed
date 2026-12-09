@@ -10,7 +10,7 @@ interface Props {
   tempo: number;
   update: (patch: Partial<Settings>) => void;
   /** Show a song chooser at the top (for the full-screen views, which have no other one). */
-  songs?: { id: string; title: string }[];
+  songs?: { id: string; title: string; group?: string }[];
   songId?: string;
   onSong?: (id: string) => void;
 }
@@ -45,10 +45,23 @@ export function SongMenu({ written, settings, tempo, update, songs, songId, onSo
           <span>Song</span>
           <select value={songId ?? ''} onChange={(e) => onSong(e.target.value)} aria-label="Choose a song">
             {!songId && <option value="">{written.title}</option>}
-            {songs.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.title}
-              </option>
+            {songs
+              .filter((s) => !s.group)
+              .map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.title}
+                </option>
+              ))}
+            {[...new Set(songs.map((s) => s.group).filter(Boolean))].map((g) => (
+              <optgroup key={g} label={g}>
+                {songs
+                  .filter((s) => s.group === g)
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title}
+                    </option>
+                  ))}
+              </optgroup>
             ))}
           </select>
         </label>

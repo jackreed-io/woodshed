@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { Note } from 'tonal';
+import { parseChart } from '../src/theory/chart';
+import { degreesToNotes, SIGHT_READING, sightPieceOf } from '../src/theory/sightread';
+
+// A B♭ clarinet reads a whole step above concert pitch.
+const written = (text: string) => parseChart(text).chart.melody.map((n) => Note.fromMidi(n.midi + 2));
+const range = (text: string) => {
+  const m = parseChart(text).chart.melody.map((n) => n.midi + 2);
+  return [Math.min(...m), Math.max(...m)];
+};
+const piece = (id: string) => SIGHT_READING.find((x) => x.id === id)!;
+
+describe('sight-reading pieces', () => {
+  it('turns scale degrees into concert note names', () => {
+    expect(degreesToNotes("3 . 5, [1 2] 1' r", 'Bb', 58)).toBe('D4 . F3 [Bb3 C4] Bb4 r');
+    expect(degreesToNotes('#4 #5, b7', 'Gm', 58)).toBe('E4 F#3 Ab4');
+  });
+
+  it('every piece is a clean chart with a melody for every bar', () => {
+    const ids = new Set<string>();
+    for (const x of SIGHT_READING) {
+      const { chart, warnings } = parseChart(x.text);
+      expect(warnings, x.id).toEqual([]);
+      expect(chart.title, x.id).toBe(x.title);
+      const beats = chart.bars.length * chart.beatsPerBar;
+      const last = chart.melody[chart.melody.length - 1];
+      expect(chart.melody.length, x.id).toBeGreaterThan(6);
+      // the tune ends in the last bar, not before it and not past it
+      expect(last.start + last.beats, x.id).toBeGreaterThan(beats - chart.beatsPerBar);
+      expect(last.start + last.beats, x.id).toBeLessThanOrEqual(beats + 1e-6);
+      for (const b of chart.bars) for (const s of b.spans) expect(s.symbol, x.id).not.toBeNull();
+      expect(ids.has(x.id)).toBe(false);
+      ids.add(x.id);
+      expect(sightPieceOf(x.text)).toBe(x);
+    }
+  });
+
+  it('is ordered by level, and each level stays inside the notes it teaches (as the clarinet reads them)', () => {
+    const levels = SIGHT_READING.map((x) => x.level);
+    expect(levels).toEqual([...levels].sort((a, b) => a - b));
+    expect(new Set(levels)).toEqual(new Set([1, 2, 3, 4, 5]));
+    // written MIDI: E3 = 52 (lowest note), C4 = 60, G4 = 67 (open), B♭4 = 70 (top throat note), G5 = 79
+    const bounds = { 1: [60, 67], 2: [52, 67], 3: [52, 70], 4: [52, 79], 5: [52, 91] };
+    for (const x of SIGHT_READING) {
+      const [lo, hi] = range(x.text);
+      expect(lo, x.id).toBeGreaterThanOrEqual(bounds[x.level][0]);
+      expect(hi, x.id).toBeLessThanOrEqual(bounds[x.level][1]);
+    }
+    // levels 4 and 5 really do cross the break (written B♭4 → B4)
+    for (const x of SIGHT_READING.filter((p) => p.level >= 4 && p.id !== 'sr-greensleeves')) expect(range(x.text)[1], x.id).toBeGreaterThan(70);
+  });
+
+  it('reads as the tunes it says it is', () => {
+    expect(written(piece('sr-hot-cross-buns').text).slice(0, 6)).toEqual(['E4', 'D4', 'C4', 'E4', 'D4', 'C4']);
+    expect(written(piece('sr-ode-to-joy').text).slice(0, 15)).toEqual(['E4', 'E4', 'F4', 'G4', 'G4', 'F4', 'E4', 'D4', 'C4', 'C4', 'D4', 'E4', 'E4', 'D4', 'D4']);
+    expect(written(piece('sr-minuet-in-g').text).slice(0, 8)).toEqual(['D5', 'G4', 'A4', 'B4', 'C5', 'D5', 'G4', 'G4']);
+    expect(written(piece('sr-greensleeves').text).slice(0, 7)).toEqual(['A3', 'C4', 'D4', 'E4', 'Gb4', 'E4', 'D4']);
+    expect(written(piece('sr-largo').text).slice(0, 6)).toEqual(['E5', 'G5', 'G5', 'E5', 'D5', 'C5']);
+  });
+
+  it('keeps time: Ode to Joy has a dotted quarter, an eighth and a half note in bar 4', () => {
+    const { chart } = parseChart(piece('sr-ode-to-joy').text);
+    const bar4 = chart.melody.filter((n) => n.start >= 12 && n.start < 16);
+    expect(bar4.map((n) => [n.start - 12, n.beats])).toEqual([
+      [0, 1.5],
+      [1.5, 0.5],
+      [2, 2],
+    ]);
+    expect(parseChart(piece('sr-minuet-in-g').text).chart.beatsPerBar).toBe(3);
+    expect(parseChart(piece('sr-minuet-in-g').text).chart.bars).toHaveLength(16);
+    expect(parseChart(piece('sr-greensleeves').text).chart.bars).toHaveLength(33);
+  });
+});

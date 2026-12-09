@@ -39,6 +39,8 @@ export interface JamSettings {
   fingerings: boolean;
   /** Clarinet: notes as bars in lanes, or as noteheads on a staff. */
   notation: 'boxes' | 'staff';
+  /** Play the tune: the band plays the written line too, so you can hear whether you match it. */
+  hear: boolean;
 }
 export const DEFAULT_JAM: JamSettings = {
   play: 'free',
@@ -53,6 +55,7 @@ export const DEFAULT_JAM: JamSettings = {
   layout: 'tab',
   fingerings: true,
   notation: 'boxes',
+  hear: true,
 };
 
 interface Props {
@@ -76,6 +79,13 @@ interface Props {
   onExit: () => void;
   /** Song, key, tempo, loop and reharmonise controls, shown in a panel. */
   songMenu?: ReactNode;
+  /** Graded sight-reading pieces to choose from, and the one loaded now (if any). */
+  sight?: {
+    pieces: { id: string; level: number; title: string; focus: string }[];
+    levels: Record<number, string>;
+    currentId?: string;
+    onPick: (id: string) => void;
+  };
 }
 
 const LOOKAHEAD = 14;
@@ -98,6 +108,7 @@ export function NightJam(p: Props) {
   const total = chart.bars.length * chart.beatsPerBar;
   const [viewOpen, setViewOpen] = useState(false);
   const [songOpen, setSongOpen] = useState(false);
+  const [sightOpen, setSightOpen] = useState(false);
   const [hud, setHud] = useState<{
     cur: JamChord | null;
     next: JamChord | null;
@@ -502,6 +513,13 @@ export function NightJam(p: Props) {
   const usesMaterial = play === 'free' || play === 'run';
   // One line saying what the current choice is and why it is worth doing.
   const patternNow = PATTERNS.find((x) => x.id === jam.pattern);
+  // Sight-reading: the piece on the stand, and the ones either side of it.
+  const sightAt = p.sight ? p.sight.pieces.findIndex((x) => x.id === p.sight!.currentId) : -1;
+  const sightNow = p.sight && sightAt >= 0 && play === 'tune' ? p.sight.pieces[sightAt] : null;
+  const sightStep = (d: number) => {
+    const to = p.sight?.pieces[sightAt + d];
+    if (to) p.sight!.onPick(to.id);
+  };
   const gripNow = GRIP_STYLES.find((x) => x.id === jam.grip);
   const hint: [string, string] | null =
     play === 'run' && patternNow
@@ -510,7 +528,9 @@ export function NightJam(p: Props) {
         ? [`Level ${gripNow.level} · ${gripNow.label}.`, gripNow.about + (jam.gripMotion === 'climb' && jam.grip.startsWith('drop2') ? ' Each chord climbs through its shapes.' : '')]
         : play === 'free'
           ? [`${MATERIALS.find((m) => m.id === material)?.label}.`, MATERIALS.find((m) => m.id === material)?.hint ?? '']
-          : null;
+          : sightNow
+            ? [`Level ${sightNow.level} · ${sightNow.title}.`, sightNow.focus]
+            : null;
   const plays: [JamPlay, string][] = [
     ['free', 'Free jam: show what fits'],
     ['run', `Run the ${material === 'scale' ? 'scales' : material === 'triad' ? 'triads' : 'arpeggios'} up and down`],
@@ -653,6 +673,25 @@ export function NightJam(p: Props) {
             <option value="climb">Climb the inversions</option>
           </select>
         )}
+        {play === 'tune' && (
+          <label className={`night-check jam-check${jam.hear ? ' on' : ''}`} title="The band plays the tune along with you, so you can hear whether you match it">
+            <input type="checkbox" checked={jam.hear} onChange={() => p.onJam({ hear: !jam.hear })} /> Hear it
+          </label>
+        )}
+        {p.sight && (
+          <button
+            className={`night-btn night-sight-btn${sightOpen ? ' on' : ''}`}
+            onClick={() => {
+              setSightOpen((x) => !x);
+              setSongOpen(false);
+              setViewOpen(false);
+            }}
+            aria-expanded={sightOpen}
+            title="Short graded pieces to read, each with a backing track"
+          >
+            ♫ Sight-read
+          </button>
+        )}
         {p.songMenu && (
           <button className={`night-btn night-song-btn${songOpen ? ' on' : ''}`} onClick={() => setSongOpen((x) => !x)} aria-expanded={songOpen} title="Choose a song, change key or tempo, loop a section, reharmonise">
             ♪ Song
@@ -689,8 +728,23 @@ export function NightJam(p: Props) {
       </div>
 
       {hint && (
-        <div className="jam-hint">
-          <b>{hint[0]}</b> {hint[1]}
+        <div className={`jam-hint${sightNow ? ' jam-hint-sight' : ''}`}>
+          <span>
+            <b>{hint[0]}</b> {hint[1]}
+          </span>
+          {sightNow && (
+            <span className="jam-steps">
+              <button onClick={() => sightStep(-1)} disabled={sightAt <= 0} aria-label="Previous piece">
+                ◂ Back
+              </button>
+              <i>
+                {sightAt + 1} of {p.sight!.pieces.length}
+              </i>
+              <button onClick={() => sightStep(1)} disabled={sightAt >= p.sight!.pieces.length - 1} aria-label="Next piece">
+                Next ▸
+              </button>
+            </span>
+          )}
         </div>
       )}
       <div className={`night-stage${fretted ? '' : ' jam-stage'}`}>
@@ -767,6 +821,39 @@ export function NightJam(p: Props) {
                 </button>
               </div>
               {p.songMenu}
+            </div>
+          )}
+
+          {sightOpen && p.sight && (
+            <div className="night-view night-sight" role="dialog" aria-label="Sight-reading pieces">
+              <div className="nv-head">
+                <b>Sight-reading, with a backing track</b>
+                <button onClick={() => setSightOpen(false)} aria-label="Close sight-reading pieces">
+                  ✕
+                </button>
+              </div>
+              {[1, 2, 3, 4, 5].map((level) => (
+                <div key={level} className="sight-level">
+                  <div className="nv-label">
+                    Level {level} · {p.sight!.levels[level]}
+                  </div>
+                  {p.sight!.pieces
+                    .filter((x) => x.level === level)
+                    .map((x) => (
+                      <button
+                        key={x.id}
+                        className={`sight-piece${x.id === p.sight!.currentId ? ' on' : ''}`}
+                        onClick={() => {
+                          p.sight!.onPick(x.id);
+                          setSightOpen(false);
+                        }}
+                      >
+                        <b>{x.title}</b>
+                        <span>{x.focus}</span>
+                      </button>
+                    ))}
+                </div>
+              ))}
             </div>
           )}
 

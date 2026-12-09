@@ -2,6 +2,30 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.18 — sight-reading pieces for clarinet, with backing tracks (8 Dec 2026)
+
+Jack, on clarinet: "give some great little backing tracks with sightreading night clarinet exercises for melody and scales etc. … getting notes & fingerings down while playing along".
+
+- **♫ Sight-read** (new button in night clarinet): 22 short pieces in five levels, in the order a clarinettist meets the notes.
+  - Level 1, left hand only (C to G): Three notes, Hot Cross Buns, Au clair de la lune, Five notes, Mary Had a Little Lamb.
+  - Level 2, low register: Jingle Bells, Down to low G, Aura Lee, Ode to Joy, Low F and E, G major scale.
+  - Level 3, throat notes and low scales: Throat notes G A B♭, Frère Jacques, Twinkle Twinkle, F major scale.
+  - Level 4, over the break: A to B, C major across the break, Largo (Dvořák), Greensleeves.
+  - Level 5, both registers: C major in thirds, G major two octaves, Minuet in G.
+- Each has its own backing (swing, bossa, ballad, shuffle or straight, drums, bass and piano) and a starting tempo; − and + change it.
+- Picking one puts it on the staff as "Play the tune", with the fingering for the note to play now and the next one beside it. A line under the toolbar says which notes it teaches, with **Back** and **Next** to step through the list.
+- **Hear it**: the band plays the tune along with you, so you can hear whether you match. Untick it to test yourself.
+- **Quick notes get room on the staff.** When a line has eighth notes or triplets, the road shows fewer beats so the noteheads and sharps no longer overlap (this also helps "Run it" patterns on the staff).
+- The pieces are ordinary charts in concert pitch, so they are also in the song list on the main screen (with printed sheet music there) and for the other instruments, and key change, loop and "faster each time round" from the Song menu all work on them.
+- All tunes were first published before 1929.
+
+![The list of sight-reading pieces, on a phone](screenshots/sight-read-list-phone.png)
+![Ode to Joy on a phone: staff, fingering now and next, Back and Next](screenshots/sight-read-ode-phone.png)
+![Minuet in G: quick notes over the break](screenshots/sight-read-minuet.png)
+![Greensleeves in the low register](screenshots/sight-read-greensleeves.png)
+
+**Not done yet:** a clef and key signature on the night staff; note lengths drawn as real notation (stems, flags, rests) rather than a tail behind each notehead; the Sight-read button for guitar, bass and piano; listening to what you play and marking it right or wrong; freshly generated pieces so there is always something unseen to read.
+
 ## v0.17 — practice patterns with levels, guitar chord shapes and inversions, and a Song menu inside the night views (8 Dec 2026)
 
 Jack asked for the practice side to be fleshed out (ascending, descending and two-octave arpeggios and more, rated by difficulty), extended guitar chords and inversions to learn, looping a section to shed it, and choosing the song and key without leaving the full-screen view. He also pointed at Open Studio and Pickup Music.

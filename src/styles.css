@@ -545,6 +545,21 @@ details.also { background: var(--panel); }
 .jam-corner { top: auto; bottom: 14px; }
 .jam-hint { flex: none; padding: 5px 14px 7px; font-size: 13px; color: #c9c6ee; background: rgba(9, 11, 32, 0.96); border-bottom: 1px solid rgba(140, 130, 255, 0.18); }
 .jam-hint b { color: #f1efff; font-weight: 700; }
+.jam-hint-sight { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.jam-hint-sight > span:first-child { flex: 1 1 260px; }
+.jam-steps { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.jam-steps i { font-style: normal; font-size: 12px; color: #9c98c9; }
+.jam-steps button { min-height: 34px; padding: 4px 12px; border-radius: 10px; border: 1px solid rgba(160, 150, 255, 0.4); background: rgba(255, 255, 255, 0.07); color: #e8e6ff; font-size: 13.5px; font-weight: 700; }
+.jam-steps button:disabled { opacity: 0.35; }
+.night-btn.night-sight-btn { border-color: rgba(242, 184, 75, 0.6); color: #f6cf85; }
+.night-btn.night-sight-btn.on { border-color: #f2b84b; color: #f2b84b; }
+.night-view.night-sight { left: 12px; right: auto; width: min(460px, calc(100% - 24px)); }
+.sight-level { display: flex; flex-direction: column; gap: 5px; }
+.sight-piece { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 11px; border-radius: 11px; border: 1px solid rgba(160, 150, 255, 0.22); background: rgba(255, 255, 255, 0.045); color: #e8e6ff; }
+.sight-piece b { font-size: 14.5px; }
+.sight-piece span { font-size: 12.5px; color: #b6b2dc; line-height: 1.35; }
+.sight-piece:hover { border-color: #a99cff; }
+.sight-piece.on { border-color: #7fd6a2; background: rgba(127, 214, 162, 0.1); }
 .night-key { display: inline-flex; flex-wrap: wrap; gap: 3px 10px; font-size: 12px; color: #c9c6ee; align-items: center; }
 .night-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 2px; }
 .jam-topright { top: 6px; right: 10px; }

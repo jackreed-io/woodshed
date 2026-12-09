@@ -30,6 +30,7 @@ function cleanJam(saved: Partial<JamSettings> | undefined): JamSettings {
     layout: j.layout === 'highway' ? 'highway' : 'tab',
     fingerings: j.fingerings !== false,
     notation: j.notation === 'staff' ? 'staff' : 'boxes',
+    hear: j.hear !== false,
   };
 }
 

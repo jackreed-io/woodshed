@@ -19,6 +19,7 @@ import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
 import { YouTubePanel } from './components/YouTubePanel';
 import { PRESETS } from './data/presets';
+import { SIGHT_LEVELS, SIGHT_READING } from './theory/sightread';
 import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS, registerOf } from './instruments/defs';
 import { writtenContext } from './instruments/transpose';
 import { locate, nextChange, parseChart, STYLES, StyleId } from './theory/chart';
@@ -106,13 +107,15 @@ export function App() {
   const nightLine = useMemo(() => (chart.melody.length ? chart.melody : buildExercise(chart, chart.key, 'guide', 60)), [chart]);
   const nightFingers = useMemo(() => pianoFingering(nightLine.map((n) => n.midi), 'R'), [nightLine]);
 
+  // On the jam road, "Play the tune" shows the written melody; the band plays that same line when asked to.
+  const jamTune = night && !nightKeys && settings.night.jam.play === 'tune';
   const bandState = (): BandState => ({
     chart,
     style,
     tempo,
-    mix: nightKeys ? { ...settings.mix, keys: true } : settings.mix,
+    mix: nightKeys ? { ...settings.mix, keys: true } : jamTune ? { ...settings.mix, melody: settings.night.jam.hear } : settings.mix,
     countIn: settings.countIn,
-    line: nightKeys ? nightLine : bandLine,
+    line: nightKeys || jamTune ? nightLine : bandLine,
     comp: nightKeys ? (step) => nightComp.current?.(step) ?? null : null,
     levels: settings.levels,
   });
@@ -368,7 +371,7 @@ export function App() {
     () => buildToneSet({ chord: leadCtx.symbol ? parseChord(leadCtx.symbol) : null, key: leadCtx.key, layers: settings.layers }).tones,
     [leadCtx.symbol, leadCtx.key, settings.layers],
   );
-  const presetId = PRESETS.find((p) => p.text === settings.chartText)?.id ?? '';
+  const presetId = PRESETS.find((p) => p.text === settings.chartText)?.id ?? SIGHT_READING.find((p) => p.text === settings.chartText)?.id ?? '';
   const beatDots = Array.from({ length: chart.beatsPerBar }, (_, i) => i);
   const ytWaiting = settings.source === 'youtube' && !ytControls;
 
@@ -418,7 +421,24 @@ export function App() {
     );
   }
 
-  const songs = PRESETS.map((x) => ({ id: x.id, title: parseChart(x.text).chart.title }));
+  const songs: { id: string; title: string; group?: string }[] = [...PRESETS.map((x) => ({ id: x.id, title: parseChart(x.text).chart.title })), ...SIGHT_READING.map((x) => ({ id: x.id, title: x.title, group: `Sight-reading · level ${x.level}` }))];
+  const pickSong = (id: string) => {
+    const text = PRESETS.find((x) => x.id === id)?.text ?? SIGHT_READING.find((x) => x.id === id)?.text;
+    if (text) loadChart(text);
+  };
+  // Sight-reading pieces go on the stand as the tune, on a staff; the player can switch back to boxes.
+  const sight =
+    lead.id === 'clarinet'
+      ? {
+          pieces: SIGHT_READING,
+          levels: SIGHT_LEVELS,
+          currentId: settings.isDrill ? undefined : SIGHT_READING.find((x) => x.text === settings.chartText)?.id,
+          onPick: (id: string) => {
+            const x = SIGHT_READING.find((s) => s.id === id);
+            if (x) update({ chartText: x.text, tempo: null, style: null, barOneAt: 0, isDrill: false, keyShift: 0, loop: null, night: { ...settings.night, jam: { ...settings.night.jam, play: 'tune', notation: 'staff' } } });
+          },
+        }
+      : undefined;
   const nightSong = settings.isDrill ? null : (
     <SongMenu
       written={parsed.chart}
@@ -427,10 +447,7 @@ export function App() {
       update={update}
       songs={songs}
       songId={presetId}
-      onSong={(id) => {
-        const preset = PRESETS.find((x) => x.id === id);
-        if (preset) loadChart(preset.text);
-      }}
+      onSong={pickSong}
     />
   );
 
@@ -455,6 +472,7 @@ export function App() {
           onView={(view) => update({ night: { ...settings.night, view } })}
           onExit={leaveNight}
           songMenu={nightSong}
+          sight={sight}
         />
       </div>
     );
@@ -652,12 +670,21 @@ export function App() {
                   <span className="step-num">1</span> Choose a song
                 </h2>
                 <div className="song-pick">
-                  <select value={presetId} onChange={(e) => { const p = PRESETS.find((x) => x.id === e.target.value); if (p) loadChart(p.text); }} aria-label="Choose a song">
+                  <select value={presetId} onChange={(e) => pickSong(e.target.value)} aria-label="Choose a song">
                     {!presetId && <option value="">{chart.title}</option>}
                     {PRESETS.map((p) => (
                       <option key={p.id} value={p.id}>
                         {parseChart(p.text).chart.title}
                       </option>
+                    ))}
+                    {[1, 2, 3, 4, 5].map((level) => (
+                      <optgroup key={level} label={`Sight-reading · level ${level}`}>
+                        {SIGHT_READING.filter((x) => x.level === level).map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.title}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                   <button className="btn" onClick={() => setEditing(true)}>

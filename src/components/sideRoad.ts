@@ -57,7 +57,14 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   // ── geometry ──────────────────────────────────────────────────────────
   const railW = small ? 46 : 72;
   const playX = railW + 8;
-  const ahead = o.ahead ?? (small ? 5 : 9);
+  // On a staff, quick notes need room to be read: when the line has notes shorter than a beat, show fewer beats.
+  let gap = 1;
+  if (staff) {
+    const starts = [...new Set(o.events.filter((e) => e.label === null && e.plan.voicing.notes.length > 0).map((e) => e.start))].sort((x, y) => x - y);
+    for (let i = 1; i < starts.length; i++) if (starts[i] - starts[i - 1] > 0.05) gap = Math.min(gap, starts[i] - starts[i - 1]);
+    gap = Math.max(0.25, gap);
+  }
+  const ahead = o.ahead ?? (small ? 5 : 9) * (staff ? Math.max(0.62, 0.4 + 0.6 * gap) : 1);
   const ppb = (W - playX - 6) / ahead;
   const topPad = small ? 62 : 74; // room for the chord names travelling along the top
   const botPad = 10;
@@ -199,8 +206,9 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
       const text = textOf(n);
       if (staff) {
         // a notehead with a tail for how long it lasts
-        const ry = rowH * 0.92;
-        const rx = ry * 1.3;
+        // noteheads never touch: the quickest notes of the line set how wide a head can be
+        const rx = Math.min(rowH * 0.92 * 1.3, Math.max(7, (gap * ppb - (small ? 10 : 14)) / 2));
+        const ry = rx / 1.3;
         ctx.fillStyle = hsl(hue, 90, 62, 0.3 * alpha);
         ctx.fillRect(x0, y - ry * 0.32, Math.max(0, x1 - x0), ry * 0.64);
         const step = staffStep(n.midi, n.name ?? flatName(n.midi));
