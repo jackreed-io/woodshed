@@ -1,3 +1,4 @@
+import { JazzLevel } from '../theory/jazzup';
 import { useCallback, useEffect, useState } from 'react';
 import { PRESETS } from '../data/presets';
 import { InstrumentId } from '../instruments/defs';
@@ -31,6 +32,7 @@ function cleanJam(saved: Partial<JamSettings> | undefined): JamSettings {
     fingerings: j.fingerings !== false,
     notation: j.notation === 'staff' ? 'staff' : 'boxes',
     hear: j.hear !== false,
+    motion: j.motion === 'page' ? 'page' : 'scroll',
   };
 }
 
@@ -90,6 +92,8 @@ export interface Settings {
   songText: string;
   /** Night Keys (piano voicing highway) choices. */
   night: { mode: VoicingMode; melody: 'bars' | 'notes' | 'off'; hear: boolean; bass: boolean; view: HighwayView; jam: JamSettings };
+  /** How far the band jazzes up the written chords (0 = as written). */
+  jazz: JazzLevel;
   /** Band part volumes. */
   levels: Levels;
 }
@@ -130,6 +134,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tab: 'play',
   songText: PRESETS[0].text,
   night: { mode: 'lush', melody: 'bars', hear: true, bass: true, view: DEFAULT_VIEW, jam: DEFAULT_JAM },
+  jazz: 0,
   levels: DEFAULT_LEVELS,
 };
 

@@ -12,6 +12,8 @@ import { TrainerPanel } from './components/TrainerPanel';
 import { ReharmRush } from './components/ReharmRush';
 import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
+import { BandMenu } from './components/BandMenu';
+import { jazzUp, JazzLevel } from './theory/jazzup';
 import { CompFn, NightKeys } from './components/NightKeys';
 import { SubId, reharmoniseSome } from './theory/subs';
 import { nearestShift, sliceChart, transposeChart } from './theory/arrange';
@@ -53,7 +55,10 @@ export function App() {
     return settings.loop ? sliceChart(inKey, settings.loop[0], settings.loop[1]) : inKey;
   }, [parsed.chart, settings.keyShift, settings.loop, settings.isDrill]);
   const looping = !settings.isDrill && settings.loop !== null && arranged.bars.length < parsed.chart.bars.length;
-  const reharm = useMemo(() => reharmoniseSome(arranged, settings.subs, settings.reharmEvery), [arranged, settings.subs, settings.reharmEvery]);
+  // The band can jazz up plain changes (richer chords, turnarounds) before any hand-picked reharmonisation.
+  const jazz: JazzLevel = settings.jazz === 1 || settings.jazz === 2 ? settings.jazz : 0;
+  const jazzed = useMemo(() => (settings.isDrill ? arranged : jazzUp(arranged, jazz)), [arranged, jazz, settings.isDrill]);
+  const reharm = useMemo(() => reharmoniseSome(jazzed, settings.subs, settings.reharmEvery), [jazzed, settings.subs, settings.reharmEvery]);
   const chart = reharm.chart;
   const tempo = settings.tempo ?? chart.tempo;
   const style: StyleId = settings.style ?? chart.style;
@@ -201,6 +206,17 @@ export function App() {
         setPlaying(false);
       }
     }
+  };
+
+  /** Stop and go back to the top (the play button pauses: it carries on from the bar it stopped in). */
+  const stopPlay = () => {
+    if (settings.source === 'youtube') {
+      if (playing) ytControls?.toggle();
+      return;
+    }
+    band.stop();
+    setPlaying(false);
+    setPos({ bar: 0, span: 0, beatInBar: 0, countIn: null });
   };
 
   const selectSpan = (bar: number, span: number) => {
@@ -435,7 +451,7 @@ export function App() {
           currentId: settings.isDrill ? undefined : SIGHT_READING.find((x) => x.text === settings.chartText)?.id,
           onPick: (id: string) => {
             const x = SIGHT_READING.find((s) => s.id === id);
-            if (x) update({ chartText: x.text, tempo: null, style: null, barOneAt: 0, isDrill: false, keyShift: 0, loop: null, night: { ...settings.night, jam: { ...settings.night.jam, play: 'tune', notation: 'staff' } } });
+            if (x) update({ chartText: x.text, tempo: null, barOneAt: 0, isDrill: false, keyShift: 0, loop: null, night: { ...settings.night, jam: { ...settings.night.jam, play: 'tune', notation: 'staff' } } });
           },
         }
       : undefined;
@@ -448,6 +464,19 @@ export function App() {
       songs={songs}
       songId={presetId}
       onSong={pickSong}
+    />
+  );
+
+  const nightBand = (
+    <BandMenu
+      style={style}
+      own={parsed.chart.style}
+      chosen={settings.style !== null}
+      onStyle={(s) => update({ style: s })}
+      jazz={jazz}
+      onJazz={(level) => update({ jazz: level })}
+      mix={settings.mix}
+      onMix={(mix) => update({ mix })}
     />
   );
 
@@ -471,7 +500,9 @@ export function App() {
           onRegister={(reg) => onRegister(lead.id, reg)}
           onView={(view) => update({ night: { ...settings.night, view } })}
           onExit={leaveNight}
+          onStop={stopPlay}
           songMenu={nightSong}
+          bandMenu={nightBand}
           sight={sight}
         />
       </div>
@@ -505,7 +536,9 @@ export function App() {
           onPickBar={(b) => selectSpan(b, 0)}
           onHearChord={onHearChord}
           onExit={leaveNight}
+          onStop={stopPlay}
           songMenu={nightSong}
+          bandMenu={nightBand}
         />
       </div>
     );

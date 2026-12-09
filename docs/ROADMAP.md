@@ -30,6 +30,8 @@ Piano track; instrument-first tabs; Reharm Rush; Night Keys; Bye Bye Blackbird; 
 
 Open on the night views: which guitar layout to keep as the default (Tab or Highway); a treble clef and key signature on the clarinet staff; pentatonic and blues as a fourth thing to work on.
 
+**Band and page view, not yet here (asked for 8 Dec):** the page view (still notes, moving line) for guitar tab and Night Keys, and two lines at once so a phone shows more than one bar; more feels (waltz, funk, Latin, two-feel); jazz changes that also check the melody; minor-key turnarounds; how busy the piano comps; band volume sliders in the Band menu.
+
 **Sight-reading, not yet here:** a clef and key signature on the night staff; real note values (stems, flags, rests) on the night staff; the Sight-read list for guitar, bass and piano, with levels that suit each; listening through the microphone and marking notes right or wrong; generated pieces so there is always something unseen; more tunes (blues heads, klezmer, simple jazz lines).
 
 **Practice, not yet here (asked for 8 Dec):** inversion practice on piano in Night Keys (closed 7th chords and rootless shapes through their inversions); altered and other extended guitar shapes (7♯9, 7♭9, 6/9, m11, quartal); chord shapes for bass; more patterns (enclosures from above and below, triad pairs, three-notes-per-string scales across the neck); a guided pathway that moves you up the levels day by day and remembers what you have done; looping by tapping bars on the chart or the road; editing or importing a song from inside the night views; scoring what you play.

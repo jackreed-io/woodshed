@@ -20,6 +20,12 @@ export interface SideRoadOptions {
   low: number;
   high: number;
   notation: 'boxes' | 'staff';
+  /**
+   * 'scroll': the music moves and is played as it reaches the ladder.
+   * 'page': the music stays still, a page at a time, and a line moves across it
+   * (the next bar is shown faintly at the right edge, to read ahead into).
+   */
+  motion?: 'scroll' | 'page';
   /** Beats of music visible to the right of the play line. */
   ahead?: number;
   marks?: MarkMode;
@@ -53,6 +59,7 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   const hueOf = (rootPc: number, spec: DegreeSpec) => (byJob ? JOB_HUES[spec] : chordHue(rootPc));
   const hsl = (h: number, s: number, l: number, a: number) => `hsla(${h}, ${s}%, ${l}%, ${Math.max(0, Math.min(1, a))})`;
   const small = W < 700;
+  const page = o.motion === 'page';
 
   // ── geometry ──────────────────────────────────────────────────────────
   const railW = small ? 46 : 72;
@@ -64,8 +71,15 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     for (let i = 1; i < starts.length; i++) if (starts[i] - starts[i - 1] > 0.05) gap = Math.min(gap, starts[i] - starts[i - 1]);
     gap = Math.max(0.25, gap);
   }
-  const ahead = o.ahead ?? (small ? 5 : 9) * (staff ? Math.max(0.62, 0.4 + 0.6 * gap) : 1);
-  const ppb = (W - playX - 6) / ahead;
+  const ahead = o.ahead ?? (small ? 5 : 9) * (staff && !page ? Math.max(0.62, 0.4 + 0.6 * gap) : 1);
+  // A page is whole bars, plus a peek at what follows it.
+  const pageLen = page ? Math.max(1, Math.floor(ahead / o.beatsPerBar)) * o.beatsPerBar : 0;
+  const peek = page ? Math.max(1, Math.min(o.beatsPerBar, ahead - pageLen)) : 0;
+  const shown = page ? pageLen + peek : ahead;
+  const lead = page ? (small ? 16 : 26) : 0; // room for the first note of a page and its sharp or flat
+  const pageStart = page ? Math.floor(Math.max(0, now) / pageLen) * pageLen : now;
+  const pageEnd = pageStart + pageLen;
+  const ppb = (W - playX - 6 - lead) / shown;
   const topPad = small ? 62 : 74; // room for the chord names travelling along the top
   const botPad = 10;
   // rows: one per semitone (boxes), or one per staff step (staff)
@@ -78,7 +92,7 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   const rowOfMidi = (m: number) => m - o.low;
   const rowOfNote = (n: { midi: number; name?: string }) => (staff ? staffStep(n.midi, n.name ?? flatName(n.midi)) - loStep : rowOfMidi(n.midi));
   const yOfRow = (r: number) => H - botPad - slack / 2 - (r + 0.5) * rowH;
-  const xOf = (beat: number) => playX + (beat - now) * ppb;
+  const xOf = (beat: number) => playX + lead + (beat - pageStart) * ppb;
 
   // ── night sky ─────────────────────────────────────────────────────────
   const sky = ctx.createLinearGradient(0, 0, W, 0);
@@ -141,7 +155,7 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     ctx.fillText(o.marker.label, W - 8, y - 4);
   }
   // beats and bar lines
-  for (let b = Math.ceil(now); b < now + ahead + 1; b++) {
+  for (let b = Math.ceil(pageStart - 1e-6); b < pageStart + shown + (page ? 0.01 : 1); b++) {
     const x = xOf(b);
     const bar = ((b % o.beatsPerBar) + o.beatsPerBar) % o.beatsPerBar === 0;
     ctx.strokeStyle = `rgba(190, 200, 255, ${bar ? 0.42 : 0.1})`;
@@ -152,8 +166,8 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     ctx.stroke();
   }
 
-  const visible = o.events.filter((e) => e.end > now && e.start - now < ahead + 1).sort((a, b) => a.start - b.start);
-  const current = visible.filter((e) => e.start <= now);
+  const visible = o.events.filter((e) => (page ? e.end > pageStart + 1e-6 && e.start < pageStart + shown : e.end > now && e.start - now < ahead + 1)).sort((a, b) => a.start - b.start);
+  const current = visible.filter((e) => e.start <= now && e.end > now);
   const next = visible.find((e) => e.start > now && e.plan.voicing.notes.length > 0);
 
   // ── chord names travel along the top, like on a lead sheet ────────────
@@ -164,17 +178,19 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     ctx.clip();
     for (const e of visible) {
       if (e.label === null) continue;
-      const playing = e.start <= now;
+      const playing = e.start <= now && e.end > now;
+      const gone = e.end <= now;
       const size = small ? 22 : 30;
       ctx.font = `800 ${size}px ${FONT}`;
       ctx.textAlign = 'left';
       const text = pretty(e.label ?? e.plan.symbol);
       // the chord being played stays pinned at the play line until the next one pushes it out
       const tw = ctx.measureText(text).width;
-      const x = playing ? Math.min(playX + 8, xOf(e.end) - tw - 14) : xOf(e.start) + 8;
-      ctx.fillStyle = byJob ? `rgba(236, 234, 255, ${playing ? 1 : 0.7})` : `hsla(${chordHue(e.plan.chord.rootPc)}, 100%, 78%, ${playing ? 1 : 0.75})`;
+      const x = page ? xOf(Math.max(e.start, pageStart)) + 8 : playing ? Math.min(playX + 8, xOf(e.end) - tw - 14) : xOf(e.start) + 8;
+      const na = playing ? 1 : gone ? 0.4 : e.start >= pageEnd && page ? 0.45 : 0.75;
+      ctx.fillStyle = byJob ? `rgba(236, 234, 255, ${na})` : `hsla(${chordHue(e.plan.chord.rootPc)}, 100%, 78%, ${na})`;
       ctx.fillText(text, x, topPad - 14);
-      if (!playing) {
+      if (page ? e.start > pageStart + 1e-6 : !playing) {
         ctx.strokeStyle = 'rgba(190, 200, 255, 0.5)';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -194,13 +210,14 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   ctx.clip();
   for (const e of [...visible].reverse()) {
     const hueRoot = e.plan.chord.rootPc;
-    const playing = e.start <= now;
+    const playing = e.start <= now && e.end > now;
     const isNext = e === next;
-    const alpha = playing ? 1 : isNext ? 0.95 : 0.78;
+    // on a page: what has been played fades, and the peek at the next page is faint until it is turned to
+    const alpha = playing ? 1 : e.end <= now ? 0.32 : page && e.start >= pageEnd - 1e-6 ? 0.42 : isNext ? 0.95 : 0.78;
     for (const n of e.plan.voicing.notes) {
       const hue = hueOf(hueRoot, n.spec);
       const y = yOfRow(rowOfNote(n));
-      const x0 = xOf(e.start);
+      const x0 = xOf(page ? Math.max(e.start, pageStart) : e.start);
       const x1 = xOf(e.end) - 3;
       const root = n.spec === '1';
       const text = textOf(n);
@@ -373,15 +390,35 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
       ctx.stroke();
     }
   }
-  // play line
+  // play line: fixed at the ladder when the music scrolls, travelling across the page when it does not
+  const lineX = page ? xOf(Math.max(now, pageStart)) : playX;
+  if (page) {
+    // where this page ends and the peek at the next one begins
+    const ex = xOf(pageEnd);
+    ctx.fillStyle = 'rgba(3, 4, 14, 0.38)';
+    ctx.fillRect(ex, topPad, W - ex, H - topPad - botPad);
+    ctx.font = `700 10px ${FONT}`;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(200, 196, 240, 0.7)';
+    ctx.fillText('next ▸', ex + 6, H - botPad - 6);
+  }
   ctx.save();
-  ctx.shadowColor = 'rgba(255,255,255,0.9)';
+  ctx.shadowColor = page ? 'rgba(255, 214, 120, 0.95)' : 'rgba(255,255,255,0.9)';
   ctx.shadowBlur = 14;
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = page ? 'rgba(255, 224, 150, 0.95)' : 'rgba(255,255,255,0.9)';
+  ctx.lineWidth = page ? 3 : 2.5;
   ctx.beginPath();
-  ctx.moveTo(playX, topPad - 6);
-  ctx.lineTo(playX, H - botPad + 4);
+  ctx.moveTo(lineX, topPad - 6);
+  ctx.lineTo(lineX, H - botPad + 4);
   ctx.stroke();
+  if (page) {
+    ctx.fillStyle = 'rgba(255, 224, 150, 0.95)';
+    ctx.beginPath();
+    ctx.moveTo(lineX - 7, topPad - 12);
+    ctx.lineTo(lineX + 7, topPad - 12);
+    ctx.lineTo(lineX, topPad - 2);
+    ctx.closePath();
+    ctx.fill();
+  }
   ctx.restore();
 }

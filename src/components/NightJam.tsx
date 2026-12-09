@@ -13,6 +13,7 @@ import { ClarinetDiagram } from './ClarinetDiagram';
 import { drawFretRoad, FretEvent, FretNote } from './fretRoad';
 import { chordColor, HighwayEvent, HighwayView, jobColor, RoadNote } from './highway';
 import { NightViewPanel } from './NightViewPanel';
+import { Pick } from './Pick';
 import { drawSideRoad } from './sideRoad';
 
 /** What comes down the road. */
@@ -41,6 +42,8 @@ export interface JamSettings {
   notation: 'boxes' | 'staff';
   /** Play the tune: the band plays the written line too, so you can hear whether you match it. */
   hear: boolean;
+  /** Clarinet: the notes come to you, or they stay put on a page and a line moves across them. */
+  motion: 'scroll' | 'page';
 }
 export const DEFAULT_JAM: JamSettings = {
   play: 'free',
@@ -56,6 +59,7 @@ export const DEFAULT_JAM: JamSettings = {
   fingerings: true,
   notation: 'boxes',
   hear: true,
+  motion: 'scroll',
 };
 
 interface Props {
@@ -72,6 +76,10 @@ interface Props {
   registerId: string;
   view: HighwayView;
   onTogglePlay: () => void;
+  /** Stop and go back to the top. */
+  onStop: () => void;
+  /** Feel, chords and who plays, shown in a panel. */
+  bandMenu?: ReactNode;
   onTempo: (bpm: number) => void;
   onJam: (patch: Partial<JamSettings>) => void;
   onRegister: (id: string) => void;
@@ -109,6 +117,7 @@ export function NightJam(p: Props) {
   const [viewOpen, setViewOpen] = useState(false);
   const [songOpen, setSongOpen] = useState(false);
   const [sightOpen, setSightOpen] = useState(false);
+  const [bandOpen, setBandOpen] = useState(false);
   const [hud, setHud] = useState<{
     cur: JamChord | null;
     next: JamChord | null;
@@ -375,6 +384,7 @@ export function NightJam(p: Props) {
     tuning,
     notation: jam.notation,
     layout: jam.layout,
+    motion: jam.motion,
   });
   live.current = {
     getBeat: p.getBeat,
@@ -387,6 +397,7 @@ export function NightJam(p: Props) {
     tuning,
     notation: jam.notation,
     layout: jam.layout,
+    motion: jam.motion,
   };
 
   useEffect(() => {
@@ -438,7 +449,8 @@ export function NightJam(p: Props) {
             });
           } else {
             const events: HighwayEvent[] = [];
-            for (let k = pass; k * s.total < now + LOOKAHEAD; k++)
+            // a page can begin before the top of this time round, so keep the round before as well
+            for (let k = Math.max(0, pass - 1); k * s.total < now + LOOKAHEAD; k++)
               for (const e of s.built.keys)
                 events.push({
                   ...e,
@@ -453,6 +465,7 @@ export function NightJam(p: Props) {
               low: s.built.range.low,
               high: s.built.range.high,
               notation: s.notation,
+              motion: s.motion,
               marks: v.marks,
               colour: v.colour,
               chordNames: v.chordNames,
@@ -500,7 +513,10 @@ export function NightJam(p: Props) {
   const nameColor = (rootPc: number, light: number) => (byJob ? '#f1efff' : chordColor(rootPc, 1, light));
   // Cadences are found in concert pitch; name their key the way this instrument reads it.
   const inWrittenKey = (label: string) =>
-    def.transpose % 12 === 0 ? label : label.replace(/ in ([A-G][♭♯b#]?) (major|minor)/, (_, tonic: string, mode: 'major' | 'minor') => ` in ${keyLabel(transposeKey({ tonic: tonic.replace('♭', 'b').replace('♯', '#'), mode }, def.transpose))}`);
+    def.transpose % 12 === 0
+      ? label
+      : label.replace(/ in ([A-G][♭♯b#]?) (major|minor)/, (_, tonic: string, mode: 'major' | 'minor') => ` in ${keyLabel(transposeKey({ tonic: tonic.replace('♭', 'b').replace('♯', '#'), mode }, def.transpose))}`)
+      .replace(/ heading for ([A-G][♭♯b#]?)$/, (_, tonic: string) => ` heading for ${pretty(transposeKey({ tonic: tonic.replace('♭', 'b').replace('♯', '#'), mode: 'major' }, def.transpose).tonic)}`);
   const tones = cur ? materialTones(cur.chord, cur.key, material).filter((t) => !t.soft) : [];
   // Clarinet: what the fingering panel shows. One note at a time when a line is being played, otherwise the chord's notes.
   const single = !fretted && play !== 'free';
@@ -515,7 +531,8 @@ export function NightJam(p: Props) {
   const patternNow = PATTERNS.find((x) => x.id === jam.pattern);
   // Sight-reading: the piece on the stand, and the ones either side of it.
   const sightAt = p.sight ? p.sight.pieces.findIndex((x) => x.id === p.sight!.currentId) : -1;
-  const sightNow = p.sight && sightAt >= 0 && play === 'tune' ? p.sight.pieces[sightAt] : null;
+  const sightPiece = p.sight && sightAt >= 0 ? p.sight.pieces[sightAt] : null;
+  const sightNow = play === 'tune' ? sightPiece : null;
   const sightStep = (d: number) => {
     const to = p.sight?.pieces[sightAt + d];
     if (to) p.sight!.onPick(to.id);
@@ -542,8 +559,11 @@ export function NightJam(p: Props) {
   return (
     <div className="night">
       <div className="night-bar">
-        <button className={`night-play${p.playing ? ' on' : ''}`} onClick={p.onTogglePlay} aria-label={p.playing ? 'Stop' : 'Play'}>
-          {p.playing ? '■' : '▶'}
+        <button className={`night-play${p.playing ? ' on' : ''}`} onClick={p.onTogglePlay} aria-label={p.playing ? 'Pause' : 'Play'} title={p.playing ? 'Pause: carry on from this bar' : 'Play'}>
+          {p.playing ? '❚❚' : '▶'}
+        </button>
+        <button className="night-stop" onClick={p.onStop} aria-label="Stop and go back to the start" title="Stop and go back to the start">
+          ■
         </button>
         <div className="night-tempo">
           <button onClick={() => p.onTempo(Math.max(30, p.tempo - 4))} aria-label="Slower">
@@ -554,13 +574,13 @@ export function NightJam(p: Props) {
             +
           </button>
         </div>
-        <select value={play} onChange={(e) => p.onJam({ play: e.target.value as JamPlay })} aria-label="What comes down the road">
+        <Pick value={play} onChange={(e) => p.onJam({ play: e.target.value as JamPlay })} aria-label="What comes down the road">
           {plays.map(([id, label]) => (
             <option key={id} value={id}>
               {label}
             </option>
           ))}
-        </select>
+        </Pick>
         {usesMaterial && (
           <div className="night-seg" role="group" aria-label="What to work on">
             {MATERIALS.map((m) => (
@@ -571,7 +591,7 @@ export function NightJam(p: Props) {
           </div>
         )}
         {fretted && play !== 'grips' && (
-          <select
+          <Pick
             value={jam.where === 'neck' ? 'neck' : String(jam.position)}
             onChange={(e) =>
               e.target.value === 'neck'
@@ -589,25 +609,25 @@ export function NightJam(p: Props) {
                 {ordinal(f)}
               </option>
             ))}
-          </select>
+          </Pick>
         )}
         {fretted && usesMaterial && material === 'triad' && strings.length > 3 && (
-          <select value={stringSet} onChange={(e) => p.onJam({ stringSet: Number(e.target.value) })} aria-label="Which three strings" title="Triads are learned three strings at a time">
+          <Pick value={stringSet} onChange={(e) => p.onJam({ stringSet: Number(e.target.value) })} aria-label="Which three strings" title="Triads are learned three strings at a time">
             {Array.from({ length: strings.length - 2 }, (_, k) => strings.length - 3 - k).map((low) => (
               <option key={low} value={low}>
                 Strings {tuning[low + 2]}–{tuning[low + 1]}–{tuning[low]}
               </option>
             ))}
-          </select>
+          </Pick>
         )}
         {!fretted && play !== 'tune' && (
-          <select value={register.id} onChange={(e) => p.onRegister(e.target.value)} aria-label="Register">
+          <Pick value={register.id} onChange={(e) => p.onRegister(e.target.value)} aria-label="Register">
             {def.registers.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.label}
               </option>
             ))}
-          </select>
+          </Pick>
         )}
         {fretted && (
           <div className="night-seg" role="group" aria-label="Layout">
@@ -630,12 +650,22 @@ export function NightJam(p: Props) {
           </div>
         )}
         {!fretted && (
+          <div className="night-seg" role="group" aria-label="What moves">
+            <button className={jam.motion === 'scroll' ? 'on' : ''} onClick={() => p.onJam({ motion: 'scroll' })} title="The notes come to you">
+              Scroll
+            </button>
+            <button className={jam.motion === 'page' ? 'on' : ''} onClick={() => p.onJam({ motion: 'page' })} title="The notes stay still and a line moves across them, like reading a page">
+              Page
+            </button>
+          </div>
+        )}
+        {!fretted && (
           <label className={`night-check jam-check${jam.fingerings ? ' on' : ''}`}>
             <input type="checkbox" checked={jam.fingerings} onChange={() => p.onJam({ fingerings: !jam.fingerings })} /> Fingerings
           </label>
         )}
         {play === 'run' && (
-          <select value={jam.pattern} onChange={(e) => p.onJam({ pattern: e.target.value as PatternId })} aria-label="Practice pattern" title="How the notes are run through each chord">
+          <Pick value={jam.pattern} onChange={(e) => p.onJam({ pattern: e.target.value as PatternId })} aria-label="Practice pattern" title="How the notes are run through each chord">
             {[1, 2, 3, 4, 5].map((level) => (
               <optgroup key={level} label={`Level ${level}`}>
                 {PATTERNS.filter((x) => x.level === level).map((x) => (
@@ -646,7 +676,7 @@ export function NightJam(p: Props) {
                 ))}
               </optgroup>
             ))}
-          </select>
+          </Pick>
         )}
         {play === 'run' && jam.pattern !== 'guide' && (
           <div className="night-seg" role="group" aria-label="How fast the notes go">
@@ -658,20 +688,20 @@ export function NightJam(p: Props) {
           </div>
         )}
         {play === 'grips' && (
-          <select value={jam.grip} onChange={(e) => p.onJam({ grip: e.target.value as GripStyle })} aria-label="Kind of chord shape">
+          <Pick value={jam.grip} onChange={(e) => p.onJam({ grip: e.target.value as GripStyle })} aria-label="Kind of chord shape">
             {GRIP_STYLES.map((x) => (
               <option key={x.id} value={x.id}>
                 {'●'.repeat(x.level)}
                 {'○'.repeat(5 - x.level)} {x.label}
               </option>
             ))}
-          </select>
+          </Pick>
         )}
         {play === 'grips' && jam.grip.startsWith('drop2') && (
-          <select value={jam.gripMotion} onChange={(e) => p.onJam({ gripMotion: e.target.value as 'smooth' | 'climb' })} aria-label="How the shapes move">
+          <Pick value={jam.gripMotion} onChange={(e) => p.onJam({ gripMotion: e.target.value as 'smooth' | 'climb' })} aria-label="How the shapes move">
             <option value="smooth">Nearest shape (comping)</option>
             <option value="climb">Climb the inversions</option>
-          </select>
+          </Pick>
         )}
         {play === 'tune' && (
           <label className={`night-check jam-check${jam.hear ? ' on' : ''}`} title="The band plays the tune along with you, so you can hear whether you match it">
@@ -685,11 +715,27 @@ export function NightJam(p: Props) {
               setSightOpen((x) => !x);
               setSongOpen(false);
               setViewOpen(false);
+              setBandOpen(false);
             }}
             aria-expanded={sightOpen}
             title="Short graded pieces to read, each with a backing track"
           >
             ♫ Sight-read
+          </button>
+        )}
+        {p.bandMenu && (
+          <button
+            className={`night-btn night-band-btn${bandOpen ? ' on' : ''}`}
+            onClick={() => {
+              setBandOpen((x) => !x);
+              setSightOpen(false);
+              setSongOpen(false);
+              setViewOpen(false);
+            }}
+            aria-expanded={bandOpen}
+            title="How the band plays: feel, jazzier chords, who plays. Changes while it plays."
+          >
+            ♬ Band
           </button>
         )}
         {p.songMenu && (
@@ -727,13 +773,26 @@ export function NightJam(p: Props) {
         </button>
       </div>
 
-      {hint && (
-        <div className={`jam-hint${sightNow ? ' jam-hint-sight' : ''}`}>
+      {(hint || sightPiece) && (
+        <div className={`jam-hint${sightPiece ? ' jam-hint-sight' : ''}`}>
           <span>
-            <b>{hint[0]}</b> {hint[1]}
+            {sightPiece && !sightNow && <b>{sightPiece.title}. </b>}
+            {hint && (
+              <>
+                <b>{hint[0]}</b> {hint[1]}
+              </>
+            )}
           </span>
-          {sightNow && (
+          {sightPiece && (
             <span className="jam-steps">
+              <span className="night-seg" role="group" aria-label="Read the tune or improvise over it">
+                <button className={play === 'tune' ? 'on' : ''} onClick={() => p.onJam({ play: 'tune', notation: 'staff' })} title="The written tune, to read">
+                  Read it
+                </button>
+                <button className={play !== 'tune' ? 'on' : ''} onClick={() => p.onJam({ play: 'free', notation: 'boxes' })} title="Same tune and band, but the road shows the notes that fit each chord, to improvise with">
+                  Riff on it
+                </button>
+              </span>
               <button onClick={() => sightStep(-1)} disabled={sightAt <= 0} aria-label="Previous piece">
                 ◂ Back
               </button>
@@ -854,6 +913,18 @@ export function NightJam(p: Props) {
                     ))}
                 </div>
               ))}
+            </div>
+          )}
+
+          {bandOpen && p.bandMenu && (
+            <div className="night-view night-band" role="dialog" aria-label="Band options">
+              <div className="nv-head">
+                <b>The band</b>
+                <button onClick={() => setBandOpen(false)} aria-label="Close band options">
+                  ✕
+                </button>
+              </div>
+              {p.bandMenu}
             </div>
           )}
 

@@ -2,6 +2,7 @@ import { Settings } from '../state/settings';
 import { keyChoices } from '../theory/arrange';
 import { Chart } from '../theory/chart';
 import { reharmLevel, REHARM_LEVELS } from '../theory/subs';
+import { Pick } from './Pick';
 
 interface Props {
   /** The song as written (before any key change, loop or reharmonisation). */
@@ -43,7 +44,7 @@ export function SongMenu({ written, settings, tempo, update, songs, songId, onSo
       {songs && onSong && (
         <label className="song-menu-pick">
           <span>Song</span>
-          <select value={songId ?? ''} onChange={(e) => onSong(e.target.value)} aria-label="Choose a song">
+          <Pick value={songId ?? ''} onChange={(e) => onSong(e.target.value)} aria-label="Choose a song">
             {!songId && <option value="">{written.title}</option>}
             {songs
               .filter((s) => !s.group)
@@ -63,20 +64,20 @@ export function SongMenu({ written, settings, tempo, update, songs, songId, onSo
                   ))}
               </optgroup>
             ))}
-          </select>
+          </Pick>
         </label>
       )}
       <div className="arrange-row">
         <label title="Play the whole song in another key. The band, the chart and every view follow.">
           <span>Key</span>
-          <select value={settings.keyShift} onChange={(e) => update({ keyShift: Number(e.target.value) })} aria-label="Key to play in">
+          <Pick value={settings.keyShift} onChange={(e) => update({ keyShift: Number(e.target.value) })} aria-label="Key to play in">
             {keyChoices(written.key).map((k) => (
               <option key={k.shift} value={k.shift}>
                 {k.label}
                 {k.original ? ' (as written)' : ''}
               </option>
             ))}
-          </select>
+          </Pick>
         </label>
         <label className="arrange-tempo" title="How fast the band plays">
           <span>Tempo</span>
@@ -105,33 +106,33 @@ export function SongMenu({ written, settings, tempo, update, songs, songId, onSo
         </div>
         <label title="Stop by itself after this many times through">
           <span>Times round</span>
-          <select value={settings.choruses} onChange={(e) => update({ choruses: Number(e.target.value) })} aria-label="How many times round">
+          <Pick value={settings.choruses} onChange={(e) => update({ choruses: Number(e.target.value) })} aria-label="How many times round">
             <option value={0}>Keep going</option>
             {[1, 2, 3, 4, 6, 8, 12].map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>
             ))}
-          </select>
+          </Pick>
         </label>
         <label title="Practice: speed up a little, or change key, every time round">
           <span>Each time round</span>
-          <select value={settings.practice.tempoStep} onChange={(e) => update({ practice: { ...settings.practice, tempoStep: Number(e.target.value) } })} aria-label="Tempo change each time round">
+          <Pick value={settings.practice.tempoStep} onChange={(e) => update({ practice: { ...settings.practice, tempoStep: Number(e.target.value) } })} aria-label="Tempo change each time round">
             <option value={0}>same tempo</option>
             {[2, 4, 6, 10].map((n) => (
               <option key={n} value={n}>
                 {n} bpm faster
               </option>
             ))}
-          </select>
-          <select value={settings.practice.keyStep} onChange={(e) => update({ practice: { ...settings.practice, keyStep: Number(e.target.value) } })} aria-label="Key change each time round">
+          </Pick>
+          <Pick value={settings.practice.keyStep} onChange={(e) => update({ practice: { ...settings.practice, keyStep: Number(e.target.value) } })} aria-label="Key change each time round">
             <option value={0}>same key</option>
             <option value={1}>up a half step</option>
             <option value={-1}>down a half step</option>
             <option value={2}>up a whole step</option>
             <option value={5}>up a 4th</option>
             <option value={7}>up a 5th</option>
-          </select>
+          </Pick>
         </label>
       </div>
       <div className="reharm-row">

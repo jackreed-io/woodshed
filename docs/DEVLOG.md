@@ -2,6 +2,28 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.19 — a band you can change while it plays, a page view with a moving line, pause and stop (8 Dec 2026)
+
+Jack, after an evening of sight-reading on clarinet: once he has a melody down he wants to riff on it "like it's a fun jazz song" (Aura Lee invites that, Frère Jacques does not), changing how the band plays from the full-screen view, live. He also wants the notes to stay still with a line moving across them, as in Guitar Pro, to build real reading; a stop button as well as pause; and the drop-downs at the top were sometimes hard to click.
+
+- **♬ Band** (new button in every night view). Everything in it changes while the band is playing, without stopping it:
+  - **Feel:** Swing, Bossa, Ballad, Shuffle or Straight. A feel you choose stays as you step through the sight-reading pieces; "Back to the tune's own" undoes it.
+  - **Chords:** As written, **Jazz chords** (the same chords made richer: 6ths, 7ths, 9ths) or **Jazz changes** (also adds movement: bars that sit on the home chord become I–vi–ii–V turnarounds, a bar of V gets its ii in front, and the home chord leans into the chord that follows). Frère Jacques goes from six bars of one chord to C6 Am7 | Dm7 G9 | Em7 Am7 | Dm7 G9.
+  - **Who plays:** drums, bass, piano on or off.
+- **Read it / Riff on it** beside Back and Next: Riff keeps the tune and the band but shows the notes that fit each chord instead of the melody, to improvise with.
+- **Page view** (Scroll / Page, clarinet): the notes stay put, a gold line moves across them, and the page turns when the line reaches the end. The next bar is shown faintly at the right edge to read ahead into. Notes already played fade.
+- **Pause and stop.** The big button now pauses and carries on from the bar you stopped in; the new ■ goes back to the start.
+- **Drop-downs fixed.** While the band played, every drop-down had its selection rewritten about nine times a second (measured: 46 rewrites in 5 seconds), which makes an open list jump or close. They are now left alone unless their value really changes (0 rewrites).
+- The cadence card names the key the player reads for "ii–V heading for …" too.
+
+![Page view: the notes stay still and the gold line moves](screenshots/page-view.png)
+![Page view on a phone](screenshots/page-view-phone.png)
+![The Band menu, changed while playing: swing, jazz changes](screenshots/band-menu.png)
+![Riff on it: Frère Jacques with jazz changes, showing the notes that fit](screenshots/riff-on-it.png)
+![Paused mid-tune: play carries on from here, the square goes back to the start](screenshots/pause-and-stop.png)
+
+**Not done yet:** the page view for guitar tab and Night Keys; two lines of music at once in the page view (a phone shows one bar at a time); more feels (waltz, funk, Latin, a slower two-feel); jazz changes for tunes in minor keys beyond the ii in front of V; a setting for how busy the piano comps. Jazz changes are written to fit the harmony, not the melody, so with "Hear it" on a melody note can rub against a new chord.
+
 ## v0.18 — sight-reading pieces for clarinet, with backing tracks (8 Dec 2026)
 
 Jack, on clarinet: "give some great little backing tracks with sightreading night clarinet exercises for melody and scales etc. … getting notes & fingerings down while playing along".

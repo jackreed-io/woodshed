@@ -7,6 +7,7 @@ import { LineNote, noteAt } from '../theory/melody';
 import { keyboardRange, PlannedChord, planSpan, planVoicings, VOICING_MODES, VoicingMode } from '../theory/voicingPlan';
 import { chordColor, drawHighway, HighwayEvent, HighwayView, jobColor } from './highway';
 import { NightViewPanel } from './NightViewPanel';
+import { Pick } from './Pick';
 import { Player } from './Player';
 import { SheetMusic } from './SheetMusic';
 
@@ -32,6 +33,10 @@ interface Props {
   /** The band's pianist reads its part from here while this view is open. */
   compRef: MutableRefObject<CompFn | null>;
   onTogglePlay: () => void;
+  /** Stop and go back to the top. */
+  onStop: () => void;
+  /** Feel, chords and who plays, shown in a panel. */
+  bandMenu?: ReactNode;
   onTempo: (bpm: number) => void;
   onMode: (m: VoicingMode) => void;
   onMelody: (v: MelodyView) => void;
@@ -77,6 +82,7 @@ export function NightKeys(p: Props) {
   const [midi, setMidi] = useState<'off' | 'on' | 'none' | 'blocked'>('off');
   const [viewOpen, setViewOpen] = useState(false);
   const [songOpen, setSongOpen] = useState(false);
+  const [bandOpen, setBandOpen] = useState(false);
   const [score, setScore] = useState({ hit: 0, seen: 0, streak: 0 });
   const held = useRef(new Set<number>());
   const results = useRef(new Map<string, 'hit' | 'miss'>());
@@ -297,8 +303,11 @@ export function NightKeys(p: Props) {
   return (
     <div className="night">
       <div className="night-bar">
-        <button className={`night-play${p.playing ? ' on' : ''}`} onClick={p.onTogglePlay} aria-label={p.playing ? 'Stop' : 'Play'}>
-          {p.playing ? '■' : '▶'}
+        <button className={`night-play${p.playing ? ' on' : ''}`} onClick={p.onTogglePlay} aria-label={p.playing ? 'Pause' : 'Play'} title={p.playing ? 'Pause: carry on from this bar' : 'Play'}>
+          {p.playing ? '❚❚' : '▶'}
+        </button>
+        <button className="night-stop" onClick={p.onStop} aria-label="Stop and go back to the start" title="Stop and go back to the start">
+          ■
         </button>
         <div className="night-tempo">
           <button onClick={() => p.onTempo(Math.max(30, p.tempo - 4))} aria-label="Slower">
@@ -309,13 +318,13 @@ export function NightKeys(p: Props) {
             +
           </button>
         </div>
-        <select value={mode} onChange={(e) => p.onMode(e.target.value as VoicingMode)} aria-label="Voicings" title={VOICING_MODES.find((m) => m.id === mode)?.hint}>
+        <Pick value={mode} onChange={(e) => p.onMode(e.target.value as VoicingMode)} aria-label="Voicings" title={VOICING_MODES.find((m) => m.id === mode)?.hint}>
           {VOICING_MODES.map((m) => (
             <option key={m.id} value={m.id}>
               {m.label}
             </option>
           ))}
-        </select>
+        </Pick>
         {shuffling && (
           <button className="night-btn" onClick={() => setSeed((s) => s + 1)} title="Deal a new set of voicings">
             ⟳ Reshuffle
@@ -337,6 +346,11 @@ export function NightKeys(p: Props) {
         <button className={`night-btn night-midi${midi === 'on' ? ' on' : ''}`} onClick={connectMidi} title="Connect a MIDI keyboard to have your chords checked">
           {midi === 'on' ? `MIDI ✓ ${score.hit}/${score.seen}${score.streak > 1 ? ` · ${score.streak} in a row` : ''}` : midi === 'none' ? 'No MIDI keyboard found' : midi === 'blocked' ? 'MIDI not allowed here' : 'Connect MIDI'}
         </button>
+        {p.bandMenu && (
+          <button className={`night-btn night-band-btn${bandOpen ? ' on' : ''}`} onClick={() => setBandOpen((x) => !x)} aria-expanded={bandOpen} title="How the band plays: feel, jazzier chords, who plays. Changes while it plays.">
+            ♬ Band
+          </button>
+        )}
         {p.songMenu && (
           <button className={`night-btn night-song-btn${songOpen ? ' on' : ''}`} onClick={() => setSongOpen((x) => !x)} aria-expanded={songOpen} title="Choose a song, change key or tempo, loop a section, reharmonise">
             ♪ Song
@@ -363,6 +377,17 @@ export function NightKeys(p: Props) {
 
       <div className="night-stage">
         <canvas ref={canvas} className="night-canvas" />
+        {bandOpen && p.bandMenu && (
+          <div className="night-view night-band" role="dialog" aria-label="Band options">
+            <div className="nv-head">
+              <b>The band</b>
+              <button onClick={() => setBandOpen(false)} aria-label="Close band options">
+                ✕
+              </button>
+            </div>
+            {p.bandMenu}
+          </div>
+        )}
         {songOpen && p.songMenu && (
           <div className="night-view night-song" role="dialog" aria-label="Song options">
             <div className="nv-head">
