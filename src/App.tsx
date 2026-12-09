@@ -12,7 +12,7 @@ import { TrainerPanel } from './components/TrainerPanel';
 import { ReharmRush } from './components/ReharmRush';
 import { NightJam } from './components/NightJam';
 import { CompFn, NightKeys } from './components/NightKeys';
-import { reharmonise, SubId } from './theory/subs';
+import { SubId, REHARM_LEVELS, reharmLevel, reharmoniseSome } from './theory/subs';
 import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
 import { YouTubePanel } from './components/YouTubePanel';
@@ -43,8 +43,9 @@ const LEGEND: Role[] = ['root', 'third', 'fifth', 'seventh', 'extension', 'blue'
 export function App() {
   const [settings, update] = useSettings();
   const parsed = useMemo(() => parseChart(settings.chartText), [settings.chartText]);
-  const reharm = useMemo(() => reharmonise(parsed.chart, settings.subs), [parsed.chart, settings.subs]);
+  const reharm = useMemo(() => reharmoniseSome(parsed.chart, settings.subs, settings.reharmEvery), [parsed.chart, settings.subs, settings.reharmEvery]);
   const chart = reharm.chart;
+  const reharmNow = reharmLevel(settings.subs, settings.reharmEvery);
   const tempo = settings.tempo ?? chart.tempo;
   const style: StyleId = settings.style ?? chart.style;
 
@@ -401,14 +402,12 @@ export function App() {
           playing={playing}
           countIn={pos.countIn}
           tempo={tempo}
-          road={settings.night.jam.road}
-          position={settings.night.jam.position}
+          jam={settings.night.jam}
           registerId={leadRegister.id}
           view={settings.night.view}
           onTogglePlay={togglePlay}
           onTempo={(t) => update({ tempo: t })}
-          onRoad={(road) => update({ night: { ...settings.night, jam: { ...settings.night.jam, road } } })}
-          onPosition={(position) => update({ night: { ...settings.night, jam: { ...settings.night.jam, position } } })}
+          onJam={(patch) => update({ night: { ...settings.night, jam: { ...settings.night.jam, ...patch } } })}
           onRegister={(reg) => onRegister(lead.id, reg)}
           onView={(view) => update({ night: { ...settings.night, view } })}
           onExit={leaveNight}
@@ -634,6 +633,19 @@ export function App() {
                   </div>
                 )}
                 {settings.subs.length > 0 && <span className="tag tag-sub">reharmonised · {reharm.changes.length} changes</span>}
+              </div>
+              <div className="reharm-row">
+                <span className="reharm-label" title="Swap in richer chords. Each step adds more moves.">
+                  Reharmonise
+                </span>
+                <div className="seg" role="group" aria-label="How much to reharmonise">
+                  {REHARM_LEVELS.map((l) => (
+                    <button key={l.level} className={reharmNow === l.level ? 'on' : ''} onClick={() => update({ subs: l.subs, reharmEvery: l.every })} title={l.hint}>
+                      {l.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="reharm-hint">{reharmNow === null ? 'Your own mix (set under Chords & harmony).' : REHARM_LEVELS[reharmNow].hint}</span>
               </div>
               {parsed.warnings.length > 0 && <p className="warn">{parsed.warnings[0]}</p>}
               <ChartGrid chart={chart} display={display} bar={safeBar} span={safeSpan} beatInBar={pos.beatInBar} playing={playing && pos.countIn === null} onSelect={selectSpan} />

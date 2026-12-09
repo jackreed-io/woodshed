@@ -157,3 +157,124 @@ export function pickGrip(chord: ParsedChord, aroundFret: number, shapeIds: strin
   return best;
 }
 export { gripBase };
+
+// ── what to practise over each chord ────────────────────────────────────
+
+/** Which notes of a chord's sound to work on. */
+export type Material = 'arpeggio' | 'triad' | 'scale';
+export const MATERIALS: { id: Material; label: string; hint: string }[] = [
+  { id: 'arpeggio', label: 'Arpeggios', hint: 'The chord tones: root, 3rd, 5th, 7th. The safest notes to land on.' },
+  { id: 'triad', label: 'Triads', hint: 'Just root, 3rd and 5th, as three-note shapes.' },
+  { id: 'scale', label: 'Scales', hint: 'The scale that goes with each chord; chord tones stay bright, the rest are softer.' },
+];
+
+/** The tones of a chord for one kind of material. Scale tones outside the chord are marked soft. */
+export function materialTones(chord: ParsedChord, key: Key, material: Material): FitTone[] {
+  const all = fitTones(chord, key);
+  if (material === 'scale') return all;
+  const chordTones = all.filter((t) => !t.soft);
+  return material === 'triad' ? chordTones.filter((t) => t.spec === '1' || t.spec === '3' || t.spec === '5') : chordTones;
+}
+
+export interface RunStep {
+  /** Beats from the top of the chart. */
+  start: number;
+  beats: number;
+  /** Index into `chords`. */
+  chord: number;
+  /** Index into that chord's pool. */
+  pick: number;
+}
+
+/**
+ * A practice line that runs up and down through each chord's notes in steady
+ * notes (eighths by default), turning round at the top and bottom, and carrying
+ * on from the nearest note when the chord changes — so the line flows through
+ * the changes instead of restarting on every root.
+ * `pools[i]` is the pitches available on chord i, lowest first.
+ */
+export function runThrough(chords: { start: number; beats: number }[], pools: number[][], beatsPerNote = 0.5): RunStep[] {
+  const out: RunStep[] = [];
+  let last: number | null = null;
+  let dir = 1;
+  chords.forEach((c, i) => {
+    const pool = pools[i];
+    if (!pool.length) return;
+    const count = Math.max(1, Math.round(c.beats / beatsPerNote));
+    // start on the pool note nearest the last one played (or the lowest root-most note at the very start)
+    let at = 0;
+    if (last !== null) {
+      let best = Infinity;
+      pool.forEach((m, k) => {
+        const d = Math.abs(m - last!) + (m === last ? 0.5 : 0);
+        if (d < best) {
+          best = d;
+          at = k;
+        }
+      });
+    }
+    for (let n = 0; n < count; n++) {
+      out.push({ start: c.start + n * beatsPerNote, beats: beatsPerNote, chord: i, pick: at });
+      last = pool[at];
+      if (pool.length > 1) {
+        if (at + dir >= pool.length || at + dir < 0) dir = -dir;
+        at += dir;
+      }
+    }
+  });
+  return out;
+}
+
+/** Positions to visit when a run travels up and down the neck: one box per chord. */
+export function neckTour(count: number, stops: number[] = [0, 2, 5, 7, 9, 12, 9, 7, 5, 2]): number[] {
+  return Array.from({ length: count }, (_, i) => stops[i % stops.length]);
+}
+
+/** One spot per pitch inside a fret box, lowest pitch first, for a set of pitch classes. */
+export function boxPool(pcs: number[], strings: number[], loFret: number, hiFret: number): NeckSpot[] {
+  const byMidi = new Map<number, NeckSpot>();
+  const mid = (loFret + hiFret) / 2;
+  for (const pc of pcs)
+    for (const s of neckSpots(pc, strings, loFret, hiFret)) {
+      const had = byMidi.get(s.midi);
+      if (!had || Math.abs(s.fret - mid) < Math.abs(had.fret - mid)) byMidi.set(s.midi, s);
+    }
+  return [...byMidi.values()].sort((a, b) => a.midi - b.midi);
+}
+
+export interface TriadShape {
+  /** 0 = root position, 1 = first inversion (3rd on the bottom), 2 = second inversion (5th on the bottom). */
+  inversion: number;
+  /** Three spots, lowest string first. */
+  spots: (NeckSpot & { tone: FitTone })[];
+}
+
+/**
+ * Close-position triads on three neighbouring strings, all the way up the neck.
+ * Each inversion sits a few frets above the last, which is how triads are
+ * usually learned: one string set, three shapes, repeating at the octave.
+ */
+export function triadShapes(chord: ParsedChord, key: Key, strings: number[], lowestString: number, maxFret = 15): TriadShape[] {
+  const tones = materialTones(chord, key, 'triad');
+  if (tones.length < 3 || lowestString + 2 >= strings.length) return [];
+  const out: TriadShape[] = [];
+  for (let inv = 0; inv < 3; inv++) {
+    const order = [tones[inv % 3], tones[(inv + 1) % 3], tones[(inv + 2) % 3]];
+    for (let f0 = 0; f0 <= maxFret; f0++) {
+      if (mod12(strings[lowestString] + f0) !== order[0].pc) continue;
+      const spots: TriadShape['spots'] = [{ string: lowestString, fret: f0, midi: strings[lowestString] + f0, tone: order[0] }];
+      let ok = true;
+      for (let k = 1; k < 3 && ok; k++) {
+        const s = lowestString + k;
+        const prev = spots[k - 1].midi;
+        let found = -1;
+        for (let f = 0; f <= maxFret; f++) if (mod12(strings[s] + f) === order[k].pc && strings[s] + f > prev && strings[s] + f - prev < 12) found = found < 0 ? f : found;
+        if (found < 0) ok = false;
+        else spots.push({ string: s, fret: found, midi: strings[s] + found, tone: order[k] });
+      }
+      const frets = spots.map((s) => s.fret);
+      if (ok && Math.max(...frets) - Math.min(...frets) <= 4) out.push({ inversion: inv, spots });
+    }
+  }
+  return out.sort((a, b) => a.spots[0].fret - b.spots[0].fret);
+}

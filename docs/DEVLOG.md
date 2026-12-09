@@ -2,6 +2,32 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.14 — clarinet turned sideways, a guitar neck across the bottom, reharmonise by degrees (8 Dec 2026)
+
+Jack's notes on v0.13: the night views for the other instruments need rethinking; look at what other apps do. Guitar is about learning what to improvise with (arpeggios, scales, arpeggios up and down the neck, triads). Clarinet should have its notes up the left side so higher is higher, with the option of a real staff, and big fingerings. And: reharmonise as an option, with degrees of intensity.
+
+What other apps do (looked up, see docs/RESEARCH-learning-apps.md): Rocksmith stands the neck across the bottom and makes each fret a lane, with a note's string shown by colour and height; Yousician scrolls tab sideways with a bouncing ball; the fretboard trainers (Solo, Fretboard) show a still map of chord tones and scales, by position or over the whole neck; clarinet apps pair a staff with a fingering chart.
+
+- **Clarinet is now sideways.** A ladder of every note in the register stands on the left, low at the bottom and high at the top, and the music scrolls in from the right. Going up the instrument is going up the screen.
+  - *Boxes* or *Staff*: bars in lanes, or noteheads on a five-line staff with ledger lines, accidentals, and the letter name above each note.
+  - **Big fingerings** in a panel on the left: the note to play now, large, and the next one. In free jam it shows a fingering for every note of the chord.
+  - The break between the low and middle registers is marked.
+- **Guitar has a neck across the bottom**, nut on the left, low E at the bottom like tab. Each fret is a lane and notes fly in at the height of their string, so they land on the string and fret where they are played.
+  - *Free jam* lights the map for each chord; the next chord is dashed.
+  - *Run it up and down* plays the notes as a line, in one position or **up and down the neck**, a new position for each chord.
+  - **Triads** are shown as joined-up shapes on three strings of your choice, labelled root position, 1st and 2nd inversion.
+- **What to work on** is a switch on both: *Arpeggios*, *Triads* or *Scales*.
+- **Reharmonise: Off · Gentle · Jazzy · Spicy · Wild**, under the song. Each step uses more kinds of substitution and touches more bars: Gentle changes only the last bar of every four, Jazzy every other bar, Spicy and Wild every bar.
+
+![Clarinet, sideways: an arpeggio run with the fingering panel](screenshots/night-clarinet-side.png)
+![Clarinet on a staff: a scale run](screenshots/night-clarinet-staff.png)
+![Clarinet free jam: every note of the chord, with fingerings](screenshots/night-clarinet-free.png)
+![Guitar free jam in 5th position](screenshots/night-guitar-neck.png)
+![Guitar triads on the top three strings, over the whole neck](screenshots/night-guitar-triads.png)
+![Guitar: arpeggios up and down the neck](screenshots/night-guitar-run.png)
+![On a phone: clarinet boxes, clarinet staff, guitar](screenshots/night-jam-phone2.png)
+![Reharmonise by degrees](screenshots/reharm-levels.png)
+
 ## v0.13 — the night road for clarinet and guitar (8 Dec 2026)
 
 Jack asked for a Night Keys-style player to jam on with guitar and clarinet, with both improvising and a written line.

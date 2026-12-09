@@ -4,19 +4,42 @@ import { CLARINET_HIGH, CLARINET_LOW, clarinetFingerings } from '../instruments/
 import { InstrumentDef } from '../instruments/defs';
 import { analyseCadences } from '../theory/cadence';
 import { Chart } from '../theory/chart';
-import { fitNotes, jamChords, JamChord, jobOf, neckSpots, pickGrip, placeOnNeck, gripBase } from '../theory/jam';
-import { keyLabel, pretty, transposeKey } from '../theory/keys';
+import { boxPool, FitTone, gripBase, jamChords, JamChord, jobOf, Material, MATERIALS, materialTones, neckSpots, neckTour, pickGrip, placeOnNeck, runThrough, triadShapes } from '../theory/jam';
+import { keyLabel, mod12, pretty, transposeKey } from '../theory/keys';
 import { LineNote } from '../theory/melody';
-import { keyboardRange } from '../theory/voicingPlan';
 import { spellVoiced } from '../theory/voicings';
 import { ClarinetDiagram } from './ClarinetDiagram';
 import { drawFretRoad, FretEvent, FretNote } from './fretRoad';
-import { chordColor, drawHighway, HighwayEvent, HighwayView, jobColor, RoadNote } from './highway';
+import { chordColor, HighwayEvent, HighwayView, jobColor, RoadNote } from './highway';
 import { NightViewPanel } from './NightViewPanel';
-import { Player } from './Player';
+import { drawSideRoad } from './sideRoad';
 
-/** What comes down the road: the notes that fit each chord, a written line, or (guitar) chord grips. */
-export type JamRoad = 'fits' | 'line' | 'grips';
+/** What comes down the road. */
+export type JamPlay = 'free' | 'run' | 'tune' | 'grips';
+export interface JamSettings {
+  play: JamPlay;
+  /** Which notes of each chord to work on. */
+  material: Material;
+  /** Fretted instruments: stay in one position, or use the whole neck. */
+  where: 'position' | 'neck';
+  /** Lowest fret of the position (0 = open position). */
+  position: number;
+  /** Triads: index of the lowest of the three strings they are played on. */
+  stringSet: number;
+  /** Clarinet: show the fingering panel. */
+  fingerings: boolean;
+  /** Clarinet: notes as bars in lanes, or as noteheads on a staff. */
+  notation: 'boxes' | 'staff';
+}
+export const DEFAULT_JAM: JamSettings = {
+  play: 'free',
+  material: 'arpeggio',
+  where: 'position',
+  position: 5,
+  stringSet: 3,
+  fingerings: true,
+  notation: 'boxes',
+};
 
 interface Props {
   chart: Chart;
@@ -27,116 +50,304 @@ interface Props {
   playing: boolean;
   countIn: number | null;
   tempo: number;
-  road: JamRoad;
-  /** Guitar and bass: the lowest fret of the position being played in (0 = open position). */
-  position: number;
-  /** Clarinet: which register the notes that fit are drawn from. */
+  jam: JamSettings;
+  /** Clarinet: which register the notes are drawn from. */
   registerId: string;
   view: HighwayView;
   onTogglePlay: () => void;
   onTempo: (bpm: number) => void;
-  onRoad: (r: JamRoad) => void;
-  onPosition: (fret: number) => void;
+  onJam: (patch: Partial<JamSettings>) => void;
   onRegister: (id: string) => void;
   onView: (v: HighwayView) => void;
   onExit: () => void;
 }
 
 const LOOKAHEAD = 14;
-const POSITIONS = [0, 2, 3, 5, 7, 8];
-const ordinal = (n: number) => (n === 0 ? 'Open position' : `${n}${n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'} fret`);
+const POSITIONS = [0, 2, 3, 5, 7, 8, 10];
+const ordinal = (n: number) => (n === 0 ? 'Open position' : `${n}${n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'} position`);
+const INVERSIONS = ['root position', '1st inversion', '2nd inversion'];
 
 /**
- * The night road for clarinet and guitar (and bass): the same full-screen,
- * night-sky view as Night Keys, built for jamming. "Notes that fit" shows what
- * works over each chord as it arrives; "Written line" brings the tune or an
- * exercise at you note by note. Everything is in the pitch the player reads.
+ * The night road for clarinet, guitar and bass, built for learning what to
+ * improvise with. You choose what to work on (arpeggios, triads or scales) and
+ * what comes down the road: nothing but the map of notes that fit each chord
+ * ("free jam"), a run up and down through them, the tune, or (guitar) chord
+ * grips. Everything is in the pitch the player reads.
  */
 export function NightJam(p: Props) {
-  const { chart, def, road, view } = p;
+  const { chart, def, view, jam } = p;
   const fretted = def.view === 'fretboard';
-  const strings = def.strings ?? [];
+  const strings = useMemo(() => def.strings ?? [], [def]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const total = chart.bars.length * chart.beatsPerBar;
   const [viewOpen, setViewOpen] = useState(false);
-  const [hud, setHud] = useState<{ cur: JamChord | null; next: JamChord | null }>({ cur: null, next: null });
+  const [hud, setHud] = useState<{
+    cur: JamChord | null;
+    next: JamChord | null;
+  }>({ cur: null, next: null });
+  const [nowNote, setNowNote] = useState<{
+    now: number | null;
+    next: number | null;
+  }>({ now: null, next: null });
 
   const chords = useMemo(() => jamChords(chart, def), [chart, def]);
   const analysis = useMemo(() => analyseCadences(chart), [chart]);
   const register = def.registers.find((r) => r.id === p.registerId) ?? def.registers[0];
-  const window5: [number, number] = [p.position, p.position + 4];
-  const activeRoad: JamRoad = road === 'grips' && def.id !== 'guitar' ? 'fits' : road;
-
-  const chordAt = (beat: number) => chords.find((c) => beat >= c.start - 1e-6 && beat < c.start + c.beats - 1e-6) ?? chords[chords.length - 1];
+  const play: JamPlay = jam.play === 'grips' && def.id !== 'guitar' ? 'free' : jam.play;
+  const material = jam.material;
+  const stringSet = Math.max(0, Math.min(strings.length - 3, jam.stringSet));
 
   // One time round the tune, as road events. The frame loop repeats these for each pass.
   const built = useMemo(() => {
     const keys: HighwayEvent[] = [];
     const frets: FretEvent[] = [];
-    if (!chords.length) return { keys, frets, range: { low: 48, high: 84 }, topFret: 12 };
-    let lo = Infinity;
-    let hi = -Infinity;
+    let range = { low: register.low, high: register.high };
+    let maxFret = 12;
+    if (!chords.length) return { keys, frets, range, maxFret };
+    const chordAt = (beat: number) => chords.findIndex((c) => beat >= c.start - 1e-6 && beat < c.start + c.beats - 1e-6);
     const id = (c: JamChord) => `${c.bar}:${c.span}`;
+    const tonesOf = chords.map((c) => materialTones(c.chord, c.key, material));
+    const toneAt = (i: number, midi: number): FitTone => tonesOf[i].find((t) => t.pc === mod12(midi)) ?? jobOf(chords[i].chord, chords[i].key, midi);
+
     if (fretted) {
-      let hand = p.position;
-      for (const c of chords) {
-        const base = { key: id(c), start: c.start, end: c.start + c.beats, symbol: c.symbol, rootPc: c.chord.rootPc, label: c.symbol };
-        if (activeRoad === 'grips') {
+      const whole = jam.where === 'neck';
+      maxFret = whole ? 15 : Math.max(12, jam.position + 5);
+      const fixed: [number, number] = [jam.position, jam.position + 4];
+      const tour = neckTour(chords.length);
+      // the stretch of neck each chord is played on
+      const boxes = chords.map((_, i): [number, number] | null => (!whole ? fixed : play === 'run' ? [tour[i], tour[i] + 4] : null));
+      const note = (s: { string: number; fret: number }, t: FitTone): FretNote => ({
+        string: s.string,
+        fret: s.fret,
+        spec: t.spec,
+        degree: t.degree,
+        name: t.name,
+        soft: t.soft,
+      });
+      const maps = chords.map((c, i) => {
+        const [lo, hi] = boxes[i] ?? [0, maxFret];
+        if (material === 'triad') {
+          let shapes = triadShapes(c.chord, c.key, strings, stringSet, maxFret);
+          if (boxes[i]) {
+            const inBox = shapes.filter((sh) => sh.spots.every((s) => s.fret >= lo - 1 && s.fret <= hi + 1));
+            shapes = inBox.length ? inBox : shapes.slice(0, 1);
+          }
+          return {
+            dots: shapes.flatMap((sh) => sh.spots.map((s) => note(s, s.tone))),
+            shapes: shapes.map((sh) => ({
+              label: INVERSIONS[sh.inversion],
+              notes: sh.spots.map((s) => note(s, s.tone)),
+            })),
+          };
+        }
+        const dots: FretNote[] = [];
+        for (const t of tonesOf[i]) for (const s of neckSpots(t.pc, strings, lo, hi)) dots.push(note(s, t));
+        return { dots, shapes: undefined };
+      });
+      let hand = jam.position;
+      chords.forEach((c, i) => {
+        const base = {
+          key: id(c),
+          start: c.start,
+          end: c.start + c.beats,
+          symbol: c.symbol,
+          rootPc: c.chord.rootPc,
+          label: c.symbol,
+          box: boxes[i],
+        };
+        if (play === 'grips') {
           const g = pickGrip(c.chord, hand);
           if (g) hand = gripBase(g);
-          const notes: FretNote[] = (g?.notes ?? []).map((n) => ({ string: n.string, fret: n.fret, spec: n.spec, degree: n.degree, name: pretty(spellVoiced(c.chord, n)) }));
-          frets.push({ ...base, notes });
-        } else if (activeRoad === 'fits') {
-          const dots: FretNote[] = [];
-          for (const t of fitNotes(c.chord, c.key, 0, 11)) for (const s of neckSpots(t.pc, strings, window5[0], window5[1])) dots.push({ string: s.string, fret: s.fret, spec: t.spec, degree: t.degree, name: t.name, soft: t.soft });
-          frets.push({ ...base, notes: dots.filter((d) => !d.soft), dots });
-        } else frets.push({ ...base, notes: [] });
+          const notes: FretNote[] = (g?.notes ?? []).map((n) => ({
+            string: n.string,
+            fret: n.fret,
+            spec: n.spec,
+            degree: n.degree,
+            name: pretty(spellVoiced(c.chord, n)),
+          }));
+          frets.push({ ...base, box: null, notes });
+        } else if (play === 'free') {
+          // The whole map arrives when it is small enough to read as a shape; on the whole neck, just the roots.
+          const hard = maps[i].dots.filter((d) => !d.soft);
+          frets.push({
+            ...base,
+            notes: boxes[i] || material === 'triad' ? hard : hard.filter((d) => d.spec === '1'),
+            dots: maps[i].dots,
+            shapes: maps[i].shapes,
+          });
+        } else
+          frets.push({
+            ...base,
+            notes: [],
+            dots: maps[i].dots.map((d) => ({ ...d, soft: true })),
+            shapes: maps[i].shapes,
+          });
+      });
+      if (play === 'run') {
+        const pools = chords.map((_, i) => {
+          const [lo, hi] = boxes[i] ?? fixed;
+          return boxPool(
+            tonesOf[i].map((t) => t.pc),
+            strings,
+            lo,
+            hi,
+          );
+        });
+        for (const [k, st] of runThrough(
+          chords,
+          pools.map((pl) => pl.map((s) => s.midi)),
+        ).entries()) {
+          const c = chords[st.chord];
+          const s = pools[st.chord][st.pick];
+          frets.push({
+            key: `r${k}`,
+            start: st.start,
+            end: st.start + st.beats,
+            symbol: c.symbol,
+            rootPc: c.chord.rootPc,
+            label: null,
+            box: boxes[st.chord],
+            notes: [{ ...note(s, toneAt(st.chord, s.midi)), soft: false }],
+          });
+        }
       }
-      if (activeRoad === 'line') {
-        p.line.forEach((n, i) => {
-          const c = chordAt(n.start);
-          const spot = placeOnNeck(n.midi, strings, window5[0], window5[1]);
-          const job = jobOf(c.chord, c.key, spot.midi);
-          frets.push({ key: `n${i}`, start: n.start, end: n.start + n.beats, symbol: c.symbol, rootPc: c.chord.rootPc, label: null, notes: [{ string: spot.string, fret: spot.fret, spec: job.spec, degree: job.degree, name: job.name }] });
+      if (play === 'tune') {
+        p.line.forEach((n, k) => {
+          const i = Math.max(0, chordAt(n.start));
+          const s = placeOnNeck(n.midi, strings, fixed[0], fixed[1], maxFret);
+          frets.push({
+            key: `n${k}`,
+            start: n.start,
+            end: n.start + n.beats,
+            symbol: chords[i].symbol,
+            rootPc: chords[i].chord.rootPc,
+            label: null,
+            box: whole ? null : fixed,
+            notes: [
+              {
+                ...note(s, jobOf(chords[i].chord, chords[i].key, s.midi)),
+                soft: false,
+              },
+            ],
+          });
         });
       }
     } else {
-      for (const c of chords) {
-        const fits = activeRoad === 'fits' ? fitNotes(c.chord, c.key, register.low, register.high) : [];
-        const notes: RoadNote[] = fits.filter((f) => !f.soft).map((f) => ({ midi: f.midi, spec: f.spec, degree: f.degree, name: f.name }));
-        for (const f of fits) {
-          lo = Math.min(lo, f.midi);
-          hi = Math.max(hi, f.midi);
+      const inRange = (i: number) => {
+        const out: (RoadNote & { soft: boolean })[] = [];
+        for (let m = register.low; m <= register.high; m++) {
+          const t = tonesOf[i].find((x) => x.pc === mod12(m));
+          if (t)
+            out.push({
+              midi: m,
+              spec: t.spec,
+              degree: t.degree,
+              name: t.name,
+              soft: t.soft,
+            });
         }
-        keys.push({ key: id(c), start: c.start, end: c.start + c.beats, plan: { symbol: c.symbol, chord: c.chord, voicing: { notes }, bass: null }, soft: fits.filter((f) => f.soft).map((f) => ({ midi: f.midi, spec: f.spec, degree: f.degree, name: f.name })) });
+        return out;
+      };
+      const fits = chords.map((_, i) => inRange(i));
+      const plan = (c: JamChord, notes: RoadNote[]) => ({
+        symbol: c.symbol,
+        chord: c.chord,
+        voicing: { notes },
+        bass: null,
+      });
+      chords.forEach((c, i) => {
+        const hard = fits[i].filter((f) => !f.soft);
+        const base = { key: id(c), start: c.start, end: c.start + c.beats };
+        if (play === 'free')
+          keys.push({
+            ...base,
+            plan: plan(c, hard),
+            soft: fits[i].filter((f) => f.soft),
+          });
+        else
+          keys.push({
+            ...base,
+            plan: plan(c, []),
+            soft: play === 'run' ? fits[i] : hard,
+          });
+      });
+      if (play === 'run') {
+        for (const [k, st] of runThrough(
+          chords,
+          fits.map((f) => f.map((x) => x.midi)),
+        ).entries()) {
+          const c = chords[st.chord];
+          const f = fits[st.chord][st.pick];
+          keys.push({
+            key: `r${k}`,
+            start: st.start,
+            end: st.start + st.beats,
+            label: null,
+            plan: plan(c, [{ midi: f.midi, spec: f.spec, degree: f.degree, name: f.name }]),
+          });
+        }
       }
-      if (activeRoad === 'line') {
-        p.line.forEach((n, i) => {
-          const c = chordAt(n.start);
+      if (play === 'tune') {
+        let lo = Infinity;
+        let hi = -Infinity;
+        p.line.forEach((n, k) => {
+          const i = Math.max(0, chordAt(n.start));
           let m = n.midi + def.transpose;
           while (m < CLARINET_LOW) m += 12;
           while (m > CLARINET_HIGH) m -= 12;
-          const job = jobOf(c.chord, c.key, m);
           lo = Math.min(lo, m);
           hi = Math.max(hi, m);
-          keys.push({ key: `n${i}`, start: n.start, end: n.start + n.beats, label: null, plan: { symbol: c.symbol, chord: c.chord, voicing: { notes: [{ midi: m, spec: job.spec, degree: job.degree, name: job.name }] }, bass: null } });
+          const job = jobOf(chords[i].chord, chords[i].key, m);
+          keys.push({
+            key: `n${k}`,
+            start: n.start,
+            end: n.start + n.beats,
+            label: null,
+            plan: plan(chords[i], [{ midi: m, spec: job.spec, degree: job.degree, name: job.name }]),
+          });
         });
+        // show the stretch of the instrument the tune uses, with a little room either side
+        if (lo !== Infinity) {
+          const pad = Math.max(1, Math.ceil((14 - (hi - lo)) / 2));
+          range = {
+            low: Math.max(CLARINET_LOW, lo - pad),
+            high: Math.min(CLARINET_HIGH, hi + pad),
+          };
+        }
       }
     }
-    const range = lo === Infinity ? { low: 48, high: 84 } : keyboardRange(lo, hi, 2);
-    // Draw only as much neck as the tune uses, so the frets (and the dots on them) are as big as possible.
-    const topFret = Math.max(7, Math.min(12, Math.max(window5[1], ...frets.flatMap((e) => (e.dots ?? e.notes).map((v) => v.fret))) + 1));
-    return { keys, frets, range, topFret };
+    return { keys, frets, range, maxFret };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chords, activeRoad, p.position, register, p.line, fretted]);
+  }, [chords, play, material, jam.where, jam.position, stringSet, register, p.line, fretted, strings]);
 
   const tuning = useMemo(() => strings.map((m) => pretty(Note.pitchClass(Note.fromMidi(m)))), [strings]);
-  const live = useRef({ getBeat: p.getBeat, built, total, bpb: chart.beatsPerBar, view, chords, strings: strings.length, window5, fretted, tuning });
-  live.current = { getBeat: p.getBeat, built, total, bpb: chart.beatsPerBar, view, chords, strings: strings.length, window5, fretted, tuning };
+  const live = useRef({
+    getBeat: p.getBeat,
+    built,
+    total,
+    bpb: chart.beatsPerBar,
+    view,
+    chords,
+    fretted,
+    tuning,
+    notation: jam.notation,
+  });
+  live.current = {
+    getBeat: p.getBeat,
+    built,
+    total,
+    bpb: chart.beatsPerBar,
+    view,
+    chords,
+    fretted,
+    tuning,
+    notation: jam.notation,
+  };
 
   useEffect(() => {
     let raf = 0;
     let lastKey = '';
+    let lastNote = '';
     const frame = () => {
       const cv = canvas.current;
       const s = live.current;
@@ -151,27 +362,77 @@ export function NightJam(p: Props) {
         const now = s.getBeat();
         const pass = Math.floor(Math.max(0, now) / s.total);
         const ctx = cv.getContext('2d');
+        let sounding: { now: number | null; next: number | null } = {
+          now: null,
+          next: null,
+        };
         if (ctx && W > 0 && H > 0) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           const v = s.view;
           if (s.fretted) {
             const events: FretEvent[] = [];
-            for (let k = pass; k * s.total < now + LOOKAHEAD; k++) for (const e of s.built.frets) events.push({ ...e, key: `${k}:${e.key}`, start: e.start + k * s.total, end: e.end + k * s.total });
-            drawFretRoad(ctx, W, H, { now, events, beatsPerBar: s.bpb, strings: s.strings, position: s.window5, maxFret: s.built.topFret, tuning: s.tuning, lookahead: LOOKAHEAD, marks: v.marks, colour: v.colour, chordNames: v.chordNames });
+            for (let k = pass; k * s.total < now + LOOKAHEAD; k++)
+              for (const e of s.built.frets)
+                events.push({
+                  ...e,
+                  key: `${k}:${e.key}`,
+                  start: e.start + k * s.total,
+                  end: e.end + k * s.total,
+                });
+            drawFretRoad(ctx, W, H, {
+              now,
+              events,
+              beatsPerBar: s.bpb,
+              tuning: s.tuning,
+              maxFret: s.built.maxFret,
+              lookahead: LOOKAHEAD,
+              marks: v.marks,
+              colour: v.colour,
+              chordNames: v.chordNames,
+            });
           } else {
             const events: HighwayEvent[] = [];
-            for (let k = pass; k * s.total < now + LOOKAHEAD; k++) for (const e of s.built.keys) events.push({ ...e, key: `${k}:${e.key}`, start: e.start + k * s.total, end: e.end + k * s.total });
-            drawHighway(ctx, W, H, { now, events, beatsPerBar: s.bpb, low: s.built.range.low, high: s.built.range.high, lookahead: LOOKAHEAD, look: v.look, tilt: v.tilt, beams: v.beams, dim: v.dim, marks: v.marks, colour: v.colour, chordNames: v.chordNames });
+            for (let k = pass; k * s.total < now + LOOKAHEAD; k++)
+              for (const e of s.built.keys)
+                events.push({
+                  ...e,
+                  key: `${k}:${e.key}`,
+                  start: e.start + k * s.total,
+                  end: e.end + k * s.total,
+                });
+            drawSideRoad(ctx, W, H, {
+              now,
+              events,
+              beatsPerBar: s.bpb,
+              low: s.built.range.low,
+              high: s.built.range.high,
+              notation: s.notation,
+              marks: v.marks,
+              colour: v.colour,
+              chordNames: v.chordNames,
+              marker: { above: 70, label: 'the break' },
+            });
+            const single = events.find((e) => e.label === null && e.start <= now && e.end > now);
+            const after = events.filter((e) => e.label === null && e.start > now).sort((a, b) => a.start - b.start)[0];
+            sounding = {
+              now: single ? single.plan.voicing.notes[0].midi : null,
+              next: after ? after.plan.voicing.notes[0].midi : null,
+            };
           }
+        }
+        if (`${sounding.now}:${sounding.next}` !== lastNote) {
+          lastNote = `${sounding.now}:${sounding.next}`;
+          setNowNote(sounding);
         }
         const local = ((now % s.total) + s.total) % s.total;
         const i = now < 0 ? -1 : s.chords.findIndex((c) => local >= c.start - 1e-6 && local < c.start + c.beats - 1e-6);
-        const cur = i >= 0 ? s.chords[i] : null;
-        const next = s.chords.length ? s.chords[(i + 1) % s.chords.length] : null;
-        const key = `${i}`;
+        const key = `${i}:${s.chords.length}`;
         if (key !== lastKey) {
           lastKey = key;
-          setHud({ cur, next });
+          setHud({
+            cur: i >= 0 ? s.chords[i] : null,
+            next: s.chords.length ? s.chords[(i + 1) % s.chords.length] : null,
+          });
         }
       }
       raf = requestAnimationFrame(frame);
@@ -193,12 +454,22 @@ export function NightJam(p: Props) {
   const nameColor = (rootPc: number, light: number) => (byJob ? '#f1efff' : chordColor(rootPc, 1, light));
   // Cadences are found in concert pitch; name their key the way this instrument reads it.
   const inWrittenKey = (label: string) =>
-    def.transpose % 12 === 0
-      ? label
-      : label.replace(/ in ([A-G][♭♯b#]?) (major|minor)/, (_, tonic: string, mode: 'major' | 'minor') => ` in ${keyLabel(transposeKey({ tonic: tonic.replace('♭', 'b').replace('♯', '#'), mode }, def.transpose))}`);
-  const tones = cur ? fitNotes(cur.chord, cur.key, 0, 11).filter((t) => !t.soft) : [];
-  const strip = !fretted && activeRoad === 'fits' && cur ? fitNotes(cur.chord, cur.key, register.low, register.high).filter((t) => !t.soft).slice(0, 10) : [];
-  const roads: [JamRoad, string][] = [['fits', 'Notes that fit'], ['line', 'Written line'], ...(def.id === 'guitar' ? ([['grips', 'Chord grips']] as [JamRoad, string][]) : [])];
+    def.transpose % 12 === 0 ? label : label.replace(/ in ([A-G][♭♯b#]?) (major|minor)/, (_, tonic: string, mode: 'major' | 'minor') => ` in ${keyLabel(transposeKey({ tonic: tonic.replace('♭', 'b').replace('♯', '#'), mode }, def.transpose))}`);
+  const tones = cur ? materialTones(cur.chord, cur.key, material).filter((t) => !t.soft) : [];
+  // Clarinet: what the fingering panel shows. One note at a time when a line is being played, otherwise the chord's notes.
+  const single = !fretted && play !== 'free';
+  const toneOf = (midi: number): FitTone | null => (cur ? jobOf(cur.chord, cur.key, midi) : null);
+  const chordNotes: [number, FitTone][] = [];
+  if (!fretted && cur && !single) for (let m = built.range.low; m <= built.range.high; m++) for (const t of tones) if (t.pc === mod12(m)) chordNotes.push([m, t]);
+  const showSide = !fretted && jam.fingerings;
+  const usesMaterial = play === 'free' || play === 'run';
+  const plays: [JamPlay, string][] = [
+    ['free', 'Free jam: show what fits'],
+    ['run', `Run the ${material === 'scale' ? 'scales' : material === 'triad' ? 'triads' : 'arpeggios'} up and down`],
+    ['tune', 'Play the tune'],
+    ...(def.id === 'guitar' ? ([['grips', 'Chord grips']] as [JamPlay, string][]) : []),
+  ];
+  const tint = (t: FitTone) => (byJob ? jobColor(t.spec) : cur ? chordColor(cur.chord.rootPc, 1, 66) : '#fff');
 
   return (
     <div className="night">
@@ -215,31 +486,75 @@ export function NightJam(p: Props) {
             +
           </button>
         </div>
-        <div className="night-seg" role="group" aria-label="What comes down the road">
-          {roads.map(([id, label]) => (
-            <button key={id} className={activeRoad === id ? 'on' : ''} onClick={() => p.onRoad(id)}>
+        <select value={play} onChange={(e) => p.onJam({ play: e.target.value as JamPlay })} aria-label="What comes down the road">
+          {plays.map(([id, label]) => (
+            <option key={id} value={id}>
               {label}
-            </button>
+            </option>
           ))}
-        </div>
-        {fretted ? (
-          <select value={p.position} onChange={(e) => p.onPosition(Number(e.target.value))} aria-label="Position on the neck" title="Where on the neck you are playing">
+        </select>
+        {usesMaterial && (
+          <div className="night-seg" role="group" aria-label="What to work on">
+            {MATERIALS.map((m) => (
+              <button key={m.id} className={material === m.id ? 'on' : ''} onClick={() => p.onJam({ material: m.id })} title={m.hint}>
+                {m.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {fretted && play !== 'grips' && (
+          <select
+            value={jam.where === 'neck' ? 'neck' : String(jam.position)}
+            onChange={(e) =>
+              e.target.value === 'neck'
+                ? p.onJam({ where: 'neck' })
+                : p.onJam({
+                    where: 'position',
+                    position: Number(e.target.value),
+                  })
+            }
+            aria-label="Where on the neck"
+          >
+            <option value="neck">{play === 'run' ? 'Up and down the neck' : 'Whole neck'}</option>
             {POSITIONS.map((f) => (
               <option key={f} value={f}>
                 {ordinal(f)}
               </option>
             ))}
           </select>
-        ) : (
-          activeRoad === 'fits' && (
-            <select value={register.id} onChange={(e) => p.onRegister(e.target.value)} aria-label="Register">
-              {def.registers.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          )
+        )}
+        {fretted && usesMaterial && material === 'triad' && strings.length > 3 && (
+          <select value={stringSet} onChange={(e) => p.onJam({ stringSet: Number(e.target.value) })} aria-label="Which three strings" title="Triads are learned three strings at a time">
+            {Array.from({ length: strings.length - 2 }, (_, k) => strings.length - 3 - k).map((low) => (
+              <option key={low} value={low}>
+                Strings {tuning[low + 2]}–{tuning[low + 1]}–{tuning[low]}
+              </option>
+            ))}
+          </select>
+        )}
+        {!fretted && play !== 'tune' && (
+          <select value={register.id} onChange={(e) => p.onRegister(e.target.value)} aria-label="Register">
+            {def.registers.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        )}
+        {!fretted && (
+          <div className="night-seg" role="group" aria-label="How notes are drawn">
+            <button className={jam.notation === 'boxes' ? 'on' : ''} onClick={() => p.onJam({ notation: 'boxes' })}>
+              Boxes
+            </button>
+            <button className={jam.notation === 'staff' ? 'on' : ''} onClick={() => p.onJam({ notation: 'staff' })}>
+              Staff
+            </button>
+          </div>
+        )}
+        {!fretted && (
+          <label className={`night-check jam-check${jam.fingerings ? ' on' : ''}`}>
+            <input type="checkbox" checked={jam.fingerings} onChange={() => p.onJam({ fingerings: !jam.fingerings })} /> Fingerings
+          </label>
         )}
         <button className={`night-btn night-view-btn${viewOpen ? ' on' : ''}`} onClick={() => setViewOpen((x) => !x)} aria-expanded={viewOpen} title="Change how the road and its notes look">
           ◐ View
@@ -253,104 +568,160 @@ export function NightJam(p: Props) {
         </button>
       </div>
 
-      {activeRoad === 'line' && (
-        <div className="night-top night-bars">
-          <Player chart={chart} line={p.line} def={def} getBeat={p.getBeat} onNote={() => undefined} ghost={false} fingerRow={def.view === 'clarinet'} size="normal" />
-        </div>
-      )}
-      {strip.length > 0 && cur && (
-        <div className="jam-strip" aria-label="Fingerings for the notes of this chord">
-          {strip.map((t) => {
-            const f = clarinetFingerings(t.midi)[0];
-            return (
-              <div key={t.midi} className={`jam-fing${t.spec === '1' ? ' root' : ''}`} style={{ borderColor: byJob ? jobColor(t.spec) : chordColor(cur.chord.rootPc, 1, 66) }}>
-                <b>{t.name}</b>
-                <i style={{ background: byJob ? jobColor(t.spec) : chordColor(cur.chord.rootPc, 1, 66) }}>{t.degree}</i>
-                {f && <ClarinetDiagram fingering={f} width={46} />}
+      <div className={`night-stage${fretted ? '' : ' jam-stage'}`}>
+        {showSide && (
+          <div className="jam-side" aria-label="Fingerings">
+            {single ? (
+              <>
+                {(
+                  [
+                    ['Play now', nowNote.now, 'big'],
+                    ['Next', nowNote.next, 'small'],
+                  ] as const
+                ).map(([label, midi, size]) => {
+                  const t = midi !== null ? toneOf(midi) : null;
+                  const f = midi !== null ? clarinetFingerings(midi)[0] : null;
+                  return (
+                    <div key={label} className={`jam-finger ${size}`}>
+                      <span className="nh-label">{label}</span>
+                      {t && (
+                        <div className="jf-name">
+                          <b>{t.name}</b>
+                          <i style={{ background: tint(t) }}>{t.degree}</i>
+                        </div>
+                      )}
+                      {f && <ClarinetDiagram fingering={f} width={size === 'big' ? 124 : 62} />}
+                    </div>
+                  );
+                })}
+              </>
+            ) : (
+              <div className="jam-grid">
+                {chordNotes.slice(0, 9).map(([midi, t]) => {
+                  const f = clarinetFingerings(midi)[0];
+                  return (
+                    <div key={midi} className="jam-finger tiny">
+                      <div className="jf-name">
+                        <b>{t.name}</b>
+                        <i style={{ background: tint(t) }}>{t.degree}</i>
+                      </div>
+                      {f && <ClarinetDiagram fingering={f} width={chordNotes.length > 6 ? 46 : 58} />}
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
-        </div>
-      )}
-
-      <div className="night-stage">
-        <canvas ref={canvas} className="night-canvas" />
-
-        {viewOpen && <NightViewPanel view={view} onView={p.onView} onClose={() => setViewOpen(false)} parts={fretted ? 'notes' : 'all'} />}
-
-        <div className="night-hud night-now">
-          {p.countIn !== null ? (
-            <span className="nh-chord">{p.countIn}</span>
-          ) : cur ? (
-            <>
-              <span className="nh-label">Now</span>
-              <span className="nh-chord" style={{ color: nameColor(cur.chord.rootPc, 70) }}>
-                {pretty(cur.symbol)}
-              </span>
-              <span className="nh-degrees">
-                {tones.map((t) => (
-                  <i key={t.pc} style={byJob ? { background: jobColor(t.spec, 0.9, 58), color: '#0a0b22' } : undefined}>
-                    {t.name}
-                  </i>
+            )}
+            {byJob && (
+              <div className="jam-key">
+                {(
+                  [
+                    ['1', 'root'],
+                    ['3', '3rd · 7th'],
+                    ['5', '5th'],
+                    ['9', '9'],
+                    ['11', '11'],
+                    ['13', '13'],
+                  ] as const
+                ).map(([spec, label]) => (
+                  <span key={spec}>
+                    <i style={{ background: jobColor(spec) }} /> {label}
+                  </span>
                 ))}
-              </span>
-            </>
-          ) : (
-            <span className="nh-label">No chord</span>
-          )}
-        </div>
-
-        <div className="night-right">
-          {next && (
-            <div className="night-hud night-next">
-              <span className="nh-label">Next</span>
-              <span className="nh-next" style={{ color: nameColor(next.chord.rootPc, 72) }}>
-                {pretty(next.symbol)}
-              </span>
-            </div>
-          )}
-          <div className="night-hud night-cadence">
-            {info?.cadence ? (
-              <>
-                <span className="nh-label">Cadence</span>
-                <span className="nc-name">{inWrittenKey(info.cadence.label)}</span>
-                <span className="nc-steps">
-                  {info.cadence.steps.map((s, i) => (
-                    <i key={i} className={i === info.step ? 'on' : ''}>
-                      {s}
-                    </i>
-                  ))}
-                </span>
-              </>
-            ) : info && cur ? (
-              <>
-                <span className="nh-label">In the key of {keyLabel(cur.key)}</span>
-                <span className="nc-steps">
-                  <i className="on">{info.roman}</i>
-                </span>
-              </>
-            ) : null}
-          </div>
-        </div>
-
-        {byJob && (
-          <div className="night-hud night-legend night-jobs">
-            {(
-              [
-                ['1', 'root'],
-                ['3', '3rd · 7th'],
-                ['5', '5th'],
-                ['9', '9'],
-                ['11', '11'],
-                ['13', '13'],
-              ] as const
-            ).map(([spec, label]) => (
-              <span key={spec}>
-                <i style={{ background: jobColor(spec) }} /> {label}
-              </span>
-            ))}
+              </div>
+            )}
           </div>
         )}
+        <div className="jam-road">
+          <canvas ref={canvas} className="night-canvas" />
+
+          {viewOpen && <NightViewPanel view={view} onView={p.onView} onClose={() => setViewOpen(false)} parts={fretted ? 'notes' : 'all'} />}
+
+          {fretted && (
+            <div className="night-hud night-now">
+              {p.countIn !== null ? (
+                <span className="nh-chord">{p.countIn}</span>
+              ) : cur ? (
+                <>
+                  <span className="nh-label">Now</span>
+                  <span className="nh-chord" style={{ color: nameColor(cur.chord.rootPc, 70) }}>
+                    {pretty(cur.symbol)}
+                  </span>
+                  <span className="nh-degrees">
+                    {tones.map((t) => (
+                      <i
+                        key={t.pc}
+                        style={
+                          byJob
+                            ? {
+                                background: jobColor(t.spec, 0.9, 58),
+                                color: '#0a0b22',
+                              }
+                            : undefined
+                        }
+                      >
+                        {t.name}
+                      </i>
+                    ))}
+                  </span>
+                </>
+              ) : (
+                <span className="nh-label">No chord</span>
+              )}
+            </div>
+          )}
+
+          <div className={`night-right${fretted ? '' : ' jam-corner'}`}>
+            {fretted && next && (
+              <div className="night-hud night-next">
+                <span className="nh-label">Next</span>
+                <span className="nh-next" style={{ color: nameColor(next.chord.rootPc, 72) }}>
+                  {pretty(next.symbol)}
+                </span>
+              </div>
+            )}
+            <div className="night-hud night-cadence">
+              {info?.cadence ? (
+                <>
+                  <span className="nh-label">Cadence</span>
+                  <span className="nc-name">{inWrittenKey(info.cadence.label)}</span>
+                  <span className="nc-steps">
+                    {info.cadence.steps.map((s, i) => (
+                      <i key={i} className={i === info.step ? 'on' : ''}>
+                        {s}
+                      </i>
+                    ))}
+                  </span>
+                </>
+              ) : info && cur ? (
+                <>
+                  <span className="nh-label">In the key of {keyLabel(cur.key)}</span>
+                  <span className="nc-steps">
+                    <i className="on">{info.roman}</i>
+                  </span>
+                </>
+              ) : null}
+            </div>
+          </div>
+
+          {byJob && fretted && (
+            <div className="night-hud night-legend night-jobs">
+              {(
+                [
+                  ['1', 'root'],
+                  ['3', '3rd · 7th'],
+                  ['5', '5th'],
+                  ['9', '9'],
+                  ['11', '11'],
+                  ['13', '13'],
+                ] as const
+              ).map(([spec, label]) => (
+                <span key={spec}>
+                  <i style={{ background: jobColor(spec) }} /> {label}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

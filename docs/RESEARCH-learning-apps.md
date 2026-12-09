@@ -41,3 +41,13 @@ That last point is the pattern across the field: apps ship the **changes** freel
 2. **Listening is the next big step** — it unlocks feedback, wait mode and guide-tone grading at once, and clarinet is the easiest instrument to do it for.
 3. Lane interactions from Soundslice (jump, loop, speed trainer) are cheap and high value.
 4. A MIDI-keyboard input path makes the keys side as responsive as the piano apps.
+
+
+## Night views for guitar and wind instruments (looked up 8 Dec 2026)
+
+- **Rocksmith** (Ubisoft): a cross-section of the neck lies across the bottom of the screen; notes come from the background along numbered lanes, one per fret, coloured by string. Reviewers found six string colours hard to track and frets sometimes ambiguous; Rocksmith+ lets you flip the strings so it reads like tab. Sources: Wikipedia "Rocksmith"; GameSpot and GamesRadar reviews; Giant Bomb; Ubisoft's Rocksmith+ articles.
+- **Yousician**: a strings-only tab view scrolling sideways, with a bouncing ball for timing. Sources: Guitar World and Stuff reviews.
+- **Fretboard trainers** (Solo by Tom Quayle and David Beebee, "Fretboard" and similar): a still fretboard map. Solo drills "intervallic functions" over chord changes; others show scales and arpeggios in CAGED positions, over the whole neck or zoomed to four or five frets. Sources: App Store listings.
+- **Clarinet**: Clarinet+ is a fingering chart you drive from a staff, with play-along songs and switches for fingerings and note names; tonestro listens and scores pitch and rhythm against sheet music. No note-highway for clarinet turned up. Sources: App Store listings.
+
+What Woodshed took: neck across the bottom with fret lanes and string height (Rocksmith), a still map by position or whole neck with chord-tone jobs (the trainers), a sideways staff with fingerings for clarinet (Clarinet+ / tonestro). Not taken: colour per string (colour already means chord or note job here).

@@ -10,6 +10,21 @@ import { LabelMode } from '../components/labels';
 import { DEFAULT_LEVELS, Levels, Mix } from '../audio/band';
 import { VoicingMode } from '../theory/voicingPlan';
 import { cleanView, DEFAULT_VIEW, HighwayView } from '../components/highway';
+import { DEFAULT_JAM, JamSettings } from '../components/NightJam';
+
+/** Keep only jam settings that still exist (earlier versions saved other names). */
+function cleanJam(saved: Partial<JamSettings> | undefined): JamSettings {
+  const j = { ...DEFAULT_JAM, ...(saved ?? {}) };
+  return {
+    play: ['free', 'run', 'tune', 'grips'].includes(j.play) ? j.play : DEFAULT_JAM.play,
+    material: ['arpeggio', 'triad', 'scale'].includes(j.material) ? j.material : DEFAULT_JAM.material,
+    where: j.where === 'neck' ? 'neck' : 'position',
+    position: Number.isFinite(j.position) ? j.position : DEFAULT_JAM.position,
+    stringSet: Number.isFinite(j.stringSet) ? j.stringSet : DEFAULT_JAM.stringSet,
+    fingerings: j.fingerings !== false,
+    notation: j.notation === 'staff' ? 'staff' : 'boxes',
+  };
+}
 
 export interface Settings {
   chartText: string;
@@ -45,6 +60,8 @@ export interface Settings {
   guitarVoicing: string;
   /** Chord substitutions applied to the chart. */
   subs: SubId[];
+  /** Reharmonise only one bar in every this many (1 = every bar). */
+  reharmEvery: number;
   /** Piano: which hand(s) the lane, sheet music and keyboard show. */
   hands: 'right' | 'left' | 'both';
   /** Piano: show finger numbers. */
@@ -56,7 +73,7 @@ export interface Settings {
   /** The song chart, kept while a drill is loaded in its place. */
   songText: string;
   /** Night Keys (piano voicing highway) choices. */
-  night: { mode: VoicingMode; melody: 'bars' | 'notes' | 'off'; hear: boolean; bass: boolean; view: HighwayView; jam: { road: 'fits' | 'line' | 'grips'; position: number } };
+  night: { mode: VoicingMode; melody: 'bars' | 'notes' | 'off'; hear: boolean; bass: boolean; view: HighwayView; jam: JamSettings };
   /** Band part volumes. */
   levels: Levels;
 }
@@ -86,12 +103,13 @@ export const DEFAULT_SETTINGS: Settings = {
   pianoVoicing: 'lush',
   guitarVoicing: 'shell6',
   subs: [],
+  reharmEvery: 1,
   hands: 'right',
   pianoFingers: true,
   chosen: false,
   tab: 'play',
   songText: PRESETS[0].text,
-  night: { mode: 'lush', melody: 'bars', hear: true, bass: true, view: DEFAULT_VIEW, jam: { road: 'fits', position: 5 } },
+  night: { mode: 'lush', melody: 'bars', hear: true, bass: true, view: DEFAULT_VIEW, jam: DEFAULT_JAM },
   levels: DEFAULT_LEVELS,
 };
 
@@ -102,7 +120,7 @@ function load(): Settings {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const saved = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...saved, mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) }, drill: { ...DEFAULT_DRILL, ...(saved.drill ?? {}) }, night: { ...DEFAULT_SETTINGS.night, ...(saved.night ?? {}), view: cleanView(saved.night?.view), jam: { ...DEFAULT_SETTINGS.night.jam, ...(saved.night?.jam ?? {}) } }, levels: { ...DEFAULT_LEVELS, ...(saved.levels ?? {}) } };
+    return { ...DEFAULT_SETTINGS, ...saved, mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) }, drill: { ...DEFAULT_DRILL, ...(saved.drill ?? {}) }, night: { ...DEFAULT_SETTINGS.night, ...(saved.night ?? {}), view: cleanView(saved.night?.view), jam: cleanJam(saved.night?.jam) }, levels: { ...DEFAULT_LEVELS, ...(saved.levels ?? {}) } };
   } catch {
     // Storage can be unavailable (private mode, sandboxed previews) — just use defaults.
     return DEFAULT_SETTINGS;

@@ -73,6 +73,9 @@ main { display: grid; gap: 12px; }
 .small { font-size: 12.5px; line-height: 1.45; }
 .warn { color: var(--danger); font-size: 13px; margin: 6px 0; }
 
+.reharm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 8px 0 4px; }
+.reharm-label { font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.reharm-hint { font-size: 12.5px; color: var(--muted); flex: 1 1 220px; }
 .seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
 .seg button { border: none; background: none; padding: 6px 11px; border-radius: 8px; color: var(--muted); font-size: 13.5px; min-height: 32px; }
 .seg button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
@@ -507,6 +510,24 @@ details.also { background: var(--panel); }
 .nv-phone { display: none; flex-direction: column; gap: 6px; }
 .nv-check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #dcd9ff; min-height: 34px; cursor: pointer; }
 .nv-check input { accent-color: #8f80ff; width: 18px; height: 18px; }
+.jam-stage { display: flex; }
+.jam-road { position: relative; flex: 1; min-width: 0; min-height: 0; }
+.night-stage:not(.jam-stage) > .jam-road { position: absolute; inset: 0; }
+.jam-side { flex: none; width: 196px; padding: 12px 10px; display: flex; flex-direction: column; align-items: center; gap: 12px; overflow: auto; background: rgba(9, 11, 32, 0.96); border-right: 1px solid rgba(140, 130, 255, 0.22); color: #f1efff; }
+.jam-finger { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.jam-finger svg { filter: invert(1) hue-rotate(180deg); }
+.jf-name { display: flex; align-items: center; gap: 6px; }
+.jf-name b { font-size: 30px; line-height: 1; }
+.jf-name i { font-style: normal; font-size: 13px; font-weight: 800; padding: 2px 9px; border-radius: 999px; color: #0a0b22; }
+.jam-finger.small .jf-name b { font-size: 19px; }
+.jam-finger.small { opacity: 0.8; }
+.jam-finger.tiny .jf-name b { font-size: 16px; }
+.jam-finger.tiny .jf-name i { font-size: 10.5px; padding: 1px 6px; }
+.jam-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; }
+.jam-corner { top: auto; bottom: 14px; }
+.jam-key { margin-top: auto; display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center; font-size: 11.5px; color: #c9c6ee; }
+.jam-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 2px; }
+.jam-check { min-height: 36px; }
 .jam-strip > :first-child { margin-left: auto; }
 .jam-strip > :last-child { margin-right: auto; }
 .jam-strip { flex: none; display: flex; gap: 8px; padding: 8px 12px; overflow-x: auto; background: rgba(9, 11, 32, 0.96); border-bottom: 1px solid rgba(140, 130, 255, 0.22); }
@@ -533,6 +554,16 @@ details.also { background: var(--panel); }
   .night-title { display: none; }
   .night-bar { gap: 6px; padding: 6px 8px; }
   .night-bar .night-check, .night-midi { display: none; }
+  .night-bar .jam-check { display: inline-flex; }
+  .jam-stage { flex-direction: column; }
+  .jam-side { width: auto; flex-direction: row; justify-content: center; align-items: flex-end; padding: 6px 8px; gap: 14px; border-right: none; border-bottom: 1px solid rgba(140, 130, 255, 0.22); }
+  .jam-finger.big svg { width: 64px; height: 179px; }
+  .jam-finger.small svg { width: 44px; height: 123px; }
+  .jam-finger.tiny svg { width: 38px; height: 106px; }
+  .jam-grid { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; }
+  .jf-name b { font-size: 20px; }
+  .jam-corner { display: none; }
+  .jam-key { display: none; }
   .night-bar select { max-width: 44vw; }
   .jam-strip { padding: 6px 8px; gap: 6px; }
   .jam-fing { min-width: 52px; padding: 5px 5px 3px; }

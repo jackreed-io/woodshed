@@ -62,3 +62,68 @@ describe('jam: the guitar neck', () => {
     expect(Math.abs(gripBase(c7) - 3)).toBeLessThanOrEqual(2);
   });
 });
+
+import { boxPool, materialTones, neckTour, runThrough, triadShapes } from '../src/theory/jam';
+
+describe('jam: arpeggios, triads and scales to practise', () => {
+  const key = parseKey('F')!;
+  it('picks the tones for each kind of material', () => {
+    const c = parseChord('C7')!;
+    expect(materialTones(c, key, 'arpeggio').map((t) => t.degree)).toEqual(['1', '3', '5', '♭7']);
+    expect(materialTones(c, key, 'triad').map((t) => t.name)).toEqual(['C', 'E', 'G']);
+    expect(materialTones(c, key, 'scale')).toHaveLength(7);
+  });
+  it('runs up and down a chord in steady eighth notes and turns round at the ends', () => {
+    const steps = runThrough([{ start: 0, beats: 4 }], [[60, 64, 67, 70]]);
+    expect(steps).toHaveLength(8);
+    expect(steps.map((s) => s.pick)).toEqual([0, 1, 2, 3, 2, 1, 0, 1]);
+    expect(steps[3].start).toBe(1.5);
+  });
+  it('carries on from the nearest note when the chord changes', () => {
+    const pools = [
+      [60, 64, 67, 70],
+      [57, 60, 65, 69, 72],
+    ];
+    const steps = runThrough(
+      [
+        { start: 0, beats: 2 },
+        { start: 2, beats: 2 },
+      ],
+      pools,
+    );
+    const last = pools[0][steps[3].pick];
+    const first = pools[1][steps[4].pick];
+    expect(Math.abs(first - last)).toBeLessThanOrEqual(3);
+  });
+  it('builds one playable spot per pitch inside a position', () => {
+    const pool = boxPool([0, 4, 7], E_STD, 7, 11); // C major triad around the 8th fret
+    expect(pool.every((s) => s.fret >= 7 && s.fret <= 11)).toBe(true);
+    expect(new Set(pool.map((s) => s.midi)).size).toBe(pool.length);
+    expect(pool.map((s) => s.midi)).toEqual([...pool.map((s) => s.midi)].sort((a, b) => a - b));
+  });
+  it('tours the neck up and back down', () => {
+    expect(neckTour(7)).toEqual([0, 2, 5, 7, 9, 12, 9]);
+  });
+  it('finds the three close triad shapes on the top strings, in order up the neck', () => {
+    const shapes = triadShapes(parseChord('C')!, parseKey('C')!, E_STD, 3, 12);
+    // G-B-e strings: G C E (open-ish), C E G at 5-5-3, E G C at 9-8-8
+    const asFrets = shapes.map((s) => s.spots.map((x) => x.fret).join('-'));
+    expect(asFrets).toContain('0-1-0');
+    expect(asFrets).toContain('5-5-3');
+    expect(asFrets).toContain('9-8-8');
+    for (const s of shapes) expect(s.spots.map((x) => x.midi)).toEqual([...s.spots.map((x) => x.midi)].sort((a, b) => a - b));
+    expect(shapes.find((s) => s.spots.map((x) => x.fret).join('-') === '5-5-3')!.inversion).toBe(0);
+  });
+});
+
+import { staffStep } from '../src/components/sideRoad';
+
+describe('staff positions for the sideways road', () => {
+  it('puts each spelled note on its own line or space', () => {
+    expect(staffStep(64, 'E')).toBe(30); // E4, the bottom line of the treble staff
+    expect(staffStep(77, 'F')).toBe(38); // F5, the top line
+    expect(staffStep(70, 'B♭')).toBe(staffStep(71, 'B')); // B♭ and B share a line
+    expect(staffStep(66, 'F♯')).toBe(staffStep(65, 'F'));
+    expect(staffStep(61, 'D♭') - staffStep(61, 'C♯')).toBe(1);
+  });
+});

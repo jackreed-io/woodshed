@@ -1,32 +1,17 @@
-import { MutableRefObject, useEffect, useMemo, useRef, useState } from "react";
-import { INSTRUMENTS } from "../instruments/defs";
-import { analyseCadences } from "../theory/cadence";
-import { Chart } from "../theory/chart";
-import { keyLabel, mod12, pretty } from "../theory/keys";
-import { LineNote, noteAt } from "../theory/melody";
-import {
-  keyboardRange,
-  PlannedChord,
-  planSpan,
-  planVoicings,
-  VOICING_MODES,
-  VoicingMode,
-} from "../theory/voicingPlan";
-import {
-  chordColor,
-  drawHighway,
-  HighwayEvent,
-  HighwayView,
-  jobColor,
-} from "./highway";
-import { NightViewPanel } from "./NightViewPanel";
-import { Player } from "./Player";
-import { SheetMusic } from "./SheetMusic";
+import { MutableRefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { INSTRUMENTS } from '../instruments/defs';
+import { analyseCadences } from '../theory/cadence';
+import { Chart } from '../theory/chart';
+import { keyLabel, mod12, pretty } from '../theory/keys';
+import { LineNote, noteAt } from '../theory/melody';
+import { keyboardRange, PlannedChord, planSpan, planVoicings, VOICING_MODES, VoicingMode } from '../theory/voicingPlan';
+import { chordColor, drawHighway, HighwayEvent, HighwayView, jobColor } from './highway';
+import { NightViewPanel } from './NightViewPanel';
+import { Player } from './Player';
+import { SheetMusic } from './SheetMusic';
 
-export type CompFn = (
-  step: number,
-) => { midis: number[]; beats: number } | null;
-export type MelodyView = "bars" | "notes" | "off";
+export type CompFn = (step: number) => { midis: number[]; beats: number } | null;
+export type MelodyView = 'bars' | 'notes' | 'off';
 
 interface Props {
   chart: Chart;
@@ -60,19 +45,13 @@ interface Props {
 const piano = INSTRUMENTS.piano;
 const LOOKAHEAD = 14;
 
-const Shape = ({
-  kind,
-}: {
-  kind: "root" | "third" | "fifth" | "seventh" | "ext";
-}) => (
+const Shape = ({ kind }: { kind: 'root' | 'third' | 'fifth' | 'seventh' | 'ext' }) => (
   <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
-    {kind === "root" && <circle cx="10" cy="10" r="7" />}
-    {kind === "third" && <path d="M10 2 L18 16 L2 16 Z" />}
-    {kind === "fifth" && <rect x="3.5" y="3.5" width="13" height="13" />}
-    {kind === "seventh" && <path d="M10 1.5 L17.5 10 L10 18.5 L2.5 10 Z" />}
-    {kind === "ext" && (
-      <path d="M10 1.5 12.4 7.4 18.7 7.8 13.8 11.9 15.4 18 10 14.6 4.6 18 6.2 11.9 1.3 7.8 7.6 7.4Z" />
-    )}
+    {kind === 'root' && <circle cx="10" cy="10" r="7" />}
+    {kind === 'third' && <path d="M10 2 L18 16 L2 16 Z" />}
+    {kind === 'fifth' && <rect x="3.5" y="3.5" width="13" height="13" />}
+    {kind === 'seventh' && <path d="M10 1.5 L17.5 10 L10 18.5 L2.5 10 Z" />}
+    {kind === 'ext' && <path d="M10 1.5 12.4 7.4 18.7 7.8 13.8 11.9 15.4 18 10 14.6 4.6 18 6.2 11.9 1.3 7.8 7.6 7.4Z" />}
   </svg>
 );
 
@@ -93,20 +72,16 @@ export function NightKeys(p: Props) {
   const [active, setActive] = useState(-1);
   const [bar, setBar] = useState(0);
   const [tall, setTall] = useState(() => window.innerHeight >= 860);
-  const [midi, setMidi] = useState<"off" | "on" | "none" | "blocked">("off");
+  const [midi, setMidi] = useState<'off' | 'on' | 'none' | 'blocked'>('off');
   const [viewOpen, setViewOpen] = useState(false);
   const [score, setScore] = useState({ hit: 0, seen: 0, streak: 0 });
   const held = useRef(new Set<number>());
-  const results = useRef(new Map<string, "hit" | "miss">());
+  const results = useRef(new Map<string, 'hit' | 'miss'>());
 
   const analysis = useMemo(() => analyseCadences(chart), [chart]);
-  const plans = useMemo(
-    () => new Map<number, PlannedChord[]>(),
-    [chart, mode, seed],
-  );
+  const plans = useMemo(() => new Map<number, PlannedChord[]>(), [chart, mode, seed]);
   const planFor = (pass: number) => {
-    if (!plans.has(pass))
-      plans.set(pass, planVoicings(chart, mode, pass, seed));
+    if (!plans.has(pass)) plans.set(pass, planVoicings(chart, mode, pass, seed));
     return plans.get(pass)!;
   };
   const live = useRef({
@@ -165,7 +140,7 @@ export function NightKeys(p: Props) {
   // Draw the highway every frame; touch React state only when something changes.
   useEffect(() => {
     let raf = 0;
-    let lastKey = "";
+    let lastKey = '';
     let lastNote = -2;
     let lastBar = -1;
     const frame = () => {
@@ -175,10 +150,7 @@ export function NightKeys(p: Props) {
         const dpr = Math.min(2, window.devicePixelRatio || 1);
         const W = cv.clientWidth;
         const H = cv.clientHeight;
-        if (
-          cv.width !== Math.round(W * dpr) ||
-          cv.height !== Math.round(H * dpr)
-        ) {
+        if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
           cv.width = Math.round(W * dpr);
           cv.height = Math.round(H * dpr);
         }
@@ -205,11 +177,8 @@ export function NightKeys(p: Props) {
           }
         }
         const v = s.view;
-        const range =
-          !v.zoom || span.current.lo === Infinity
-            ? { low: 24, high: 96 }
-            : keyboardRange(span.current.lo, span.current.hi, W < 700 ? 3 : 4);
-        const ctx = cv.getContext("2d");
+        const range = !v.zoom || span.current.lo === Infinity ? { low: 24, high: 96 } : keyboardRange(span.current.lo, span.current.hi, W < 700 ? 3 : 4);
+        const ctx = cv.getContext('2d');
         if (ctx && W > 0 && H > 0) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           drawHighway(ctx, W, H, {
@@ -231,9 +200,7 @@ export function NightKeys(p: Props) {
             chordNames: v.chordNames,
           });
         }
-        const cur =
-          [...events].reverse().find((e) => e.start <= now && e.end > now) ??
-          null;
+        const cur = [...events].reverse().find((e) => e.start <= now && e.end > now) ?? null;
         const next = events.find((e) => e.start > now) ?? null;
         const key = `${cur?.key}|${next?.key}`;
         if (key !== lastKey) {
@@ -244,17 +211,17 @@ export function NightKeys(p: Props) {
           });
         }
         // MIDI: a chord counts once every one of its notes (any octave) is held during its turn.
-        if (s.midi === "on" && cur && !results.current.has(cur.key)) {
+        if (s.midi === 'on' && cur && !results.current.has(cur.key)) {
           const pcs = new Set([...held.current].map(mod12));
           if (cur.plan.voicing.notes.every((n) => pcs.has(mod12(n.midi)))) {
-            results.current.set(cur.key, "hit");
+            results.current.set(cur.key, 'hit');
             setScore((x) => ({
               hit: x.hit + 1,
               seen: x.seen + 1,
               streak: x.streak + 1,
             }));
           } else if (cur.end - now < 0.12) {
-            results.current.set(cur.key, "miss");
+            results.current.set(cur.key, 'miss');
             setScore((x) => ({ hit: x.hit, seen: x.seen + 1, streak: 0 }));
           }
         }
@@ -276,14 +243,13 @@ export function NightKeys(p: Props) {
   }, []);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) =>
-      e.key === "Escape" && !document.fullscreenElement && p.onExit();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.fullscreenElement && p.onExit();
     const onResize = () => setTall(window.innerHeight >= 860);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("resize", onResize);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
     return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", onResize);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -297,7 +263,7 @@ export function NightKeys(p: Props) {
         inputs: { forEach(cb: (input: MidiIn) => void): void };
       }>;
     };
-    if (!nav.requestMIDIAccess) return setMidi("none");
+    if (!nav.requestMIDIAccess) return setMidi('none');
     try {
       const access = await nav.requestMIDIAccess();
       let count = 0;
@@ -312,51 +278,35 @@ export function NightKeys(p: Props) {
           else if (type === 0x80 || type === 0x90) held.current.delete(note);
         };
       });
-      setMidi(count ? "on" : "none");
+      setMidi(count ? 'on' : 'none');
     } catch {
-      setMidi("blocked");
+      setMidi('blocked');
     }
   };
 
   const { cur, next } = hud;
   const info = cur ? analysis[cur.bar]?.[cur.span] : null;
-  const shuffling = mode.startsWith("shuffle");
-  const byJob = p.view.colour === "job";
+  const shuffling = mode.startsWith('shuffle');
+  const byJob = p.view.colour === 'job';
   // Chord names keep their chord colour unless colour is doing the other job.
-  const nameColor = (rootPc: number, light: number) =>
-    byJob ? "#f1efff" : chordColor(rootPc, 1, light);
+  const nameColor = (rootPc: number, light: number) => (byJob ? '#f1efff' : chordColor(rootPc, 1, light));
 
   return (
     <div className="night">
       <div className="night-bar">
-        <button
-          className={`night-play${p.playing ? " on" : ""}`}
-          onClick={p.onTogglePlay}
-          aria-label={p.playing ? "Stop" : "Play"}
-        >
-          {p.playing ? "■" : "▶"}
+        <button className={`night-play${p.playing ? ' on' : ''}`} onClick={p.onTogglePlay} aria-label={p.playing ? 'Stop' : 'Play'}>
+          {p.playing ? '■' : '▶'}
         </button>
         <div className="night-tempo">
-          <button
-            onClick={() => p.onTempo(Math.max(30, p.tempo - 4))}
-            aria-label="Slower"
-          >
+          <button onClick={() => p.onTempo(Math.max(30, p.tempo - 4))} aria-label="Slower">
             −
           </button>
           <b>{p.tempo}</b>
-          <button
-            onClick={() => p.onTempo(Math.min(320, p.tempo + 4))}
-            aria-label="Faster"
-          >
+          <button onClick={() => p.onTempo(Math.min(320, p.tempo + 4))} aria-label="Faster">
             +
           </button>
         </div>
-        <select
-          value={mode}
-          onChange={(e) => p.onMode(e.target.value as VoicingMode)}
-          aria-label="Voicings"
-          title={VOICING_MODES.find((m) => m.id === mode)?.hint}
-        >
+        <select value={mode} onChange={(e) => p.onMode(e.target.value as VoicingMode)} aria-label="Voicings" title={VOICING_MODES.find((m) => m.id === mode)?.hint}>
           {VOICING_MODES.map((m) => (
             <option key={m.id} value={m.id}>
               {m.label}
@@ -364,70 +314,27 @@ export function NightKeys(p: Props) {
           ))}
         </select>
         {shuffling && (
-          <button
-            className="night-btn"
-            onClick={() => setSeed((s) => s + 1)}
-            title="Deal a new set of voicings"
-          >
+          <button className="night-btn" onClick={() => setSeed((s) => s + 1)} title="Deal a new set of voicings">
             ⟳ Reshuffle
           </button>
         )}
         <div className="night-seg" role="group" aria-label="Melody view">
-          {(["bars", "notes", "off"] as const).map((v) => (
-            <button
-              key={v}
-              className={p.melody === v ? "on" : ""}
-              onClick={() => p.onMelody(v)}
-            >
-              {v === "bars"
-                ? "Melody: bars"
-                : v === "notes"
-                  ? "Sheet music"
-                  : "Hide"}
+          {(['bars', 'notes', 'off'] as const).map((v) => (
+            <button key={v} className={p.melody === v ? 'on' : ''} onClick={() => p.onMelody(v)}>
+              {v === 'bars' ? 'Melody: bars' : v === 'notes' ? 'Sheet music' : 'Hide'}
             </button>
           ))}
         </div>
-        <label
-          className={`night-check${p.hear ? " on" : ""}`}
-          title="The band's pianist plays each voicing as it arrives"
-        >
-          <input
-            type="checkbox"
-            checked={p.hear}
-            onChange={() => p.onHear(!p.hear)}
-          />{" "}
-          Hear voicings
+        <label className={`night-check${p.hear ? ' on' : ''}`} title="The band's pianist plays each voicing as it arrives">
+          <input type="checkbox" checked={p.hear} onChange={() => p.onHear(!p.hear)} /> Hear voicings
         </label>
-        <label
-          className={`night-check${p.showBass ? " on" : ""}`}
-          title="Show the bass player's note under rootless voicings"
-        >
-          <input
-            type="checkbox"
-            checked={p.showBass}
-            onChange={() => p.onBass(!p.showBass)}
-          />{" "}
-          Bass note
+        <label className={`night-check${p.showBass ? ' on' : ''}`} title="Show the bass player's note under rootless voicings">
+          <input type="checkbox" checked={p.showBass} onChange={() => p.onBass(!p.showBass)} /> Bass note
         </label>
-        <button
-          className={`night-btn night-midi${midi === "on" ? " on" : ""}`}
-          onClick={connectMidi}
-          title="Connect a MIDI keyboard to have your chords checked"
-        >
-          {midi === "on"
-            ? `MIDI ✓ ${score.hit}/${score.seen}${score.streak > 1 ? ` · ${score.streak} in a row` : ""}`
-            : midi === "none"
-              ? "No MIDI keyboard found"
-              : midi === "blocked"
-                ? "MIDI not allowed here"
-                : "Connect MIDI"}
+        <button className={`night-btn night-midi${midi === 'on' ? ' on' : ''}`} onClick={connectMidi} title="Connect a MIDI keyboard to have your chords checked">
+          {midi === 'on' ? `MIDI ✓ ${score.hit}/${score.seen}${score.streak > 1 ? ` · ${score.streak} in a row` : ''}` : midi === 'none' ? 'No MIDI keyboard found' : midi === 'blocked' ? 'MIDI not allowed here' : 'Connect MIDI'}
         </button>
-        <button
-          className={`night-btn night-view-btn${viewOpen ? " on" : ""}`}
-          onClick={() => setViewOpen((x) => !x)}
-          aria-expanded={viewOpen}
-          title="Change how the road, notes and keys look"
-        >
+        <button className={`night-btn night-view-btn${viewOpen ? ' on' : ''}`} onClick={() => setViewOpen((x) => !x)} aria-expanded={viewOpen} title="Change how the road, notes and keys look">
           ◐ View
         </button>
         <span className="night-title">{chart.title}</span>
@@ -436,33 +343,12 @@ export function NightKeys(p: Props) {
         </button>
       </div>
 
-      {p.melody !== "off" && (
+      {p.melody !== 'off' && (
         <div className={`night-top night-${p.melody}`}>
-          {p.melody === "bars" ? (
-            <Player
-              chart={chart}
-              line={line}
-              def={piano}
-              fingers={p.fingers}
-              hand="R"
-              getBeat={p.getBeat}
-              onNote={() => undefined}
-              ghost={false}
-              size={tall ? "stage" : "normal"}
-            />
+          {p.melody === 'bars' ? (
+            <Player chart={chart} line={line} def={piano} fingers={p.fingers} hand="R" getBeat={p.getBeat} onNote={() => undefined} ghost={false} size={tall ? 'stage' : 'normal'} />
           ) : (
-            <SheetMusic
-              chart={chart}
-              line={line}
-              def={piano}
-              fingers={p.fingers}
-              names
-              active={active}
-              bar={bar}
-              follow
-              scale={tall ? 1.3 : 1.05}
-              onPickBar={p.onPickBar}
-            />
+            <SheetMusic chart={chart} line={line} def={piano} fingers={p.fingers} names active={active} bar={bar} follow scale={tall ? 1.3 : 1.05} onPickBar={p.onPickBar} />
           )}
         </div>
       )}
@@ -471,28 +357,14 @@ export function NightKeys(p: Props) {
         <canvas ref={canvas} className="night-canvas" />
 
         {viewOpen && (
-          <NightViewPanel
-            view={p.view}
-            onView={p.onView}
-            onClose={() => setViewOpen(false)}
-          >
+          <NightViewPanel view={p.view} onView={p.onView} onClose={() => setViewOpen(false)}>
             <div className="nv-phone">
               <span className="nv-label">Sound and bass</span>
               <label className="nv-check">
-                <input
-                  type="checkbox"
-                  checked={p.hear}
-                  onChange={() => p.onHear(!p.hear)}
-                />{" "}
-                Hear voicings
+                <input type="checkbox" checked={p.hear} onChange={() => p.onHear(!p.hear)} /> Hear voicings
               </label>
               <label className="nv-check">
-                <input
-                  type="checkbox"
-                  checked={p.showBass}
-                  onChange={() => p.onBass(!p.showBass)}
-                />{" "}
-                Show the bass note
+                <input type="checkbox" checked={p.showBass} onChange={() => p.onBass(!p.showBass)} /> Show the bass note
               </label>
             </div>
           </NightViewPanel>
@@ -504,14 +376,7 @@ export function NightKeys(p: Props) {
           ) : cur ? (
             <>
               <span className="nh-label">Now</span>
-              <button
-                className="nh-chord"
-                style={{ color: nameColor(cur.chord.rootPc, 70) }}
-                onClick={() =>
-                  p.onHearChord(cur.voicing.notes.map((n) => n.midi))
-                }
-                title="Tap to hear this voicing"
-              >
+              <button className="nh-chord" style={{ color: nameColor(cur.chord.rootPc, 70) }} onClick={() => p.onHearChord(cur.voicing.notes.map((n) => n.midi))} title="Tap to hear this voicing">
                 {pretty(cur.symbol)}
               </button>
               <span className="nh-voicing">{cur.voicing.name}</span>
@@ -530,10 +395,7 @@ export function NightKeys(p: Props) {
           {next && (
             <div className="night-hud night-next">
               <span className="nh-label">Next</span>
-              <span
-                className="nh-next"
-                style={{ color: nameColor(next.chord.rootPc, 72) }}
-              >
+              <span className="nh-next" style={{ color: nameColor(next.chord.rootPc, 72) }}>
                 {pretty(next.symbol)}
               </span>
               <span className="nh-voicing">{next.voicing.name}</span>
@@ -547,7 +409,7 @@ export function NightKeys(p: Props) {
                 <span className="nc-name">{info.cadence.label}</span>
                 <span className="nc-steps">
                   {info.cadence.steps.map((s, i) => (
-                    <i key={i} className={i === info.step ? "on" : ""}>
+                    <i key={i} className={i === info.step ? 'on' : ''}>
                       {s}
                     </i>
                   ))}
@@ -555,9 +417,7 @@ export function NightKeys(p: Props) {
               </>
             ) : info ? (
               <>
-                <span className="nh-label">
-                  In the key of {cur ? keyLabel(chart.bars[cur.bar].key) : ""}
-                </span>
+                <span className="nh-label">In the key of {cur ? keyLabel(chart.bars[cur.bar].key) : ''}</span>
                 <span className="nc-steps">
                   <i className="on">{info.roman}</i>
                 </span>
@@ -570,12 +430,12 @@ export function NightKeys(p: Props) {
           <div className="night-hud night-legend night-jobs">
             {(
               [
-                ["1", "root"],
-                ["3", "3rd · 7th"],
-                ["5", "5th"],
-                ["9", "9"],
-                ["11", "11"],
-                ["13", "13"],
+                ['1', 'root'],
+                ['3', '3rd · 7th'],
+                ['5', '5th'],
+                ['9', '9'],
+                ['11', '11'],
+                ['13', '13'],
               ] as const
             ).map(([spec, label]) => (
               <span key={spec}>
@@ -584,7 +444,7 @@ export function NightKeys(p: Props) {
             ))}
           </div>
         ) : (
-          p.view.marks === "shapes" && (
+          p.view.marks === 'shapes' && (
             <div className="night-hud night-legend">
               <span>
                 <Shape kind="root" /> root

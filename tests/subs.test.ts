@@ -78,3 +78,41 @@ describe('reharm rush helpers', () => {
     expect(subOptionsForBar(chart, 0).map((o) => o.id)).toContain('secondary');
   });
 });
+
+import { REHARM_LEVELS, reharmLevel, reharmoniseSome } from '../src/theory/subs';
+import { parseChart as parseChartForLevels } from '../src/theory/chart';
+
+describe('reharmonisation by degrees', () => {
+  const chart = parseChartForLevels('key: F\n| F7 | Bb7 | F7 | F7 | Bb7 | Bb7 | F7 | D7 | Gm7 | C7 | F7 D7 | Gm7 C7 |').chart;
+  const at = (level: number) => reharmoniseSome(chart, REHARM_LEVELS[level].subs, REHARM_LEVELS[level].every);
+  it('each level keeps the moves of the one before and adds more', () => {
+    for (let i = 1; i < REHARM_LEVELS.length; i++) {
+      for (const id of REHARM_LEVELS[i - 1].subs) expect(REHARM_LEVELS[i].subs).toContain(id);
+      expect(REHARM_LEVELS[i].subs.length).toBeGreaterThan(REHARM_LEVELS[i - 1].subs.length);
+      if (i > 1) expect(REHARM_LEVELS[i].every).toBeLessThanOrEqual(REHARM_LEVELS[i - 1].every);
+    }
+  });
+  it('recognises a level from its substitutions and how often they apply', () => {
+    expect(reharmLevel([])).toBe(0);
+    expect(reharmLevel(['iiV', 'secondary'], 2)).toBe(2);
+    expect(reharmLevel(['iiV', 'secondary'], 1)).toBeNull();
+    expect(reharmLevel(['tritone'])).toBeNull();
+  });
+  it('changes nothing when off and more as the level rises', () => {
+    const counts = [0, 1, 2, 3, 4].map((l) => at(l).changes.length);
+    expect(counts[0]).toBe(0);
+    expect(counts[1]).toBeGreaterThan(0);
+    expect(counts[2]).toBeGreaterThanOrEqual(counts[1]);
+    expect(counts[3]).toBeGreaterThan(counts[2]);
+    expect(counts[4]).toBeGreaterThanOrEqual(counts[3]);
+  });
+  it('gentle only touches the last bar of every four and leaves the rest as written', () => {
+    const g = at(1);
+    expect(g.chart.bars).toHaveLength(chart.bars.length);
+    for (const c of g.changes) expect(c.bar % 4).toBe(3);
+    g.chart.bars.forEach((b, i) => {
+      if (i % 4 !== 3) expect(b.spans.map((s) => s.symbol)).toEqual(chart.bars[i].spans.map((s) => s.symbol));
+    });
+    expect(g.changes.length).toBeLessThanOrEqual(3);
+  });
+});

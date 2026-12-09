@@ -1,0 +1,379 @@
+import { Note } from 'tonal';
+import { mod12, pretty } from '../theory/keys';
+import { DegreeSpec } from '../theory/voicings';
+import { chordHue, ColourMode, FONT, HighwayEvent, JOB_HUES, MarkMode, NameMode, RoadNote } from './highway';
+
+/**
+ * The night road turned on its side, for instruments that play one note at a
+ * time. Pitch runs up the screen (low notes at the bottom, high at the top), a
+ * ladder of every note stands on the left, and the music scrolls in from the
+ * right and is played as it reaches the ladder. Going up the instrument is going
+ * up the screen. Notes can be drawn as bars in lanes, or as noteheads on a real
+ * five-line staff.
+ */
+
+export interface SideRoadOptions {
+  now: number;
+  events: HighwayEvent[];
+  beatsPerBar: number;
+  /** Written MIDI range of the ladder. */
+  low: number;
+  high: number;
+  notation: 'boxes' | 'staff';
+  /** Beats of music visible to the right of the play line. */
+  ahead?: number;
+  marks?: MarkMode;
+  colour?: ColourMode;
+  chordNames?: NameMode;
+  /** A dashed line and label between two notes (the clarinet's break). */
+  marker?: { above: number; label: string };
+}
+
+const frac = (v: number) => v - Math.floor(v);
+const LETTERS = 'CDEFGAB';
+const NATURAL_PC = [0, 2, 4, 5, 7, 9, 11];
+const isNatural = (m: number) => NATURAL_PC.includes(mod12(m));
+
+/** Staff position of a spelled note: one step per letter name (C4 = 28, D4 = 29 …). */
+export function staffStep(midi: number, name: string): number {
+  const letter = Math.max(0, LETTERS.indexOf(name[0]));
+  const shift = (name.match(/[♯#]/g)?.length ?? 0) - (name.match(/[♭b]/g)?.length ?? 0);
+  const natural = midi - shift;
+  return letter + 7 * (Math.floor(natural / 12) - 1);
+}
+const flatName = (m: number) => pretty(Note.pitchClass(Note.fromMidi(m)));
+/** The five lines of the treble staff: E4 G4 B4 D5 F5. */
+const STAFF_LINES = [30, 32, 34, 36, 38];
+
+export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number, o: SideRoadOptions) {
+  const now = o.now;
+  const staff = o.notation === 'staff';
+  const marks = o.marks ?? 'names';
+  const byJob = o.colour === 'job';
+  const hueOf = (rootPc: number, spec: DegreeSpec) => (byJob ? JOB_HUES[spec] : chordHue(rootPc));
+  const hsl = (h: number, s: number, l: number, a: number) => `hsla(${h}, ${s}%, ${l}%, ${Math.max(0, Math.min(1, a))})`;
+  const small = W < 700;
+
+  // ── geometry ──────────────────────────────────────────────────────────
+  const railW = small ? 46 : 72;
+  const playX = railW + 8;
+  const ahead = o.ahead ?? (small ? 5 : 9);
+  const ppb = (W - playX - 6) / ahead;
+  const topPad = small ? 62 : 74; // room for the chord names travelling along the top
+  const botPad = 10;
+  // rows: one per semitone (boxes), or one per staff step (staff)
+  const loStep = staffStep(o.low, flatName(o.low)) - 1;
+  const hiStep = staffStep(o.high, flatName(o.high)) + 1;
+  const rows = staff ? hiStep - loStep + 1 : o.high - o.low + 1;
+  // On a staff, a line and the next space are one step apart; keep them close enough to read as a staff.
+  const rowH = Math.min((H - topPad - botPad) / rows, staff ? (small ? 15 : 26) : Infinity);
+  const slack = H - topPad - botPad - rowH * rows;
+  const rowOfMidi = (m: number) => m - o.low;
+  const rowOfNote = (n: { midi: number; name?: string }) => (staff ? staffStep(n.midi, n.name ?? flatName(n.midi)) - loStep : rowOfMidi(n.midi));
+  const yOfRow = (r: number) => H - botPad - slack / 2 - (r + 0.5) * rowH;
+  const xOf = (beat: number) => playX + (beat - now) * ppb;
+
+  // ── night sky ─────────────────────────────────────────────────────────
+  const sky = ctx.createLinearGradient(0, 0, W, 0);
+  sky.addColorStop(0, '#12173f');
+  sky.addColorStop(0.45, '#080b22');
+  sky.addColorStop(1, '#03040b');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 80; i++) {
+    ctx.fillStyle = `rgba(255,255,255,${0.1 + frac(i * 0.618) * 0.35})`;
+    ctx.fillRect(W * 0.35 + frac(Math.sin(i * 12.9898) * 43758.5453) * W * 0.65, frac(Math.sin(i * 78.233) * 12345.678) * H, i % 9 === 0 ? 2 : 1, i % 9 === 0 ? 2 : 1);
+  }
+  const fadeRight = (near: string, far: string) => {
+    const g = ctx.createLinearGradient(playX, 0, W, 0);
+    g.addColorStop(0, near);
+    g.addColorStop(1, far);
+    return g;
+  };
+
+  // ── lanes ─────────────────────────────────────────────────────────────
+  if (staff) {
+    ctx.fillStyle = fadeRight('rgba(30, 34, 92, 0.55)', 'rgba(10, 12, 34, 0.1)');
+    ctx.fillRect(playX, topPad, W - playX, H - topPad - botPad);
+    for (const st of STAFF_LINES) {
+      if (st < loStep || st > hiStep) continue;
+      ctx.strokeStyle = fadeRight('rgba(232, 228, 255, 0.85)', 'rgba(232, 228, 255, 0.3)');
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(playX, yOfRow(st - loStep));
+      ctx.lineTo(W, yOfRow(st - loStep));
+      ctx.stroke();
+    }
+  } else {
+    for (let m = o.low; m <= o.high; m++) {
+      const y = yOfRow(rowOfMidi(m));
+      ctx.fillStyle = isNatural(m) ? fadeRight('rgba(186, 194, 250, 0.2)', 'rgba(150, 160, 235, 0.02)') : fadeRight('rgba(3, 4, 16, 0.85)', 'rgba(3, 4, 16, 0.2)');
+      ctx.fillRect(playX, y - rowH / 2, W - playX, rowH);
+      ctx.strokeStyle = fadeRight(`rgba(6, 8, 30, ${mod12(m) === 0 ? 0.9 : 0.45})`, 'rgba(6, 8, 30, 0)');
+      ctx.lineWidth = mod12(m) === 0 ? 1.6 : 1;
+      ctx.beginPath();
+      ctx.moveTo(playX, y + rowH / 2);
+      ctx.lineTo(W, y + rowH / 2);
+      ctx.stroke();
+    }
+  }
+  if (o.marker && o.marker.above >= o.low && o.marker.above < o.high) {
+    const r = staff ? staffStep(o.marker.above, flatName(o.marker.above)) - loStep : rowOfMidi(o.marker.above);
+    const y = yOfRow(r) - rowH / 2;
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = 'rgba(242, 184, 75, 0.6)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(playX, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `700 10px ${FONT}`;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(242, 184, 75, 0.85)';
+    ctx.fillText(o.marker.label, W - 8, y - 4);
+  }
+  // beats and bar lines
+  for (let b = Math.ceil(now); b < now + ahead + 1; b++) {
+    const x = xOf(b);
+    const bar = ((b % o.beatsPerBar) + o.beatsPerBar) % o.beatsPerBar === 0;
+    ctx.strokeStyle = `rgba(190, 200, 255, ${bar ? 0.42 : 0.1})`;
+    ctx.lineWidth = bar ? 1.6 : 1;
+    ctx.beginPath();
+    ctx.moveTo(x, topPad);
+    ctx.lineTo(x, H - botPad);
+    ctx.stroke();
+  }
+
+  const visible = o.events.filter((e) => e.end > now && e.start - now < ahead + 1).sort((a, b) => a.start - b.start);
+  const current = visible.filter((e) => e.start <= now);
+  const next = visible.find((e) => e.start > now && e.plan.voicing.notes.length > 0);
+
+  // ── chord names travel along the top, like on a lead sheet ────────────
+  if ((o.chordNames ?? 'road') !== 'off') {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(playX - 2, 0, W, topPad);
+    ctx.clip();
+    for (const e of visible) {
+      if (e.label === null) continue;
+      const playing = e.start <= now;
+      const size = small ? 22 : 30;
+      ctx.font = `800 ${size}px ${FONT}`;
+      ctx.textAlign = 'left';
+      const text = pretty(e.label ?? e.plan.symbol);
+      // the chord being played stays pinned at the play line until the next one pushes it out
+      const tw = ctx.measureText(text).width;
+      const x = playing ? Math.min(playX + 8, xOf(e.end) - tw - 14) : xOf(e.start) + 8;
+      ctx.fillStyle = byJob ? `rgba(236, 234, 255, ${playing ? 1 : 0.7})` : `hsla(${chordHue(e.plan.chord.rootPc)}, 100%, 78%, ${playing ? 1 : 0.75})`;
+      ctx.fillText(text, x, topPad - 14);
+      if (!playing) {
+        ctx.strokeStyle = 'rgba(190, 200, 255, 0.5)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(xOf(e.start), topPad - 40);
+        ctx.lineTo(xOf(e.start), topPad);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // ── notes ─────────────────────────────────────────────────────────────
+  const textOf = (n: RoadNote) => (marks === 'degrees' ? n.degree : marks === 'shapes' || marks === 'none' ? '' : (n.name ?? flatName(n.midi)));
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(playX, 0, W - playX, H);
+  ctx.clip();
+  for (const e of [...visible].reverse()) {
+    const hueRoot = e.plan.chord.rootPc;
+    const playing = e.start <= now;
+    const isNext = e === next;
+    const alpha = playing ? 1 : isNext ? 0.95 : 0.78;
+    for (const n of e.plan.voicing.notes) {
+      const hue = hueOf(hueRoot, n.spec);
+      const y = yOfRow(rowOfNote(n));
+      const x0 = xOf(e.start);
+      const x1 = xOf(e.end) - 3;
+      const root = n.spec === '1';
+      const text = textOf(n);
+      if (staff) {
+        // a notehead with a tail for how long it lasts
+        const ry = rowH * 0.92;
+        const rx = ry * 1.3;
+        ctx.fillStyle = hsl(hue, 90, 62, 0.3 * alpha);
+        ctx.fillRect(x0, y - ry * 0.32, Math.max(0, x1 - x0), ry * 0.64);
+        const step = staffStep(n.midi, n.name ?? flatName(n.midi));
+        ctx.strokeStyle = 'rgba(232, 228, 255, 0.8)';
+        ctx.lineWidth = 1.4;
+        const ledger = (st: number) => {
+          const ly = yOfRow(st - loStep);
+          ctx.beginPath();
+          ctx.moveTo(x0 + rx - rx * 1.7, ly);
+          ctx.lineTo(x0 + rx + rx * 1.7, ly);
+          ctx.stroke();
+        };
+        for (let st = 28; st >= step; st -= 2) ledger(st);
+        for (let st = 40; st <= step; st += 2) ledger(st);
+        ctx.save();
+        if (playing || isNext) {
+          ctx.shadowColor = hsl(hue, 100, 65, playing ? 0.95 : 0.6);
+          ctx.shadowBlur = playing ? 18 : 10;
+        }
+        ctx.translate(x0 + rx, y);
+        ctx.rotate(-0.32);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry * 0.82, 0, 0, Math.PI * 2);
+        ctx.fillStyle = hsl(hue, 94, root ? 66 : 60, alpha);
+        ctx.fill();
+        ctx.restore();
+        if (root) {
+          ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(x0 + rx, y, rx + 2.5, ry * 0.82 + 2.5, -0.32, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        const acc = (n.name ?? '').slice(1);
+        if (acc) {
+          ctx.font = `700 ${ry * 1.9}px ${FONT}`;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+          ctx.fillText(acc, x0 - 2, y);
+          ctx.textBaseline = 'alphabetic';
+        }
+        if (text) {
+          // the letter name rides above the notehead, for anyone still learning to read the staff
+          const size = small ? 11 : 13;
+          ctx.font = `800 ${size}px ${FONT}`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(3, 4, 14, 0.85)';
+          ctx.strokeText(text, x0 + rx, y - ry - 5);
+          ctx.fillStyle = hsl(hue, 100, 84, alpha);
+          ctx.fillText(text, x0 + rx, y - ry - 5);
+        }
+      } else {
+        const h = Math.max(7, rowH * 0.78);
+        const w = Math.max(h, x1 - x0);
+        const r = Math.min(h / 2, 9);
+        ctx.save();
+        if (playing || isNext) {
+          ctx.shadowColor = hsl(hue, 100, 65, playing ? 0.95 : 0.55);
+          ctx.shadowBlur = playing ? 18 : 9;
+        }
+        ctx.beginPath();
+        ctx.moveTo(x0 + r, y - h / 2);
+        ctx.arcTo(x0 + w, y - h / 2, x0 + w, y + h / 2, r);
+        ctx.arcTo(x0 + w, y + h / 2, x0, y + h / 2, r);
+        ctx.arcTo(x0, y + h / 2, x0, y - h / 2, r);
+        ctx.arcTo(x0, y - h / 2, x0 + w, y - h / 2, r);
+        ctx.closePath();
+        const g = ctx.createLinearGradient(x0, 0, x0 + w, 0);
+        g.addColorStop(0, hsl(hue, 94, root ? 66 : 58, alpha));
+        g.addColorStop(1, hsl(hue, 90, root ? 56 : 44, alpha * 0.6));
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = root ? `rgba(255,255,255,${0.95 * alpha})` : hsl(hue, 100, 88, 0.7 * alpha);
+        ctx.lineWidth = root ? 2 : 1;
+        ctx.stroke();
+        const size = Math.min(h * 0.74, 17);
+        if (text && size >= 7) {
+          ctx.font = `800 ${size}px ${FONT}`;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = 'rgba(5, 6, 26, 0.95)';
+          ctx.fillText(text, Math.max(x0, playX) + 6, y + size * 0.05);
+          ctx.textBaseline = 'alphabetic';
+        }
+      }
+    }
+  }
+  ctx.restore();
+
+  // ── the ladder: every note, low at the bottom ─────────────────────────
+  type Lit = { n: RoadNote; hue: number };
+  const lit = new Map<number, Lit>();
+  const ghost = new Map<number, Lit>();
+  const soft = new Map<number, Lit>();
+  for (const e of current) {
+    for (const n of e.plan.voicing.notes) lit.set(rowOfNote(n), { n, hue: hueOf(e.plan.chord.rootPc, n.spec) });
+    for (const n of e.soft ?? []) soft.set(rowOfNote(n), { n, hue: hueOf(e.plan.chord.rootPc, n.spec) });
+  }
+  if (next) for (const n of next.plan.voicing.notes) ghost.set(rowOfNote(n), { n, hue: hueOf(next.plan.chord.rootPc, n.spec) });
+  ctx.fillStyle = 'rgba(9, 11, 32, 0.92)';
+  ctx.fillRect(0, 0, railW + 2, H);
+  const nameSize = Math.max(8, Math.min(15, rowH * 0.62));
+  for (let r = 0; r < rows; r++) {
+    const y = yOfRow(r);
+    const midi = staff ? null : o.low + r;
+    const step = loStep + r;
+    const natural = staff ? true : isNatural(midi!);
+    const on = lit.get(r);
+    const gh = ghost.get(r);
+    const sf = soft.get(r);
+    const [x, w, h] = [3, railW - 6, Math.max(4, rowH - 2)];
+    const rr = Math.min(6, h / 2);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y - h / 2);
+    ctx.arcTo(x + w, y - h / 2, x + w, y + h / 2, rr);
+    ctx.arcTo(x + w, y + h / 2, x, y + h / 2, rr);
+    ctx.arcTo(x, y + h / 2, x, y - h / 2, rr);
+    ctx.arcTo(x, y - h / 2, x + w, y - h / 2, rr);
+    ctx.closePath();
+    if (on) {
+      ctx.shadowColor = hsl(on.hue, 100, 60, 0.95);
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = hsl(on.hue, 90, on.n.spec === '1' ? 62 : 46, 1);
+    } else if (gh) ctx.fillStyle = hsl(gh.hue, 90, 50, 0.3);
+    else ctx.fillStyle = natural ? 'rgba(255, 255, 255, 0.1)' : 'rgba(2, 3, 14, 0.8)';
+    ctx.fill();
+    ctx.restore();
+    if (gh && !on) ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = on ? (on.n.spec === '1' ? '#fff' : hsl(on.hue, 100, 76, 1)) : gh ? hsl(gh.hue, 100, 78, 0.95) : 'rgba(160, 150, 255, 0.2)';
+    ctx.lineWidth = on ? 2 : gh ? 1.6 : 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const name = on?.n.name ?? gh?.n.name ?? sf?.n.name ?? (staff ? LETTERS[((step % 7) + 7) % 7] : flatName(midi!));
+    ctx.font = `800 ${on ? nameSize * 1.05 : nameSize}px ${FONT}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = on ? (on.n.spec === '1' ? 'rgba(5, 6, 26, 1)' : '#fff') : gh ? hsl(gh.hue, 100, 86, 1) : natural ? 'rgba(226, 222, 255, 0.85)' : 'rgba(200, 196, 240, 0.5)';
+    ctx.fillText(name, x + 6, y + 0.5);
+    if (on && marks !== 'none' && w > 54) {
+      ctx.font = `700 ${nameSize * 0.78}px ${FONT}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(on.n.degree, x + w - 5, y + 0.5);
+    }
+    if (sf && !on && !gh) {
+      ctx.fillStyle = hsl(sf.hue, 88, 62, 0.95);
+      ctx.beginPath();
+      ctx.arc(x + w - 8, y, Math.max(2.5, Math.min(4.5, rowH * 0.2)), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.textBaseline = 'alphabetic';
+    // staff lines carry on across the ladder, so each name sits on its line or space
+    if (staff && STAFF_LINES.includes(step)) {
+      ctx.strokeStyle = 'rgba(232, 228, 255, 0.5)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.42, y);
+      ctx.lineTo(railW + 2, y);
+      ctx.stroke();
+    }
+  }
+  // play line
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,255,255,0.9)';
+  ctx.shadowBlur = 14;
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(playX, topPad - 6);
+  ctx.lineTo(playX, H - botPad + 4);
+  ctx.stroke();
+  ctx.restore();
+}

@@ -178,3 +178,33 @@ export function subOptionsForBar(chart: Chart, barIndex: number): BarOption[] {
 export function withBar(chart: Chart, barIndex: number, spans: Bar['spans']): Chart {
   return { ...chart, bars: chart.bars.map((b, i) => (i === barIndex ? { ...b, spans } : b)) };
 }
+
+/**
+ * Reharmonisation by degrees. Two things rise with the level: how many kinds of
+ * move are used, and how often — the gentler levels only touch some bars (the
+ * last bar of each four, then every other bar), so the tune stays recognisable.
+ */
+export const REHARM_LEVELS: { level: number; label: string; hint: string; subs: SubId[]; every: number }[] = [
+  { level: 0, label: 'Off', hint: 'The chords as written.', subs: [], every: 1 },
+  { level: 1, label: 'Gentle', hint: 'A secondary dominant now and then: only the last bar of every four changes.', subs: ['secondary'], every: 4 },
+  { level: 2, label: 'Jazzy', hint: 'Secondary dominants and a ii in front of each V, in every other bar.', subs: ['secondary', 'iiV'], every: 2 },
+  { level: 3, label: 'Spicy', hint: 'Every bar is fair game, and tritone substitutions and passing diminished chords join in.', subs: ['secondary', 'iiV', 'tritone', 'passingDim'], every: 1 },
+  { level: 4, label: 'Wild', hint: 'Everything, everywhere: adds backdoor dominants and the borrowed minor iv.', subs: ['secondary', 'iiV', 'tritone', 'passingDim', 'backdoor', 'minorIV'], every: 1 },
+];
+
+/** Which level a set of substitutions is, or null when it is a hand-picked mix. */
+export function reharmLevel(ids: SubId[], every = 1): number | null {
+  const have = [...new Set(ids)].sort().join();
+  return REHARM_LEVELS.find((l) => [...l.subs].sort().join() === have && (l.subs.length === 0 || l.every === every))?.level ?? null;
+}
+
+/**
+ * Reharmonise, but only in one bar out of every `every` (the last of each group,
+ * where a tune naturally turns round). The other bars keep their written chords.
+ */
+export function reharmoniseSome(chart: Chart, ids: SubId[], every = 1): { chart: Chart; changes: Change[] } {
+  const full = reharmonise(chart, ids);
+  if (every <= 1 || full.chart.bars.length !== chart.bars.length) return full;
+  const keep = (bar: number) => bar % every === every - 1;
+  return { chart: { ...full.chart, bars: chart.bars.map((b, i) => (keep(i) ? full.chart.bars[i] : b)) }, changes: full.changes.filter((c) => keep(c.bar)) };
+}
