@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo } from 'react';
-import { InstrumentDef, InstrumentId, registerOf } from '../instruments/defs';
+import { InstrumentDef, InstrumentId, registerOf, ClarinetReads } from '../instruments/defs';
 import { soundingMidi, writtenContext } from '../instruments/transpose';
 import { parseChord } from '../theory/chords';
 import { Key, keyLabel, pretty } from '../theory/keys';
@@ -23,6 +23,9 @@ interface Props {
   onFocusFret: (instrument: InstrumentId, fret: number | null) => void;
   /** Play a sounding (concert) MIDI note. */
   onPlay: (midi: number) => void;
+  /** Clarinet: read B♭ parts or concert pitch. */
+  reads?: ClarinetReads;
+  onReads?: (reads: ClarinetReads) => void;
 }
 
 const POSITIONS: { label: string; value: number | null }[] = [
@@ -35,7 +38,7 @@ const POSITIONS: { label: string; value: number | null }[] = [
   { label: '12th position', value: 12 },
 ];
 
-function InstrumentPanelImpl({ def, concertKey, concertSymbol, layers, labelMode, registerId, focusFret, highlight, onRegister, onFocusFret, onPlay }: Props) {
+function InstrumentPanelImpl({ def, concertKey, concertSymbol, layers, labelMode, registerId, focusFret, highlight, onRegister, onFocusFret, onPlay, reads, onReads }: Props) {
   const ctx = useMemo(() => writtenContext(def, concertKey, concertSymbol), [def, concertKey, concertSymbol]);
   const chord = useMemo(() => (ctx.symbol ? parseChord(ctx.symbol) : null), [ctx.symbol]);
   const toneSet = useMemo(() => buildToneSet({ chord, key: ctx.key, layers }), [chord, ctx.key, layers]);
@@ -51,7 +54,18 @@ function InstrumentPanelImpl({ def, concertKey, concertSymbol, layers, labelMode
         <div>
           <h2>
             {def.name}
-            {def.transposingLabel && <span className="tag">reads {def.transposingLabel}</span>}
+            {def.view === 'clarinet' && onReads ? (
+              <span className="seg reads-seg" role="group" aria-label="How you read the clarinet">
+                <button className={reads !== 'c' ? 'on' : ''} onClick={() => onReads('bb')} title="Read B♭ clarinet parts: the notes are written a whole step above what sounds">
+                  Read B♭
+                </button>
+                <button className={reads === 'c' ? 'on' : ''} onClick={() => onReads('c')} title="Read concert pitch, like a guitar or piano chart. Every note shows the fingering that makes it sound.">
+                  Read C
+                </button>
+              </span>
+            ) : (
+              def.transposingLabel && <span className="tag">reads {def.transposingLabel}</span>
+            )}
           </h2>
           <p className="inst-sub">
             {ctx.transposed ? (
@@ -91,6 +105,7 @@ function InstrumentPanelImpl({ def, concertKey, concertSymbol, layers, labelMode
             rangeLow={register.low}
             rangeHigh={register.high}
             fingerings={def.view === 'clarinet'}
+            fingerShift={def.fingerShift}
             highlight={highlight === null ? null : highlight + def.transpose}
             onPlay={onPlayWritten}
           />

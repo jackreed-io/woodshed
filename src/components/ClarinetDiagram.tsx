@@ -10,13 +10,15 @@ interface Props {
 }
 
 const HOLES: { key: ClarinetKey; y: number }[] = [
-  { key: 'L1', y: 30 },
-  { key: 'L2', y: 46 },
-  { key: 'L3', y: 62 },
-  { key: 'R1', y: 98 },
-  { key: 'R2', y: 114 },
-  { key: 'R3', y: 130 },
+  { key: 'L1', y: 36 },
+  { key: 'L2', y: 52 },
+  { key: 'L3', y: 68 },
+  { key: 'R1', y: 92 },
+  { key: 'R2', y: 108 },
+  { key: 'R3', y: 124 },
 ];
+const CX = 29.5; // the column of holes
+const R = 6.6;
 
 /**
  * Short words for the keys that aren't plain finger holes. Most clarinet keys
@@ -44,60 +46,79 @@ const KEY_WORDS: Partial<Record<ClarinetKey, [string, string]>> = {
 };
 
 /**
- * Schematic Boehm clarinet seen from the front: left hand on top, right hand
- * below. Filled = pressed/covered. The thumb hole and register key (on the back
- * of the instrument) are drawn to the left.
+ * A clarinet fingering drawn the way band method books print it: the register
+ * key (a teardrop) and thumb hole boxed on the left, the six finger holes in a
+ * column with a line between the two hands, and the extra keys as small shapes
+ * beside the column. Filled = pressed. A cluster of extra keys (the three left
+ * little-finger levers, the four side keys, the four right little-finger keys)
+ * is only drawn when one of its keys is pressed, so most notes are just the
+ * thumb box and six circles.
  */
 export function ClarinetDiagram({ fingering, width = 54, x, y }: Props) {
   const on = new Set(fingering.keys);
   const fill = (k: ClarinetKey) => (on.has(k) ? INK : 'none');
-  const key = (k: ClarinetKey, x: number, y: number, w: number, h: number, r = 2.5) => (
-    <rect x={x} y={y} width={w} height={h} rx={r} fill={fill(k)} stroke={INK} strokeWidth={on.has(k) ? 1 : 0.8} opacity={on.has(k) ? 1 : 0.45} />
+  const any = (...ks: ClarinetKey[]) => ks.some((k) => on.has(k));
+  const sw = 1.5;
+  const oval = (k: ClarinetKey, cx: number, cy: number, rx: number, ry: number, turn = 0) => <ellipse cx={cx} cy={cy} rx={rx} ry={ry} transform={turn ? `rotate(${turn} ${cx} ${cy})` : undefined} fill={fill(k)} stroke={INK} strokeWidth={1.2} />;
+  // one leaf of the left little-finger cluster: a petal growing up from the stalk at (px, py)
+  const petal = (k: ClarinetKey, px: number, py: number, turn: number) => (
+    <path d={`M ${px} ${py} C ${px - 5.6} ${py - 5.5}, ${px - 5} ${py - 16}, ${px} ${py - 16} C ${px + 5} ${py - 16}, ${px + 5.6} ${py - 5.5}, ${px} ${py} Z`} transform={`rotate(${turn} ${px} ${py})`} fill={fill(k)} stroke={INK} strokeWidth={1.2} strokeLinejoin="round" />
   );
 
   return (
     <svg viewBox="0 0 58 162" width={width} height={(width * 162) / 58} x={x} y={y} role="img" aria-label="clarinet fingering">
-      {/* body */}
-      <rect x="20" y="14" width="20" height="130" rx="9" fill="rgba(29,27,22,0.06)" />
-      <line x1="20" y1="80" x2="40" y2="80" stroke={INK} strokeWidth="0.6" opacity="0.35" />
+      {/* back of the instrument: register key over the thumb hole, between two lines */}
+      <line x1="2.5" y1="14" x2="2.5" y2="46" stroke={INK} strokeWidth={1.1} />
+      <line x1="16.5" y1="14" x2="16.5" y2="46" stroke={INK} strokeWidth={1.1} />
+      <path d="M 9.5 15 C 8.4 20, 5.6 23.2, 5.6 27.2 C 5.6 29.6, 7.4 31.2, 9.5 31.2 C 11.6 31.2, 13.4 29.6, 13.4 27.2 C 13.4 23.2, 10.6 20, 9.5 15 Z" fill={fill('reg')} stroke={INK} strokeWidth={1.2} strokeLinejoin="round" />
+      <circle cx="9.5" cy="38.5" r="4.9" fill={fill('thumb')} stroke={INK} strokeWidth={sw} />
 
-      {/* back of the instrument: register key + thumb hole */}
-      {key('reg', 5, 8, 8, 14, 3.5)}
-      <circle cx="9" cy="33" r="6" fill={fill('thumb')} stroke={INK} strokeWidth="1.1" />
-      <path d="M15.5 33 H19.5" stroke={INK} strokeWidth="0.6" opacity="0.35" />
+      {/* throat keys, stacked above the first hole (A key on top, G♯ key under it): only when one is played */}
+      {any('A', 'Gs') && (
+        <g>
+          {oval('A', CX - 0.5, 9.5, 2.5, 4.4, 8)}
+          {oval('Gs', CX + 2.2, 20.6, 2.4, 4.4, 8)}
+        </g>
+      )}
 
-      {/* throat keys */}
-      {key('A', 26, 3, 8, 10)}
-      {key('Gs', 37, 9, 6, 10)}
-
-      {/* six main holes */}
+      {/* six finger holes, with a line between the hands */}
       {HOLES.map((h) => (
-        <circle key={h.key} cx="30" cy={h.y} r="6.3" fill={fill(h.key)} stroke={INK} strokeWidth="1.1" />
+        <circle key={h.key} cx={CX} cy={h.y} r={R} fill={fill(h.key)} stroke={INK} strokeWidth={sw} />
       ))}
+      <line x1={CX - 9.5} y1="80" x2={CX + 9.5} y2="80" stroke={INK} strokeWidth={1.3} />
 
-      {/* left-hand sliver + C#/G# */}
-      <ellipse cx="41.5" cy="54" rx="2.6" ry="5.2" fill={fill('LEb')} stroke={INK} strokeWidth="0.8" opacity={on.has('LEb') ? 1 : 0.45} />
-      {key('LCs', 39, 66, 11, 6.5)}
+      {/* sliver keys and the C♯/G♯ key sit against the holes they belong to */}
+      {on.has('LEb') && oval('LEb', CX + 10.5, 60, 5, 2.3, -24)}
+      {on.has('LCs') && oval('LCs', CX + 10, 74.5, 5.2, 2.4, 18)}
+      {on.has('RB') && oval('RB', CX + 10.5, 116, 5, 2.3, -24)}
 
-      {/* left little-finger levers: E, F#, F */}
-      {key('LE', 2, 62, 6, 13)}
-      {key('LFs', 9, 66, 6, 13)}
-      {key('LF', 16, 70, 5, 11)}
+      {/* left little finger: three leaves, right of the join (E/B, F♯/C♯, F/C) */}
+      {any('LE', 'LFs', 'LF') && (
+        <g>
+          {petal('LE', CX + 17.5, 97, -36)}
+          {petal('LF', CX + 17.5, 97, 36)}
+          {petal('LFs', CX + 17.5, 97, 0)}
+        </g>
+      )}
 
-      {/* right-hand side keys (played by the side of the right index finger) */}
-      {key('S1', 47, 18, 7, 7)}
-      {key('S2', 47, 27, 7, 7)}
-      {key('S3', 47, 36, 7, 7)}
-      {key('S4', 47, 45, 7, 7)}
+      {/* four side keys, left of the join, worked by the right first finger */}
+      {any('S1', 'S2', 'S3', 'S4') && (
+        <g>
+          {(['S1', 'S2', 'S3', 'S4'] as const).map((k, i) => (
+            <circle key={k} cx={CX - 14.5} cy={64 + i * 5.6} r="2.5" fill={fill(k)} stroke={INK} strokeWidth={1.1} />
+          ))}
+        </g>
+      )}
 
-      {/* right-hand sliver */}
-      <ellipse cx="41.5" cy="122" rx="2.6" ry="5.2" fill={fill('RB')} stroke={INK} strokeWidth="0.8" opacity={on.has('RB') ? 1 : 0.45} />
-
-      {/* right little-finger keys: E♭ F / F♯ E */}
-      {key('REb', 36, 139, 9, 8)}
-      {key('RF', 46, 139, 9, 8)}
-      {key('RFs', 36, 149, 9, 8)}
-      {key('RE', 46, 149, 9, 8)}
+      {/* right little finger: four keys, two by two, under the column */}
+      {any('REb', 'RF', 'RFs', 'RE') && (
+        <g>
+          {oval('REb', CX - 9.5, 138, 5.4, 3.5)}
+          {oval('RF', CX + 2.5, 138, 5.4, 3.5)}
+          {oval('RFs', CX - 9.5, 146.5, 5.4, 3.5)}
+          {oval('RE', CX + 2.5, 146.5, 5.4, 3.5)}
+        </g>
+      )}
     </svg>
   );
 }

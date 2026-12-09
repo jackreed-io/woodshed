@@ -2,6 +2,28 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.20 — the clarinet read in C, real sheet music in the night view, book-style fingering diagrams (8 Dec 2026)
+
+Jack plays with guitarists and other C instruments and wants to skip the B♭ transposing: learn the clarinet as if it were a C instrument, reading normal concert sheet music and charts, with the standard B♭ reading kept for other people. He also found the night staff lines hard to see, wanted the music laid out line by line like normal sheet music (two to four lines in view) instead of turning bar by bar, and sent photos of a band-book fingering chart to copy.
+
+- **Read B♭ / Read C** (in night clarinet and on the clarinet panel of the main screen). Read C is the same instrument read in concert pitch: note names, staff, key signatures, chord symbols, registers, drills and the sight-reading pieces are all in C, and every note shows the fingering that makes it sound (the usual fingering for the note a whole step higher). Nothing to work out at a jam.
+  - The sight-reading pieces keep their order and their fingerings; only the words change ("Three notes: E, D, C" reads "Three notes: D, C, B♭").
+  - Worth knowing: the easiest fingerings land in concert B♭, F and E♭. Guitar keys (E, A, D, G) use more of the side and little-finger keys. Song → Key moves any piece into those keys to practise them.
+- **Sheet** replaces the bar-by-bar Page view. Real engraved music (clef, key signature, stems, beams, rests, ties, chord symbols) laid out in lines, with a gold line that travels along the notes. The line being played stays first, with the next lines under it; three lines fit on a laptop. Works for the tune and for the practice patterns ("Run it"). Tap a bar to start from there. Note names above the notes follow View → note marks.
+- **Fingering diagrams redrawn like a band method book:** the register key (a teardrop) and thumb hole boxed on the left, six holes with a line between the hands, and the extra keys as small shapes beside them. A cluster (the three left little-finger leaves, the four side keys, the four right little-finger keys, the two throat keys) is only drawn when one of its keys is pressed.
+- **The scrolling night staff is easier to see:** all five lines are always drawn, brighter and thicker, and ledger lines match.
+- The side fingering panel fits shorter screens, so "Next" is no longer cut off.
+
+![Sheet view: lines of real notation, the gold line on the note being played](screenshots/sheet-view.png)
+![Sheet view on a phone](screenshots/sheet-view-phone.png)
+![A practice pattern as sheet music](screenshots/sheet-pattern.png)
+![Read C: the same piece in concert pitch, two flats in the key signature, same fingerings](screenshots/read-in-c.png)
+![Read C on the scrolling staff](screenshots/read-in-c-scroll.png)
+![The new fingering diagrams](screenshots/fingering-diagrams.png)
+![The scrolling staff with all five lines, and a little-finger key in the diagram](screenshots/clear-staff.png)
+
+**Not done yet / to check:** which leaf of the three-leaf cluster and which of the four bottom keys is filled for each note was matched to the photos as closely as they could be read, and should be checked against the book; the Sheet view is clarinet only (guitar tab and piano next); on a phone it shows one bar per line; free jam has no single line to engrave, so it stays on the scrolling road; a clef on the scrolling staff.
+
 ## v0.19 — a band you can change while it plays, a page view with a moving line, pause and stop (8 Dec 2026)
 
 Jack, after an evening of sight-reading on clarinet: once he has a melody down he wants to riff on it "like it's a fun jazz song" (Aura Lee invites that, Frère Jacques does not), changing how the band plays from the full-screen view, live. He also wants the notes to stay still with a line moving across them, as in Guitar Pro, to build real reading; a stop button as well as pause; and the drop-downs at the top were sometimes hard to click.

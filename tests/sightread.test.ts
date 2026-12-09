@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Note } from 'tonal';
 import { parseChart } from '../src/theory/chart';
-import { degreesToNotes, SIGHT_READING, sightPieceOf } from '../src/theory/sightread';
+import { degreesToNotes, noteWords, SIGHT_READING, sightPieceOf, sightReading } from '../src/theory/sightread';
 
 // A B♭ clarinet reads a whole step above concert pitch.
 const written = (text: string) => parseChart(text).chart.melody.map((n) => Note.fromMidi(n.midi + 2));
@@ -57,6 +57,24 @@ describe('sight-reading pieces', () => {
     expect(written(piece('sr-minuet-in-g').text).slice(0, 8)).toEqual(['D5', 'G4', 'A4', 'B4', 'C5', 'D5', 'G4', 'G4']);
     expect(written(piece('sr-greensleeves').text).slice(0, 7)).toEqual(['A3', 'C4', 'D4', 'E4', 'Gb4', 'E4', 'D4']);
     expect(written(piece('sr-largo').text).slice(0, 6)).toEqual(['E5', 'G5', 'G5', 'E5', 'D5', 'C5']);
+  });
+
+  it('words the same pieces for a player who reads concert pitch: every note name a whole step lower', () => {
+    expect(noteWords('{E}, {D}, {C}, {F}, {G}, {A}, {B}, {Bb}, {F#}, {G#}', 'bb')).toBe('E, D, C, F, G, A, B, B♭, F♯, G♯');
+    expect(noteWords('{E}, {D}, {C}, {F}, {G}, {A}, {B}, {Bb}, {F#}, {G#}', 'c')).toBe('D, C, B♭, E♭, F, G, A, A♭, E, F♯');
+    const inC = sightReading('c');
+    expect(inC.map((x) => x.id)).toEqual(SIGHT_READING.map((x) => x.id));
+    expect(piece('sr-three-notes').title).toBe('Three notes: E, D, C');
+    expect(inC[0].title).toBe('Three notes: D, C, B♭');
+    expect(inC.find((x) => x.id === 'sr-g-major-low')!.title).toBe('F major scale, low register');
+    for (const [i, x] of inC.entries()) {
+      // the music is identical; only the words change
+      expect(x.text.split('\n').slice(1)).toEqual(SIGHT_READING[i].text.split('\n').slice(1));
+      expect(parseChart(x.text).chart.title).toBe(x.title);
+      expect(x.title + x.focus).not.toMatch(/[{}]/);
+      expect(sightPieceOf(x.text)?.id).toBe(x.id);
+    }
+    for (const x of SIGHT_READING) expect(x.title + x.focus).not.toMatch(/[{}]/);
   });
 
   it('keeps time: Ode to Joy has a dotted quarter, an eighth and a half note in bar 4', () => {

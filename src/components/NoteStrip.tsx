@@ -16,6 +16,8 @@ interface Props {
   rangeHigh: number;
   /** Show clarinet fingering diagrams under each note. */
   fingerings: boolean;
+  /** Semitones from the note as read to the note as fingered (a clarinet read in concert pitch). */
+  fingerShift?: number;
   /** Written MIDI note to spotlight (the note the player is on). */
   highlight: number | null;
   onPlay: (writtenMidi: number) => void;
@@ -28,7 +30,7 @@ const CLEF_W = 46;
  * and directly beneath each notehead a card with its name, its job in the chord
  * and (for clarinet) the fingering. Wraps onto several systems on narrow screens.
  */
-export function NoteStrip({ notes, clef, rangeLow, rangeHigh, fingerings, highlight, onPlay }: Props) {
+export function NoteStrip({ notes, clef, rangeLow, rangeHigh, fingerings, fingerShift = 0, highlight, onPlay }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(360);
   const [alt, setAlt] = useState<Record<number, number>>({});
@@ -78,7 +80,7 @@ export function NoteStrip({ notes, clef, rangeLow, rangeHigh, fingerings, highli
           />
           <div className="cards" style={{ paddingLeft: CLEF_W }}>
             {row.map((n) => {
-              const options = fingerings ? clarinetFingerings(n.midi) : [];
+              const options = fingerings ? clarinetFingerings(n.midi + fingerShift) : [];
               const index = (alt[n.midi] ?? 0) % Math.max(1, options.length);
               const fingering = options[index];
               const words = fingering ? extraKeyWords(fingering) : [];

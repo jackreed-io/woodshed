@@ -21,8 +21,8 @@ import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
 import { YouTubePanel } from './components/YouTubePanel';
 import { PRESETS } from './data/presets';
-import { SIGHT_LEVELS, SIGHT_READING } from './theory/sightread';
-import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS, registerOf } from './instruments/defs';
+import { sightLevels, sightPieceOf, sightReading } from './theory/sightread';
+import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS, registerOf, ClarinetReads, instrumentDef } from './instruments/defs';
 import { writtenContext } from './instruments/transpose';
 import { locate, nextChange, parseChart, STYLES, StyleId } from './theory/chart';
 import { buildExercise, LINE_KINDS, LineKind } from './theory/exercises';
@@ -69,7 +69,11 @@ export function App() {
   const [ytControls, setYtControls] = useState<{ toggle: () => void } | null>(null);
 
   // The scrolling player is written for the first instrument that is switched on.
-  const lead = INSTRUMENTS[settings.instruments[0] ?? 'clarinet'];
+  const reads: ClarinetReads = settings.clarinetReads === 'c' ? 'c' : 'bb';
+  const lead = instrumentDef(settings.instruments[0] ?? 'clarinet', reads);
+  // Sight-reading pieces are worded for the way this player reads: a B♭ part, or concert pitch.
+  const sightWords = lead.transpose % 12 === 0 ? 'c' : 'bb';
+  const sightList = sightReading(sightWords);
   const leadRegister = registerOf(lead, settings.registers[lead.id]);
   const hasMelody = chart.melody.length > 0;
   const lineKind: LineKind = settings.lineKind === 'melody' && !hasMelody ? 'arpeggio' : settings.lineKind;
@@ -267,7 +271,7 @@ export function App() {
   const current = chart.bars[safeBar].spans[safeSpan];
   const upcoming = useMemo(() => nextChange(chart, safeBar, safeSpan), [chart, safeBar, safeSpan]);
 
-  const transposer = settings.instruments.map((id) => INSTRUMENTS[id]).find((d) => d.transpose % 12 !== 0);
+  const transposer = settings.instruments.map((id) => instrumentDef(id, reads)).find((d) => d.transpose % 12 !== 0);
   const showWritten = settings.chartPitch === 'written' && !!transposer;
   const display = useCallback(
     (symbol: string, barIndex?: number) => {
@@ -387,7 +391,7 @@ export function App() {
     () => buildToneSet({ chord: leadCtx.symbol ? parseChord(leadCtx.symbol) : null, key: leadCtx.key, layers: settings.layers }).tones,
     [leadCtx.symbol, leadCtx.key, settings.layers],
   );
-  const presetId = PRESETS.find((p) => p.text === settings.chartText)?.id ?? SIGHT_READING.find((p) => p.text === settings.chartText)?.id ?? '';
+  const presetId = PRESETS.find((p) => p.text === settings.chartText)?.id ?? sightPieceOf(settings.chartText)?.id ?? '';
   const beatDots = Array.from({ length: chart.beatsPerBar }, (_, i) => i);
   const ytWaiting = settings.source === 'youtube' && !ytControls;
 
@@ -437,24 +441,30 @@ export function App() {
     );
   }
 
-  const songs: { id: string; title: string; group?: string }[] = [...PRESETS.map((x) => ({ id: x.id, title: parseChart(x.text).chart.title })), ...SIGHT_READING.map((x) => ({ id: x.id, title: x.title, group: `Sight-reading · level ${x.level}` }))];
+  const songs: { id: string; title: string; group?: string }[] = [...PRESETS.map((x) => ({ id: x.id, title: parseChart(x.text).chart.title })), ...sightList.map((x) => ({ id: x.id, title: x.title, group: `Sight-reading · level ${x.level}` }))];
   const pickSong = (id: string) => {
-    const text = PRESETS.find((x) => x.id === id)?.text ?? SIGHT_READING.find((x) => x.id === id)?.text;
+    const text = PRESETS.find((x) => x.id === id)?.text ?? sightList.find((x) => x.id === id)?.text;
     if (text) loadChart(text);
   };
   // Sight-reading pieces go on the stand as the tune, on a staff; the player can switch back to boxes.
   const sight =
     lead.id === 'clarinet'
       ? {
-          pieces: SIGHT_READING,
-          levels: SIGHT_LEVELS,
-          currentId: settings.isDrill ? undefined : SIGHT_READING.find((x) => x.text === settings.chartText)?.id,
+          pieces: sightList,
+          levels: sightLevels(sightWords),
+          currentId: settings.isDrill ? undefined : sightPieceOf(settings.chartText)?.id,
           onPick: (id: string) => {
-            const x = SIGHT_READING.find((s) => s.id === id);
+            const x = sightList.find((s) => s.id === id);
             if (x) update({ chartText: x.text, tempo: null, barOneAt: 0, isDrill: false, keyShift: 0, loop: null, night: { ...settings.night, jam: { ...settings.night.jam, play: 'tune', notation: 'staff' } } });
           },
         }
       : undefined;
+  /** Read the clarinet in B♭ or in C. A sight-reading piece on the stand is reworded to match (same music). */
+  const setReads = (to: ClarinetReads) => {
+    const on = settings.isDrill ? undefined : sightPieceOf(settings.chartText);
+    const text = on ? sightReading(to).find((x) => x.id === on.id)?.text : undefined;
+    update({ clarinetReads: to, ...(text && text !== settings.chartText ? { chartText: text } : {}) });
+  };
   const nightSong = settings.isDrill ? null : (
     <SongMenu
       written={parsed.chart}
@@ -504,6 +514,9 @@ export function App() {
           songMenu={nightSong}
           bandMenu={nightBand}
           sight={sight}
+          reads={reads}
+          onReads={lead.id === 'clarinet' ? setReads : undefined}
+          onPickBar={(b) => selectSpan(b, 0)}
         />
       </div>
     );
@@ -712,7 +725,7 @@ export function App() {
                     ))}
                     {[1, 2, 3, 4, 5].map((level) => (
                       <optgroup key={level} label={`Sight-reading · level ${level}`}>
-                        {SIGHT_READING.filter((x) => x.level === level).map((x) => (
+                        {sightList.filter((x) => x.level === level).map((x) => (
                           <option key={x.id} value={x.id}>
                             {x.title}
                           </option>
@@ -847,7 +860,9 @@ export function App() {
             {settings.instruments.map((id) => (
               <InstrumentPanel
                 key={id}
-                def={INSTRUMENTS[id]}
+                def={instrumentDef(id, reads)}
+                reads={reads}
+                onReads={id === 'clarinet' ? setReads : undefined}
                 concertKey={barKey}
                 concertSymbol={current.symbol}
                 layers={settings.layers}

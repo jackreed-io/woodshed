@@ -18,8 +18,10 @@ interface Props {
   /** Index of the note being played (-1 for none) and the current bar. */
   active: number;
   bar: number;
-  /** Keep the current system in view (used in the full-screen practice view). */
-  follow: boolean;
+  /** Keep the current system in view (used in the full-screen practice view). 'top' keeps the line being played first, with the lines to come below it. */
+  follow: boolean | 'top';
+  /** Draw a line that travels along the music with the note being played. */
+  lineCursor?: boolean;
   /** Magnification (the full-screen view draws the music larger). */
   scale?: number;
   onPickBar: (bar: number) => void;
@@ -41,13 +43,14 @@ const LINE = '#5d584c';
  * rests, ties, key signatures and chord symbols, in the instrument's written
  * pitch, with noteheads in the same function colours as everywhere else.
  */
-function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPickBar, clef, fingers, lowLine, lowFingers, names = false }: Props) {
+function SheetMusicImpl({ chart, line, def, active, bar, follow, lineCursor = false, scale = 1, onPickBar, clef, fingers, lowLine, lowFingers, names = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
   const [rects, setRects] = useState<{ x: number; y: number; w: number; h: number }[]>([]);
   const ids = useRef<string[][]>([]);
   const lit = useRef<Element[]>([]);
+  const [linePos, setLinePos] = useState<{ x: number; bar: number } | null>(null);
 
   useEffect(() => {
     const el = wrap.current;
@@ -238,6 +241,14 @@ function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPi
         lit.current.push(e);
       }
     }
+    // The travelling line sits on the note being played. Measured against the host's own width, so it is right at any zoom.
+    const first = lit.current[0];
+    const box = host.current?.getBoundingClientRect();
+    if (lineCursor && first && box && box.width > 0 && line[active]) {
+      const b = first.getBoundingClientRect();
+      setLinePos({ x: (b.left + b.width / 2 - box.left) / (box.width / width), bar: Math.floor(line[active].start / chart.beatsPerBar + 1e-6) });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, rects]);
 
   useEffect(() => {
@@ -246,14 +257,26 @@ function SheetMusicImpl({ chart, line, def, active, bar, follow, scale = 1, onPi
     if (!follow || !el || !r) return;
     const top = r.y * scale;
     const bottom = (r.y + r.h) * scale;
+    if (follow === 'top') {
+      // the line being played stays first, so the next lines are always there to read ahead into
+      // (leave room above the staff for its chord symbols, note names and any high notes)
+      const want = Math.max(0, top - 72 * scale);
+      if (Math.abs(el.scrollTop - want) > 6) el.scrollTo({ top: want, behavior: 'smooth' });
+      return;
+    }
     if (top - 40 < el.scrollTop || bottom + 40 > el.scrollTop + el.clientHeight) el.scrollTo({ top: Math.max(0, top - 50), behavior: 'smooth' });
   }, [bar, follow, rects, scale]);
 
   const cursor = rects[bar];
+  // Before the first note of a bar sounds (a rest, a held note), the line waits at the start of that bar.
+  const lineBar = linePos && linePos.bar === bar ? rects[linePos.bar] : cursor;
+  // (the first bar of each row starts after the clef and key signature)
+  const lineX = linePos && linePos.bar === bar ? linePos.x : cursor ? cursor.x + (cursor.x < 20 ? LEAD_IN : 8) : 0;
   return (
     <div ref={wrap} className="sheet">
       <div className="sheet-inner" style={{ width, zoom: scale }}>
         {cursor && <div className="sheet-cursor" style={{ left: cursor.x, top: cursor.y, width: cursor.w, height: cursor.h }} />}
+        {lineCursor && lineBar && <div className="sheet-line" style={{ left: lineX, top: lineBar.y - 8, height: lineBar.h + 16 }} />}
         <div ref={host} />
         {rects.map((r, i) => (
           <button key={i} className="sheet-bar" style={{ left: r.x, top: r.y, width: r.w, height: r.h }} onClick={() => onPickBar(i)} aria-label={`Go to bar ${i + 1}`} />

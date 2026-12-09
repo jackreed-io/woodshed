@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLARINET_FINGERINGS, CLARINET_HIGH, CLARINET_LOW, clarinetFingerings } from '../src/instruments/clarinetFingerings';
-import { INSTRUMENTS } from '../src/instruments/defs';
+import { CLARINET_IN_C, instrumentDef, INSTRUMENTS } from '../src/instruments/defs';
 import { fretDots } from '../src/instruments/fretboard';
 import { soundingMidi, writtenContext } from '../src/instruments/transpose';
 import { parseChord } from '../src/theory/chords';
@@ -70,5 +70,34 @@ describe('fretboard', () => {
     expect(at(3, 0)).toBe('G'); // open G is the b7
     expect(at(4, 2)).toBe('C#');
     expect(at(0, 1)).toBeUndefined(); // F is not in A7
+  });
+});
+
+describe('a B♭ clarinet read in C', () => {
+  it('reads concert pitch: keys and chords are not transposed', () => {
+    const ctx = writtenContext(CLARINET_IN_C, { tonic: 'Bb', mode: 'major' }, 'Cm7');
+    expect(ctx).toEqual({ key: { tonic: 'Bb', mode: 'major' }, symbol: 'Cm7', transposed: false });
+    expect(writtenContext(INSTRUMENTS.clarinet, { tonic: 'Bb', mode: 'major' }, 'Cm7').symbol).toBe('Dm7');
+    expect(instrumentDef('clarinet', 'c')).toBe(CLARINET_IN_C);
+    expect(instrumentDef('clarinet', 'bb')).toBe(INSTRUMENTS.clarinet);
+    expect(instrumentDef('guitar', 'c')).toBe(INSTRUMENTS.guitar);
+  });
+
+  it('fingers each note a whole step above where it is read, so it sounds as read', () => {
+    const shift = CLARINET_IN_C.fingerShift!;
+    expect(shift).toBe(2);
+    // the note it reads as C4 sounds C4: that is the B♭ clarinet's written D4 (thumb and two fingers)
+    expect(clarinetFingerings(60 + shift)[0]).toEqual(clarinetFingerings(62)[0]);
+    expect(clarinetFingerings(62)[0].keys).toEqual(['thumb', 'L1', 'L2']);
+    // reading B♭3 gives the all-left-hand "written C" fingering
+    expect(clarinetFingerings(58 + shift)[0].keys).toEqual(['thumb', 'L1', 'L2', 'L3']);
+  });
+
+  it('has the same registers, a whole step lower, and a fingering for every note in them', () => {
+    expect(CLARINET_IN_C.registers.map((r) => r.id)).toEqual(INSTRUMENTS.clarinet.registers.map((r) => r.id));
+    CLARINET_IN_C.registers.forEach((r, i) => {
+      expect([r.low, r.high]).toEqual([INSTRUMENTS.clarinet.registers[i].low - 2, INSTRUMENTS.clarinet.registers[i].high - 2]);
+      for (let m = r.low; m <= r.high; m++) expect(clarinetFingerings(m + 2).length, `${m}`).toBeGreaterThan(0);
+    });
   });
 });

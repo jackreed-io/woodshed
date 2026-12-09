@@ -273,6 +273,7 @@ footer { text-align: center; color: #6f7686; font-size: 12px; padding: 22px 8px 
 .sheet-cursor { position: absolute; background: rgba(242, 184, 75, 0.22); border-radius: 6px; pointer-events: none; transition: left 120ms, top 120ms; }
 .sheet-bar { position: absolute; background: none; border: none; padding: 0; border-radius: 6px; }
 .sheet-bar:hover { background: rgba(29, 27, 22, 0.05); }
+.sheet-line { position: absolute; width: 3px; margin-left: -1.5px; border-radius: 2px; background: #c8501e; pointer-events: none; transition: left 110ms linear, top 160ms; }
 .sheet-on { filter: drop-shadow(0 0 2.5px #e5484d) drop-shadow(0 0 2.5px #e5484d); }
 .now-tempo { display: flex; color: var(--muted); font-size: 13px; }
 .now-tempo b { color: var(--text); font-size: 16px; }
@@ -539,6 +540,14 @@ details.also { background: var(--panel); }
 .nv-check input { accent-color: #8f80ff; width: 18px; height: 18px; }
 .jam-stage { display: flex; }
 .jam-road { position: relative; flex: 1; min-width: 0; min-height: 0; }
+/* Sheet music in the night views: the paper is turned dark by inverting it (hues kept), so the colours below are chosen for how they look after that. */
+.night-sheet { position: absolute; inset: 0; padding: 10px 14px; background: #e6e8fb; filter: invert(1) hue-rotate(180deg); overflow: hidden; }
+.night-sheet .sheet { max-height: none; height: 100%; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+.night-sheet .sheet-inner { padding-bottom: 60vh; }
+.night-sheet .sheet-inner svg path, .night-sheet .sheet-inner svg rect { shape-rendering: geometricPrecision; }
+.night-sheet .sheet-cursor { background: rgba(140, 92, 0, 0.14); }
+.night-sheet .sheet-line { width: 4px; margin-left: -2px; background: #8a5a00; box-shadow: 0 0 10px rgba(138, 90, 0, 0.75); }
+.reads-seg { margin-left: 10px; font-size: 12.5px; vertical-align: middle; }
 .night-stage:not(.jam-stage) > .jam-road { position: absolute; inset: 0; }
 .jam-side { flex: none; width: 196px; padding: 12px 10px; display: flex; flex-direction: column; align-items: center; gap: 12px; overflow: auto; background: rgba(9, 11, 32, 0.96); border-right: 1px solid rgba(140, 130, 255, 0.22); color: #f1efff; }
 .jam-finger { display: flex; flex-direction: column; align-items: center; gap: 5px; }
@@ -610,6 +619,9 @@ details.also { background: var(--panel); }
   .jam-stage { flex-direction: column; }
   .jam-side { width: auto; flex-direction: row; justify-content: center; align-items: flex-end; padding: 6px 8px; gap: 14px; border-right: none; border-bottom: 1px solid rgba(140, 130, 255, 0.22); }
   .jam-finger.big svg { width: 64px; height: 179px; }
+  .jam-side.with-sheet .jam-finger.big svg { width: 46px; height: 128px; }
+  .jam-side.with-sheet .jam-finger.small svg { width: 34px; height: 95px; }
+  .jam-side.with-sheet { padding: 4px 8px; }
   .jam-finger.small svg { width: 44px; height: 123px; }
   .jam-finger.tiny svg { width: 38px; height: 106px; }
   .jam-grid { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; }

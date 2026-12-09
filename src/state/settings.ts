@@ -1,3 +1,4 @@
+import { ClarinetReads } from '../instruments/defs';
 import { JazzLevel } from '../theory/jazzup';
 import { useCallback, useEffect, useState } from 'react';
 import { PRESETS } from '../data/presets';
@@ -32,7 +33,7 @@ function cleanJam(saved: Partial<JamSettings> | undefined): JamSettings {
     fingerings: j.fingerings !== false,
     notation: j.notation === 'staff' ? 'staff' : 'boxes',
     hear: j.hear !== false,
-    motion: j.motion === 'page' ? 'page' : 'scroll',
+    motion: (j.motion as string) === 'sheet' || (j.motion as string) === 'page' ? 'sheet' : 'scroll',
   };
 }
 
@@ -92,6 +93,8 @@ export interface Settings {
   songText: string;
   /** Night Keys (piano voicing highway) choices. */
   night: { mode: VoicingMode; melody: 'bars' | 'notes' | 'off'; hear: boolean; bass: boolean; view: HighwayView; jam: JamSettings };
+  /** Read the clarinet as a B♭ instrument, or in concert pitch as if it were a C instrument. */
+  clarinetReads: ClarinetReads;
   /** How far the band jazzes up the written chords (0 = as written). */
   jazz: JazzLevel;
   /** Band part volumes. */
@@ -135,6 +138,7 @@ export const DEFAULT_SETTINGS: Settings = {
   songText: PRESETS[0].text,
   night: { mode: 'lush', melody: 'bars', hear: true, bass: true, view: DEFAULT_VIEW, jam: DEFAULT_JAM },
   jazz: 0,
+  clarinetReads: 'bb',
   levels: DEFAULT_LEVELS,
 };
 

@@ -20,6 +20,12 @@ export interface InstrumentDef {
   transpose: number;
   /** Shown to the player, e.g. "in B♭". Undefined for concert-pitch instruments. */
   transposingLabel?: string;
+  /**
+   * Semitones from the note as READ to the note as FINGERED. Only set for a
+   * transposing instrument that is being read in concert pitch: a B♭ clarinet
+   * read in C plays the fingering a whole step above the note on the page.
+   */
+  fingerShift?: number;
   clef: 'treble' | 'bass';
   view: 'clarinet' | 'fretboard' | 'keyboard';
   registers: Register[];
@@ -92,6 +98,34 @@ export const INSTRUMENTS: Record<InstrumentId, InstrumentDef> = {
     defaultRegister: 'rh2',
   },
 };
+
+/**
+ * The same B♭ clarinet, learned as if it were a C instrument: everything is
+ * read in concert pitch (so `transpose` is 0 and nothing needs working out at
+ * a jam), and each note shows the fingering that makes it sound, which is the
+ * usual fingering for the note a whole step higher.
+ */
+export const CLARINET_IN_C: InstrumentDef = {
+  ...INSTRUMENTS.clarinet,
+  name: 'Clarinet, read in C',
+  transpose: 0,
+  transposingLabel: undefined,
+  fingerShift: INSTRUMENTS.clarinet.transpose,
+  registers: [
+    { id: 'low', label: 'Low register · chalumeau (D3–A♭4)', low: 50, high: 68 },
+    { id: 'mid', label: 'Middle register · clarion (A4–B♭5)', low: 69, high: 82 },
+    { id: 'lowmid', label: 'Low + middle (D3–B♭5)', low: 50, high: 82 },
+    { id: 'high', label: 'High register · altissimo (B5–F6)', low: 83, high: 89 },
+    { id: 'full', label: 'Full range (D3–F6)', low: 50, high: 89 },
+  ],
+};
+
+export type ClarinetReads = 'bb' | 'c';
+
+/** The definition to use for an instrument, given how the player has chosen to read the clarinet. */
+export function instrumentDef(id: InstrumentId, clarinetReads: ClarinetReads = 'bb'): InstrumentDef {
+  return id === 'clarinet' && clarinetReads === 'c' ? CLARINET_IN_C : INSTRUMENTS[id];
+}
 
 export const INSTRUMENT_ORDER: InstrumentId[] = ['clarinet', 'guitar', 'bass', 'piano'];
 

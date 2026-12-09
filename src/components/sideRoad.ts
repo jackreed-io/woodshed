@@ -24,6 +24,7 @@ export interface SideRoadOptions {
    * 'scroll': the music moves and is played as it reaches the ladder.
    * 'page': the music stays still, a page at a time, and a line moves across it
    * (the next bar is shown faintly at the right edge, to read ahead into).
+   * Not offered in the app since v0.20: the Sheet view (real notation) replaced it.
    */
   motion?: 'scroll' | 'page';
   /** Beats of music visible to the right of the play line. */
@@ -83,8 +84,9 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   const topPad = small ? 62 : 74; // room for the chord names travelling along the top
   const botPad = 10;
   // rows: one per semitone (boxes), or one per staff step (staff)
-  const loStep = staffStep(o.low, flatName(o.low)) - 1;
-  const hiStep = staffStep(o.high, flatName(o.high)) + 1;
+  // the staff always shows all five of its lines, whatever stretch of the instrument the music uses
+  const loStep = Math.min(staffStep(o.low, flatName(o.low)) - 1, STAFF_LINES[0] - 1);
+  const hiStep = Math.max(staffStep(o.high, flatName(o.high)) + 1, STAFF_LINES[4] + 1);
   const rows = staff ? hiStep - loStep + 1 : o.high - o.low + 1;
   // On a staff, a line and the next space are one step apart; keep them close enough to read as a staff.
   const rowH = Math.min((H - topPad - botPad) / rows, staff ? (small ? 15 : 26) : Infinity);
@@ -118,8 +120,8 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     ctx.fillRect(playX, topPad, W - playX, H - topPad - botPad);
     for (const st of STAFF_LINES) {
       if (st < loStep || st > hiStep) continue;
-      ctx.strokeStyle = fadeRight('rgba(232, 228, 255, 0.85)', 'rgba(232, 228, 255, 0.3)');
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = fadeRight('rgba(240, 237, 255, 1)', 'rgba(240, 237, 255, 0.62)');
+      ctx.lineWidth = small ? 1.8 : 2.2;
       ctx.beginPath();
       ctx.moveTo(playX, yOfRow(st - loStep));
       ctx.lineTo(W, yOfRow(st - loStep));
@@ -226,11 +228,11 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
         // noteheads never touch: the quickest notes of the line set how wide a head can be
         const rx = Math.min(rowH * 0.92 * 1.3, Math.max(7, (gap * ppb - (small ? 10 : 14)) / 2));
         const ry = rx / 1.3;
-        ctx.fillStyle = hsl(hue, 90, 62, 0.3 * alpha);
+        ctx.fillStyle = hsl(hue, 90, 62, 0.22 * alpha);
         ctx.fillRect(x0, y - ry * 0.32, Math.max(0, x1 - x0), ry * 0.64);
         const step = staffStep(n.midi, n.name ?? flatName(n.midi));
-        ctx.strokeStyle = 'rgba(232, 228, 255, 0.8)';
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = 'rgba(240, 237, 255, 0.98)';
+        ctx.lineWidth = small ? 1.8 : 2.2;
         const ledger = (st: number) => {
           const ly = yOfRow(st - loStep);
           ctx.beginPath();
@@ -382,8 +384,8 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     ctx.textBaseline = 'alphabetic';
     // staff lines carry on across the ladder, so each name sits on its line or space
     if (staff && STAFF_LINES.includes(step)) {
-      ctx.strokeStyle = 'rgba(232, 228, 255, 0.5)';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(240, 237, 255, 0.85)';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(x + w * 0.42, y);
       ctx.lineTo(railW + 2, y);

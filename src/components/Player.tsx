@@ -273,7 +273,7 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, clef: clefOverri
                         const abs = k * total * px + x;
                         if (abs - lastFingerX < fingerW + 1) return null;
                         lastFingerX = abs;
-                        const f = clarinetFingerings(n.written)[0];
+                        const f = clarinetFingerings(n.written + (def.fingerShift ?? 0))[0];
                         return f ? <ClarinetDiagram fingering={f} width={fingerW} x={x - 2} y={fingerY} /> : null;
                       })()}
                       {ledger(n, x)}
@@ -323,7 +323,7 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, clef: clefOverri
       />
       <div className="nownext" style={{ ['--nn' as string]: panelScale * (size === 'stage' ? 1.6 : 1) }}>
         {[{ label: 'Play now', n: current }, { label: 'Next', n: upcoming }].map(({ label, n }) => {
-          const fingering = n && def.view === 'clarinet' ? clarinetFingerings(n.written)[0] : undefined;
+          const fingering = n && def.view === 'clarinet' ? clarinetFingerings(n.written + (def.fingerShift ?? 0))[0] : undefined;
           return (
             <div key={label} className={`nn${label === 'Next' ? ' nn-next' : ''}`}>
               <span className="nn-label">{label}</span>

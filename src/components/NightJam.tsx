@@ -1,19 +1,20 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Note } from 'tonal';
 import { CLARINET_HIGH, CLARINET_LOW, clarinetFingerings } from '../instruments/clarinetFingerings';
-import { InstrumentDef } from '../instruments/defs';
+import { ClarinetReads, InstrumentDef } from '../instruments/defs';
 import { analyseCadences } from '../theory/cadence';
 import { Chart } from '../theory/chart';
 import { boxPool, fitTones, FitTone, GRIP_STYLES, gripChoices, gripFret, GripStyle, jamChords, JamChord, jobOf, Material, MATERIALS, materialTones, nearestGrip, neckSpots, neckTour, placeOnNeck, triadShapes } from '../theory/jam';
 import { Pace, PACES, PatternId, PATTERNS, PracticeChord, practiceLine } from '../theory/practice';
 import { keyLabel, mod12, pretty, transposeKey } from '../theory/keys';
-import { LineNote } from '../theory/melody';
+import { LineNote, noteAt } from '../theory/melody';
 import { spellVoiced } from '../theory/voicings';
 import { ClarinetDiagram } from './ClarinetDiagram';
 import { drawFretRoad, FretEvent, FretNote } from './fretRoad';
 import { chordColor, HighwayEvent, HighwayView, jobColor, RoadNote } from './highway';
 import { NightViewPanel } from './NightViewPanel';
 import { Pick } from './Pick';
+import { SheetMusic } from './SheetMusic';
 import { drawSideRoad } from './sideRoad';
 
 /** What comes down the road. */
@@ -42,8 +43,8 @@ export interface JamSettings {
   notation: 'boxes' | 'staff';
   /** Play the tune: the band plays the written line too, so you can hear whether you match it. */
   hear: boolean;
-  /** Clarinet: the notes come to you, or they stay put on a page and a line moves across them. */
-  motion: 'scroll' | 'page';
+  /** Clarinet: the notes come to you, or they are laid out as lines of sheet music with a line moving along them. */
+  motion: 'scroll' | 'sheet';
 }
 export const DEFAULT_JAM: JamSettings = {
   play: 'free',
@@ -87,6 +88,11 @@ interface Props {
   onExit: () => void;
   /** Song, key, tempo, loop and reharmonise controls, shown in a panel. */
   songMenu?: ReactNode;
+  /** Clarinet: read B♭ parts, or read concert pitch (fingerings follow). */
+  reads?: ClarinetReads;
+  onReads?: (reads: ClarinetReads) => void;
+  /** Start from this bar (tapping a bar of the sheet music). */
+  onPickBar?: (bar: number) => void;
   /** Graded sight-reading pieces to choose from, and the one loaded now (if any). */
   sight?: {
     pieces: { id: string; level: number; title: string; focus: string }[];
@@ -111,6 +117,10 @@ const INVERSIONS = ['root position', '1st inversion', '2nd inversion'];
 export function NightJam(p: Props) {
   const { chart, def, view, jam } = p;
   const fretted = def.view === 'fretboard';
+  // A clarinet read in concert pitch: notes are named as read, fingered a whole step higher.
+  const shift = def.fingerShift ?? 0;
+  const lowest = CLARINET_LOW - shift;
+  const highest = CLARINET_HIGH - shift;
   const strings = useMemo(() => def.strings ?? [], [def]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const total = chart.bars.length * chart.beatsPerBar;
@@ -118,6 +128,17 @@ export function NightJam(p: Props) {
   const [songOpen, setSongOpen] = useState(false);
   const [sightOpen, setSightOpen] = useState(false);
   const [bandOpen, setBandOpen] = useState(false);
+  const [sheetAt, setSheetAt] = useState({ note: -1, bar: 0 });
+  const [vw, setVw] = useState(() => window.innerWidth);
+  const [vh, setVh] = useState(() => window.innerHeight);
+  useEffect(() => {
+    const onSize = () => {
+      setVw(window.innerWidth);
+      setVh(window.innerHeight);
+    };
+    window.addEventListener('resize', onSize);
+    return () => window.removeEventListener('resize', onSize);
+  }, []);
   const [hud, setHud] = useState<{
     cur: JamChord | null;
     next: JamChord | null;
@@ -334,7 +355,7 @@ export function NightJam(p: Props) {
         }));
         practiceLine(practice, jam.pattern, noteLen).forEach((n, k) => {
           const c = chords[n.chord];
-          const m = Math.max(CLARINET_LOW, Math.min(CLARINET_HIGH, n.midi));
+          const m = Math.max(lowest, Math.min(highest, n.midi));
           const t = toneAt(n.chord, m);
           keys.push({ key: `r${k}`, start: n.start, end: n.start + n.beats, label: null, plan: plan(c, [{ midi: m, spec: t.spec, degree: t.degree, name: t.name }]) });
         });
@@ -345,8 +366,8 @@ export function NightJam(p: Props) {
         p.line.forEach((n, k) => {
           const i = Math.max(0, chordAt(n.start));
           let m = n.midi + def.transpose;
-          while (m < CLARINET_LOW) m += 12;
-          while (m > CLARINET_HIGH) m -= 12;
+          while (m < lowest) m += 12;
+          while (m > highest) m -= 12;
           lo = Math.min(lo, m);
           hi = Math.max(hi, m);
           const job = jobOf(chords[i].chord, chords[i].key, m);
@@ -362,8 +383,8 @@ export function NightJam(p: Props) {
         if (lo !== Infinity) {
           const pad = Math.max(1, Math.ceil((14 - (hi - lo)) / 2));
           range = {
-            low: Math.max(CLARINET_LOW, lo - pad),
-            high: Math.min(CLARINET_HIGH, hi + pad),
+            low: Math.max(lowest, lo - pad),
+            high: Math.min(highest, hi + pad),
           };
         }
       }
@@ -373,6 +394,18 @@ export function NightJam(p: Props) {
   }, [chords, play, material, jam.where, jam.position, jam.layout, jam.pattern, jam.pace, jam.grip, jam.gripMotion, stringSet, register, p.line, fretted, strings]);
 
   const tuning = useMemo(() => strings.map((m) => pretty(Note.pitchClass(Note.fromMidi(m)))), [strings]);
+  // The line being played, as sheet music needs it (concert pitch): the tune, or the practice pattern.
+  const sheetLine: LineNote[] = useMemo(
+    () =>
+      fretted
+        ? []
+        : built.keys
+            .filter((e) => e.label === null && e.plan.voicing.notes.length === 1)
+            .map((e) => ({ start: e.start, beats: e.end - e.start, midi: e.plan.voicing.notes[0].midi - def.transpose }))
+            .sort((x, y) => x.start - y.start),
+    [built, fretted, def.transpose],
+  );
+  const sheet = !fretted && jam.motion === 'sheet' && sheetLine.length > 0;
   const live = useRef({
     getBeat: p.getBeat,
     built,
@@ -384,7 +417,8 @@ export function NightJam(p: Props) {
     tuning,
     notation: jam.notation,
     layout: jam.layout,
-    motion: jam.motion,
+    shift,
+    sheetLine,
   });
   live.current = {
     getBeat: p.getBeat,
@@ -397,13 +431,15 @@ export function NightJam(p: Props) {
     tuning,
     notation: jam.notation,
     layout: jam.layout,
-    motion: jam.motion,
+    shift,
+    sheetLine,
   };
 
   useEffect(() => {
     let raf = 0;
     let lastKey = '';
     let lastNote = '';
+    let lastSheet = '';
     const frame = () => {
       const cv = canvas.current;
       const s = live.current;
@@ -422,7 +458,7 @@ export function NightJam(p: Props) {
           now: null,
           next: null,
         };
-        if (ctx && W > 0 && H > 0) {
+        if (ctx) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           const v = s.view;
           if (s.fretted) {
@@ -435,7 +471,8 @@ export function NightJam(p: Props) {
                   start: e.start + k * s.total,
                   end: e.end + k * s.total,
                 });
-            drawFretRoad(ctx, W, H, {
+            if (W > 0 && H > 0)
+              drawFretRoad(ctx, W, H, {
               now,
               events,
               beatsPerBar: s.bpb,
@@ -458,18 +495,18 @@ export function NightJam(p: Props) {
                   start: e.start + k * s.total,
                   end: e.end + k * s.total,
                 });
-            drawSideRoad(ctx, W, H, {
+            if (W > 0 && H > 0)
+              drawSideRoad(ctx, W, H, {
               now,
               events,
               beatsPerBar: s.bpb,
               low: s.built.range.low,
               high: s.built.range.high,
               notation: s.notation,
-              motion: s.motion,
               marks: v.marks,
               colour: v.colour,
               chordNames: v.chordNames,
-              marker: { above: 70, label: 'the break' },
+              marker: { above: 70 - s.shift, label: 'the break' },
             });
             const single = events.find((e) => e.label === null && e.start <= now && e.end > now);
             const after = events.filter((e) => e.label === null && e.start > now).sort((a, b) => a.start - b.start)[0];
@@ -484,6 +521,12 @@ export function NightJam(p: Props) {
           setNowNote(sounding);
         }
         const local = ((now % s.total) + s.total) % s.total;
+        // where the sheet music is: the bar, and which of its notes is sounding
+        const at = { note: now < 0 || !s.sheetLine.length ? -1 : noteAt(s.sheetLine, now, s.total), bar: now < 0 ? 0 : Math.min(Math.floor(local / s.bpb + 1e-6), Math.ceil(s.total / s.bpb) - 1) };
+        if (`${at.note}:${at.bar}` !== lastSheet) {
+          lastSheet = `${at.note}:${at.bar}`;
+          setSheetAt(at);
+        }
         const i = now < 0 ? -1 : s.chords.findIndex((c) => local >= c.start - 1e-6 && local < c.start + c.beats - 1e-6);
         const key = `${i}:${s.chords.length}`;
         if (key !== lastKey) {
@@ -649,13 +692,23 @@ export function NightJam(p: Props) {
             </button>
           </div>
         )}
+        {!fretted && p.onReads && (
+          <div className="night-seg" role="group" aria-label="How you read the clarinet">
+            <button className={p.reads !== 'c' ? 'on' : ''} onClick={() => p.onReads!('bb')} title="Read B♭ clarinet parts: the notes are written a whole step above what sounds">
+              Read B♭
+            </button>
+            <button className={p.reads === 'c' ? 'on' : ''} onClick={() => p.onReads!('c')} title="Read concert pitch, like a guitar or piano chart. Every note shows the fingering that makes it sound.">
+              Read C
+            </button>
+          </div>
+        )}
         {!fretted && (
           <div className="night-seg" role="group" aria-label="What moves">
             <button className={jam.motion === 'scroll' ? 'on' : ''} onClick={() => p.onJam({ motion: 'scroll' })} title="The notes come to you">
               Scroll
             </button>
-            <button className={jam.motion === 'page' ? 'on' : ''} onClick={() => p.onJam({ motion: 'page' })} title="The notes stay still and a line moves across them, like reading a page">
-              Page
+            <button className={jam.motion === 'sheet' ? 'on' : ''} onClick={() => p.onJam({ motion: 'sheet' })} title="Real sheet music, laid out in lines, with a line that moves along it. For the tune and for the practice patterns.">
+              Sheet
             </button>
           </div>
         )}
@@ -766,7 +819,7 @@ export function NightJam(p: Props) {
         )}
         <span className="night-title">
           {chart.title}
-          {def.transposingLabel ? ` · written ${def.transposingLabel}` : ''}
+          {def.transposingLabel ? ` · written ${def.transposingLabel}` : shift ? ' · read in C' : ''}
         </span>
         <button className="night-btn night-exit" onClick={p.onExit}>
           ✕ Exit
@@ -808,7 +861,7 @@ export function NightJam(p: Props) {
       )}
       <div className={`night-stage${fretted ? '' : ' jam-stage'}`}>
         {showSide && (
-          <div className="jam-side" aria-label="Fingerings">
+          <div className={`jam-side${sheet ? ' with-sheet' : ''}`} aria-label="Fingerings">
             {single ? (
               <>
                 {(
@@ -818,7 +871,7 @@ export function NightJam(p: Props) {
                   ] as const
                 ).map(([label, midi, size]) => {
                   const t = midi !== null ? toneOf(midi) : null;
-                  const f = midi !== null ? clarinetFingerings(midi)[0] : null;
+                  const f = midi !== null ? clarinetFingerings(midi + shift)[0] : null;
                   return (
                     <div key={label} className={`jam-finger ${size}`}>
                       <span className="nh-label">{label}</span>
@@ -828,7 +881,7 @@ export function NightJam(p: Props) {
                           <i style={{ background: tint(t) }}>{t.degree}</i>
                         </div>
                       )}
-                      {f && <ClarinetDiagram fingering={f} width={size === 'big' ? 124 : 62} />}
+                      {f && <ClarinetDiagram fingering={f} width={size === 'big' ? (vh < 860 ? 96 : 124) : vh < 860 ? 54 : 62} />}
                     </div>
                   );
                 })}
@@ -836,7 +889,7 @@ export function NightJam(p: Props) {
             ) : (
               <div className="jam-grid">
                 {chordNotes.slice(0, 9).map(([midi, t]) => {
-                  const f = clarinetFingerings(midi)[0];
+                  const f = clarinetFingerings(midi + shift)[0];
                   return (
                     <div key={midi} className="jam-finger tiny">
                       <div className="jf-name">
@@ -870,7 +923,12 @@ export function NightJam(p: Props) {
           </div>
         )}
         <div className="jam-road">
-          <canvas ref={canvas} className="night-canvas" />
+          <canvas ref={canvas} className="night-canvas" style={sheet ? { display: 'none' } : undefined} />
+          {sheet && (
+            <div className="night-sheet">
+              <SheetMusic chart={chart} line={sheetLine} def={def} names={view.marks === 'names' || view.marks === 'both'} active={sheetAt.note} bar={Math.min(sheetAt.bar, chart.bars.length - 1)} follow="top" lineCursor scale={vw < 700 ? 0.82 : 1.5} onPickBar={p.onPickBar ?? (() => undefined)} />
+            </div>
+          )}
           {songOpen && p.songMenu && (
             <div className="night-view night-song" role="dialog" aria-label="Song options">
               <div className="nv-head">

@@ -1,4 +1,4 @@
-import { octaveForSpelling, parseKey, spellPcInKey } from './keys';
+import { octaveForSpelling, parseKey, pcOf, pretty, spellPcInKey, tonicFor } from './keys';
 
 /**
  * Graded sight-reading pieces: short studies and tunes with a backing track,
@@ -25,8 +25,8 @@ export interface SightPiece {
   text: string;
 }
 
-export const SIGHT_LEVELS: Record<SightPiece['level'], string> = {
-  1: 'First notes: left hand (C to G)',
+const LEVEL_WORDS: Record<SightPiece['level'], string> = {
+  1: 'First notes: left hand ({C} to {G})',
   2: 'Low register: right hand and little fingers',
   3: 'Throat notes and low scales',
   4: 'Over the break',
@@ -64,10 +64,23 @@ export function degreesToNotes(line: string, key: string, one: number): string {
   });
 }
 
-function build(s: Spec): SightPiece {
-  const head = [`title: ${s.title}`, `key: ${s.key}`, `tempo: ${s.tempo}`, `style: ${s.style}`, ...(s.time ? [`time: ${s.time}/4`] : [])];
+/** How the pieces are worded: for a B♭ clarinet reading its own part, or for anyone reading concert pitch. */
+export type SightReads = 'bb' | 'c';
+
+/**
+ * Note names in titles and hints are written in braces as the B♭ clarinet reads
+ * them ({E}, {Bb}, {F#}). A player reading concert pitch sees each one a whole
+ * step lower, which is what the same fingering sounds.
+ */
+export function noteWords(text: string, reads: SightReads): string {
+  return text.replace(/\{([A-G][b#]?)\}/g, (_, name: string) => pretty(reads === 'bb' ? name : tonicFor(pcOf(name) - 2, 'major')));
+}
+
+function build(s: Spec, reads: SightReads): SightPiece {
+  const title = noteWords(s.title, reads);
+  const head = [`title: ${title}`, `key: ${s.key}`, `tempo: ${s.tempo}`, `style: ${s.style}`, ...(s.time ? [`time: ${s.time}/4`] : [])];
   const body = s.rows.flatMap(([chords, melody]) => [chords.trim(), `> ${degreesToNotes(melody.trim().replace(/\|$/, '').trim(), s.key, s.one)} |`]);
-  return { id: s.id, level: s.level, title: s.title, focus: s.focus, text: [...head, ...body].join('\n') };
+  return { id: s.id, level: s.level, title, focus: noteWords(s.focus, reads), text: [...head, ...body].join('\n') };
 }
 
 // Degree 1 for the keys used below, as concert MIDI. The clarinet reads a whole step higher.
@@ -89,8 +102,8 @@ const SPECS: Spec[] = [
   {
     id: 'sr-three-notes',
     level: 1,
-    title: 'Three notes: E, D, C',
-    focus: 'Left hand only. Thumb and one finger is E; add a finger for D, and another for C.',
+    title: 'Three notes: {E}, {D}, {C}',
+    focus: 'Left hand only. Thumb and one finger is {E}; add a finger for {D}, and another for {C}.',
     key: 'Bb',
     one: C4,
     tempo: 72,
@@ -104,7 +117,7 @@ const SPECS: Spec[] = [
     id: 'sr-hot-cross-buns',
     level: 1,
     title: 'Hot Cross Buns',
-    focus: 'The same three notes, E D C, as a tune. The quick notes are repeated, so only the tongue moves.',
+    focus: 'The same three notes, {E} {D} {C}, as a tune. The quick notes are repeated, so only the tongue moves.',
     key: 'Bb',
     one: C4,
     tempo: 80,
@@ -115,7 +128,7 @@ const SPECS: Spec[] = [
     id: 'sr-au-clair',
     level: 1,
     title: 'Au clair de la lune',
-    focus: 'C, D and E again, now with a skip from C up to E.',
+    focus: '{C}, {D} and {E} again, now with a skip from {C} up to {E}.',
     key: 'Bb',
     one: C4,
     tempo: 76,
@@ -128,8 +141,8 @@ const SPECS: Spec[] = [
   {
     id: 'sr-five-notes',
     level: 1,
-    title: 'Five notes: C up to G',
-    focus: 'Adds F (thumb alone) and open G (no fingers). Steps first, then skips.',
+    title: 'Five notes: {C} up to {G}',
+    focus: 'Adds {F} (thumb alone) and open {G} (no fingers). Steps first, then skips.',
     key: 'Bb',
     one: C4,
     tempo: 84,
@@ -143,7 +156,7 @@ const SPECS: Spec[] = [
     id: 'sr-mary-lamb',
     level: 1,
     title: 'Mary Had a Little Lamb',
-    focus: 'C, D, E and one jump up to open G.',
+    focus: '{C}, {D}, {E} and one jump up to open {G}.',
     key: 'Bb',
     one: C4,
     tempo: 92,
@@ -158,7 +171,7 @@ const SPECS: Spec[] = [
     id: 'sr-jingle-bells',
     level: 2,
     title: 'Jingle Bells (chorus)',
-    focus: 'Still C to G, but the rhythm needs reading: a long note then a quick one, and two quick notes on one beat.',
+    focus: 'Still {C} to {G}, but the rhythm needs reading: a long note then a quick one, and two quick notes on one beat.',
     key: 'Bb',
     one: C4,
     tempo: 104,
@@ -173,8 +186,8 @@ const SPECS: Spec[] = [
   {
     id: 'sr-low-g',
     level: 2,
-    title: 'Down to low G',
-    focus: 'The right hand joins in: B, A and G below C, one more finger each.',
+    title: 'Down to low {G}',
+    focus: 'The right hand joins in: {B}, {A} and {G} below {C}, one more finger each.',
     key: 'Bb',
     one: C4,
     tempo: 80,
@@ -188,7 +201,7 @@ const SPECS: Spec[] = [
     id: 'sr-aura-lee',
     level: 2,
     title: 'Aura Lee (1861)',
-    focus: 'A tune around low G, A, B, C and D. Slow enough to look at each fingering.',
+    focus: 'A tune around low {G}, {A}, {B}, {C} and {D}. Slow enough to look at each fingering.',
     key: 'Bb',
     one: C4,
     tempo: 80,
@@ -202,7 +215,7 @@ const SPECS: Spec[] = [
     id: 'sr-ode-to-joy',
     level: 2,
     title: 'Ode to Joy (Beethoven)',
-    focus: 'Five notes from C to G, one drop to low G, and a dotted rhythm at the end of each line.',
+    focus: 'Five notes from {C} to {G}, one drop to low {G}, and a dotted rhythm at the end of each line.',
     key: 'Bb',
     one: C4,
     tempo: 96,
@@ -217,7 +230,7 @@ const SPECS: Spec[] = [
   {
     id: 'sr-low-f-e',
     level: 2,
-    title: 'Low F and E',
+    title: 'Low {F} and {E}',
     focus: 'The bottom two notes of the clarinet, played with the little-finger keys. Check each one against the fingering.',
     key: 'Bb',
     one: C4,
@@ -231,8 +244,8 @@ const SPECS: Spec[] = [
   {
     id: 'sr-g-major-low',
     level: 2,
-    title: 'G major scale, low register',
-    focus: 'Low G up to open G. The new note is F♯: first finger alone, no thumb.',
+    title: '{G} major scale, low register',
+    focus: 'Low {G} up to open {G}. The new note is {F#}: first finger alone, no thumb.',
     key: 'F',
     one: G3,
     tempo: 92,
@@ -246,8 +259,8 @@ const SPECS: Spec[] = [
   {
     id: 'sr-throat-notes',
     level: 3,
-    title: 'Throat notes: G, A and B♭',
-    focus: 'Open G, then the A key, then A key with the register key for B♭. Keep the right hand down to steady them.',
+    title: 'Throat notes: {G}, {A} and {Bb}',
+    focus: 'Open {G}, then the throat key for {A}, then the throat key and the register key together for {Bb}. Keep the right hand down to steady them.',
     key: 'Eb',
     one: F4,
     tempo: 80,
@@ -261,7 +274,7 @@ const SPECS: Spec[] = [
     id: 'sr-frere-jacques',
     level: 3,
     title: 'Frère Jacques',
-    focus: 'Up to throat A and down to low G, with running quick notes in the third line.',
+    focus: 'Up to throat {A} and down to low {G}, with running quick notes in the third line.',
     key: 'Bb',
     one: C4,
     tempo: 100,
@@ -275,7 +288,7 @@ const SPECS: Spec[] = [
     id: 'sr-twinkle',
     level: 3,
     title: 'Twinkle, Twinkle, Little Star',
-    focus: 'A leap from C up to open G, then throat A. Watch the A-to-G change.',
+    focus: 'A leap from {C} up to open {G}, then throat {A}. Watch the {A}-to-{G} change.',
     key: 'Bb',
     one: C4,
     tempo: 100,
@@ -289,8 +302,8 @@ const SPECS: Spec[] = [
   {
     id: 'sr-f-major-low',
     level: 3,
-    title: 'F major scale, low register',
-    focus: 'Low F up to F, with B♭. Straight up and down, then in skips of a third.',
+    title: '{F} major scale, low register',
+    focus: 'Low {F} up to {F}, with {Bb}. Straight up and down, then in skips of a third.',
     key: 'Eb',
     one: F3,
     tempo: 88,
@@ -304,8 +317,8 @@ const SPECS: Spec[] = [
   {
     id: 'sr-over-the-break',
     level: 4,
-    title: 'Over the break: A to B',
-    focus: 'From throat A (one key) to B (every finger down, plus the register key). Slow, so the fingers can land together.',
+    title: 'Over the break: {A} to {B}',
+    focus: 'From throat {A} (one key) to {B} (every finger down, plus the register key). Slow, so the fingers can land together.',
     key: 'Bb',
     one: C4,
     tempo: 66,
@@ -318,8 +331,8 @@ const SPECS: Spec[] = [
   {
     id: 'sr-c-major-across',
     level: 4,
-    title: 'C major scale, across the break',
-    focus: 'One octave from low C to the C above the break, and one step past it to D.',
+    title: '{C} major scale, across the break',
+    focus: 'One octave from low {C} to the {C} above the break, and one step past it to {D}.',
     key: 'Bb',
     one: C4,
     tempo: 84,
@@ -333,7 +346,7 @@ const SPECS: Spec[] = [
     id: 'sr-largo',
     level: 4,
     title: 'Largo, New World Symphony (Dvořák)',
-    focus: 'All in the upper register, C to G: the same fingers as low F to C, with the register key.',
+    focus: 'All in the upper register, {C} to {G}: the same fingers as low {F} to {C}, with the register key.',
     key: 'Bb',
     one: C5,
     tempo: 58,
@@ -347,7 +360,7 @@ const SPECS: Spec[] = [
     id: 'sr-greensleeves',
     level: 4,
     title: 'Greensleeves',
-    focus: 'In three, low register, down to bottom E, with F♯ and G♯ to read. Long, so loop a section from the Song menu.',
+    focus: 'In three, low register, down to the bottom note, with {F#} and {G#} to read. Long, so loop a section from the Song menu.',
     key: 'Gm',
     one: C4,
     tempo: 100,
@@ -369,8 +382,8 @@ const SPECS: Spec[] = [
   {
     id: 'sr-thirds-across',
     level: 5,
-    title: 'C major in thirds, across the break',
-    focus: 'Skipping in thirds from low B up to D over the break, in quick notes. Every crossing is a different pair of fingerings.',
+    title: '{C} major in thirds, across the break',
+    focus: 'Skipping in thirds from low {B} up to {D} over the break, in quick notes. Every crossing is a different pair of fingerings.',
     key: 'Bb',
     one: C4,
     tempo: 76,
@@ -380,8 +393,8 @@ const SPECS: Spec[] = [
   {
     id: 'sr-g-two-octaves',
     level: 5,
-    title: 'G major, two octaves',
-    focus: 'Low G to high G and back in quick notes, then the arpeggio. Low register, throat notes, the break and the upper register in one line.',
+    title: '{G} major, two octaves',
+    focus: 'Low {G} to high {G} and back in quick notes, then the arpeggio. Low register, throat notes, the break and the upper register in one line.',
     key: 'F',
     one: G3,
     tempo: 80,
@@ -410,7 +423,15 @@ const SPECS: Spec[] = [
   },
 ];
 
-export const SIGHT_READING: SightPiece[] = SPECS.map(build);
+const LISTS: Record<SightReads, SightPiece[]> = { bb: SPECS.map((s) => build(s, 'bb')), c: SPECS.map((s) => build(s, 'c')) };
 
-/** The piece this chart text is, if it is one of them. */
-export const sightPieceOf = (chartText: string): SightPiece | undefined => SIGHT_READING.find((x) => x.text === chartText);
+/** The pieces as a B♭ clarinet reads them (the levels are checked against these). */
+export const SIGHT_READING: SightPiece[] = LISTS.bb;
+
+/** The same pieces and the same sounds, worded for the way the player reads. Only titles and hints differ. */
+export const sightReading = (reads: SightReads): SightPiece[] => LISTS[reads];
+export const sightLevels = (reads: SightReads): Record<number, string> => Object.fromEntries(Object.entries(LEVEL_WORDS).map(([k, v]) => [k, noteWords(v, reads)]));
+export const SIGHT_LEVELS = sightLevels('bb');
+
+/** The piece this chart text is (in either wording), if it is one of them. */
+export const sightPieceOf = (chartText: string): SightPiece | undefined => LISTS.bb.find((x) => x.text === chartText) ?? LISTS.c.find((x) => x.text === chartText);
