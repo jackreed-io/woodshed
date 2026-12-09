@@ -5,6 +5,7 @@ Jam-along practice aid (see README.md and docs/VISION.md for the why).
 ## Ground rules
 
 - **Concert pitch is the source of truth.** Charts and chord symbols are stored in concert pitch. Each instrument translates with `writtenContext()` (`written = concert + transpose`). Never store written-pitch harmony.
+- **The chart text is the song as written.** Playing it in another key or looping some bars happens after parsing (`src/theory/arrange.ts`: `transposeChart`, `sliceChart`), then reharmonisation; nothing rewrites the text.
 - **Theory code stays pure.** `src/theory/`, `src/instruments/` (except components) and `src/audio/patterns.ts` have no DOM or audio imports and are unit-tested. New musical behaviour gets a test.
 - **Colour = function** (`src/theme.ts`). Every view uses the same role colours. Night Keys is the exception: it has its own night palette in `src/components/highway.ts` (one hue per chord, or `JOB_HUES` per chord degree).
 - The night views: `NightKeys` (piano voicings) and `NightJam` (clarinet, guitar, bass) share `NightViewPanel` and the road options in `highway.ts`; `fretRoad.ts` draws the guitar road (neck across the bottom, with either sideways tab or one lane per fret above it) and `sideRoad.ts` the sideways clarinet road (note ladder on the left, boxes or staff). What goes on the jam road is worked out in `src/theory/jam.ts`, in the pitch the player reads.

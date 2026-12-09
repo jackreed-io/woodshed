@@ -30,6 +30,8 @@ Piano track; instrument-first tabs; Reharm Rush; Night Keys; Bye Bye Blackbird; 
 
 Open on the night views: which guitar layout to keep as the default (Tab or Highway); a treble clef and key signature on the clarinet staff; pentatonic and blues as a fourth thing to work on.
 
+**From iReal Pro, not yet here:** opening iReal Pro charts (the community's shared chord charts, `irealb://` links), which would bring in thousands of standards as chords; playlists / set lists; exporting a chart as PDF or MusicXML and the band as audio or MIDI; more styles (latin, funk, waltz); tap a chord in the chart to see its piano and guitar shapes. Already here: backing band with styles and a mixer, count-in, transposing-instrument charts, chord voicings, scale suggestions, a chart editor, and (v0.16) any key, tempo, loop, times round, and tempo/key steps each time round.
+
 **Party split-screen (Jack's idea, not urgent):** cast the app to a TV or projector and give every friend their own view of the same chart, like split-screen in a video game. Each pane is the night road for one instrument, all following the same band. Wanted to start: clarinet, violin, guitar, flute, trumpet, alto saxophone, piano. Needs new instruments first (violin and flute in concert pitch, trumpet in B♭, alto sax in E♭, each with a fingering or position picture), then a pane layout for two to six players.
 
 Night Keys ideas not yet built: a still "next chord" card showing the hand shape, voice-leading threads between chords (which notes move, which hold), a chord gate joining each hand, wait-for-you mode, key-press animation.

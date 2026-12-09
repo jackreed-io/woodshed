@@ -13,6 +13,7 @@ import { ReharmRush } from './components/ReharmRush';
 import { NightJam } from './components/NightJam';
 import { CompFn, NightKeys } from './components/NightKeys';
 import { SubId, REHARM_LEVELS, reharmLevel, reharmoniseSome } from './theory/subs';
+import { keyChoices, nearestShift, sliceChart, transposeChart } from './theory/arrange';
 import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
 import { YouTubePanel } from './components/YouTubePanel';
@@ -43,7 +44,14 @@ const LEGEND: Role[] = ['root', 'third', 'fifth', 'seventh', 'extension', 'blue'
 export function App() {
   const [settings, update] = useSettings();
   const parsed = useMemo(() => parseChart(settings.chartText), [settings.chartText]);
-  const reharm = useMemo(() => reharmoniseSome(parsed.chart, settings.subs, settings.reharmEvery), [parsed.chart, settings.subs, settings.reharmEvery]);
+  // The song as it is played: in the chosen key, and only the looped bars if a loop is set. Drills are left alone.
+  const arranged = useMemo(() => {
+    if (settings.isDrill) return parsed.chart;
+    const inKey = transposeChart(parsed.chart, settings.keyShift);
+    return settings.loop ? sliceChart(inKey, settings.loop[0], settings.loop[1]) : inKey;
+  }, [parsed.chart, settings.keyShift, settings.loop, settings.isDrill]);
+  const looping = !settings.isDrill && settings.loop !== null && arranged.bars.length < parsed.chart.bars.length;
+  const reharm = useMemo(() => reharmoniseSome(arranged, settings.subs, settings.reharmEvery), [arranged, settings.subs, settings.reharmEvery]);
   const chart = reharm.chart;
   const reharmNow = reharmLevel(settings.subs, settings.reharmEvery);
   const tempo = settings.tempo ?? chart.tempo;
@@ -121,6 +129,24 @@ export function App() {
     );
   }, []);
 
+  // Practice, the way iReal Pro does it: every time round the tune it can speed up and change key, and it can stop after a set number of times.
+  const eachStep = useRef<(step: number) => void>(() => undefined);
+  eachStep.current = (step) => {
+    const steps = chart.bars.length * chart.beatsPerBar * 2;
+    if (step < 0 || steps <= 0) return;
+    if (settings.choruses > 0 && step === settings.choruses * steps) {
+      // the downbeat that was just played is the last note: a clean ending
+      bandRef.current?.stop();
+      setPlaying(false);
+      return;
+    }
+    // One eighth-note before the top, so the band's next bar is already in the new key and tempo.
+    if ((step + 1) % steps === 0 && !(settings.choruses > 0 && step + 1 === settings.choruses * steps)) {
+      const { tempoStep, keyStep } = settings.practice;
+      if (tempoStep || (keyStep && !settings.isDrill)) update({ ...(tempoStep ? { tempo: Math.min(320, tempo + tempoStep) } : {}), ...(keyStep && !settings.isDrill ? { keyShift: nearestShift(settings.keyShift + keyStep) } : {}) });
+    }
+  };
+
   const bandRef = useRef<Band | null>(null);
   if (!bandRef.current) {
     bandRef.current = new Band(
@@ -128,6 +154,7 @@ export function App() {
       (step) => {
         if (step < 0) setPos((p) => ({ ...p, countIn: Math.ceil(-step / 2) }));
         else setBeat(step / 2);
+        eachStep.current(step);
       },
     );
   }
@@ -143,7 +170,7 @@ export function App() {
     band.stop();
     setPlaying(false);
     setPos({ bar: 0, span: 0, beatInBar: 0, countIn: null });
-  }, [band, settings.chartText]);
+  }, [band, settings.chartText, settings.loop]);
 
   useEffect(() => () => band.stop(), [band]);
 
@@ -248,7 +275,7 @@ export function App() {
   latest.current = settings;
   const onRegister = useCallback((id: InstrumentId, reg: string) => update({ registers: { ...latest.current.registers, [id]: reg } }), [update]);
   const onFocusFret = useCallback((id: InstrumentId, fret: number | null) => update({ focusFret: { ...latest.current.focusFret, [id]: fret } }), [update]);
-  const loadChart = (text: string) => update({ chartText: text, tempo: null, style: null, barOneAt: 0, isDrill: false });
+  const loadChart = (text: string) => update({ chartText: text, tempo: null, style: null, barOneAt: 0, isDrill: false, keyShift: 0, loop: null });
 
   // ── Drills: a generated chart for the lead instrument ─────────────────
   const drillInstrument = useMemo(
@@ -622,6 +649,8 @@ export function App() {
               </div>
               <div className="song-meta">
                 <span className="tag">{keyLabel(shownKey)}</span>
+                {!settings.isDrill && settings.keyShift !== 0 && <span className="tag tag-sub">moved from {keyLabel(parsed.chart.key)}</span>}
+                {looping && settings.loop && <span className="tag tag-sub">looping bars {Math.min(settings.loop[0], settings.loop[1]) + 1}–{Math.min(parsed.chart.bars.length, Math.max(settings.loop[0], settings.loop[1]) + 1)}</span>}
                 {transposer && (
                   <div className="seg" role="group" aria-label="Chart pitch">
                     <button className={settings.chartPitch === 'concert' ? 'on' : ''} onClick={() => update({ chartPitch: 'concert' })}>
@@ -634,6 +663,72 @@ export function App() {
                 )}
                 {settings.subs.length > 0 && <span className="tag tag-sub">reharmonised · {reharm.changes.length} changes</span>}
               </div>
+              {!settings.isDrill && (
+                <div className="arrange-row">
+                  <label title="Play the whole song in another key. The band, the chart and every view follow.">
+                    <span>Key</span>
+                    <select value={settings.keyShift} onChange={(e) => update({ keyShift: Number(e.target.value) })} aria-label="Key to play in">
+                      {keyChoices(parsed.chart.key).map((k) => (
+                        <option key={k.shift} value={k.shift}>
+                          {k.label}
+                          {k.original ? ' (as written)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="arrange-tempo" title="How fast the band plays">
+                    <span>Tempo</span>
+                    <input type="range" min={40} max={300} step={2} value={tempo} onChange={(e) => update({ tempo: Number(e.target.value) })} aria-label="Tempo" />
+                    <b>{tempo}</b>
+                    {settings.tempo !== null && settings.tempo !== parsed.chart.tempo && (
+                      <button className="btn btn-small" onClick={() => update({ tempo: null })} title="Back to the song's own tempo">
+                        ↺ {parsed.chart.tempo}
+                      </button>
+                    )}
+                  </label>
+                  <label title="Play only some of the bars, round and round">
+                    <span>Loop bars</span>
+                    <input type="number" min={1} max={parsed.chart.bars.length} value={(settings.loop?.[0] ?? 0) + 1} onChange={(e) => update({ loop: [Math.max(0, Number(e.target.value) - 1), settings.loop?.[1] ?? parsed.chart.bars.length - 1] })} aria-label="First bar of the loop" />
+                    <span>to</span>
+                    <input type="number" min={1} max={parsed.chart.bars.length} value={(settings.loop?.[1] ?? parsed.chart.bars.length - 1) + 1} onChange={(e) => update({ loop: [settings.loop?.[0] ?? 0, Math.max(0, Number(e.target.value) - 1)] })} aria-label="Last bar of the loop" />
+                    {looping && (
+                      <button className="btn btn-small" onClick={() => update({ loop: null })}>
+                        Whole tune
+                      </button>
+                    )}
+                  </label>
+                  <label title="Stop by itself after this many times through">
+                    <span>Times round</span>
+                    <select value={settings.choruses} onChange={(e) => update({ choruses: Number(e.target.value) })} aria-label="How many times round">
+                      <option value={0}>Keep going</option>
+                      {[1, 2, 3, 4, 6, 8, 12].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label title="Practice: speed up a little every time round">
+                    <span>Each time round</span>
+                    <select value={settings.practice.tempoStep} onChange={(e) => update({ practice: { ...settings.practice, tempoStep: Number(e.target.value) } })} aria-label="Tempo change each time round">
+                      <option value={0}>same tempo</option>
+                      {[2, 4, 6, 10].map((n) => (
+                        <option key={n} value={n}>
+                          {n} bpm faster
+                        </option>
+                      ))}
+                    </select>
+                    <select value={settings.practice.keyStep} onChange={(e) => update({ practice: { ...settings.practice, keyStep: Number(e.target.value) } })} aria-label="Key change each time round">
+                      <option value={0}>same key</option>
+                      <option value={1}>up a half step</option>
+                      <option value={-1}>down a half step</option>
+                      <option value={2}>up a whole step</option>
+                      <option value={5}>up a 4th</option>
+                      <option value={7}>up a 5th</option>
+                    </select>
+                  </label>
+                </div>
+              )}
               <div className="reharm-row">
                 <span className="reharm-label" title="Swap in richer chords. Each step adds more moves.">
                   Reharmonise

@@ -73,6 +73,15 @@ main { display: grid; gap: 12px; }
 .small { font-size: 12.5px; line-height: 1.45; }
 .warn { color: var(--danger); font-size: 13px; margin: 6px 0; }
 
+.arrange-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 10px 0 4px; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; }
+.arrange-row label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 13.5px; min-width: 0; max-width: 100%; }
+.arrange-row select { max-width: 100%; }
+.arrange-row label > span { color: var(--muted); font-weight: 600; }
+.arrange-row select, .arrange-row input[type='number'] { min-height: 34px; }
+.arrange-row input[type='number'] { width: 58px; }
+.arrange-tempo input[type='range'] { width: 150px; accent-color: var(--accent); }
+.arrange-tempo b { min-width: 30px; text-align: right; }
+.btn-small { padding: 4px 9px; min-height: 30px; font-size: 12.5px; }
 .reharm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 8px 0 4px; }
 .reharm-label { font-size: 13.5px; font-weight: 600; color: var(--muted); }
 .reharm-hint { font-size: 12.5px; color: var(--muted); flex: 1 1 220px; }

@@ -2,6 +2,21 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.16 — any key, any tempo, loops and practice steps, the iReal Pro way (8 Dec 2026)
+
+Jack wanted to move any song to another key, slow it down, and have the practice features he knows from iReal Pro.
+
+A new row of controls sits under the song:
+
+- **Key:** play the whole song in any of the twelve keys. The chords, the melody, the band and every view (lane, sheet music, Night Keys, the clarinet and guitar roads) follow. The song itself is not changed; choose "as written" to go back.
+- **Tempo:** a slider from 40 to 300, with a button back to the song's own tempo.
+- **Loop bars:** play only bars 5 to 8, say, round and round.
+- **Times round:** stop by itself after 1 to 12 times through, ending on a downbeat.
+- **Each time round:** get 2 to 10 bpm faster, and/or change key by a half step, whole step, 4th or 5th. Up a 4th each time takes a tune through all twelve keys.
+
+![Key, tempo, loop, times round and practice steps](screenshots/practice-controls.png)
+![The same on a phone](screenshots/practice-controls-phone.png)
+
 ## v0.15 — guitar in tab, Yousician-style (8 Dec 2026)
 
 Jack wanted to try the sideways style for guitar too, and liked the neck map with triads at different points along the neck.

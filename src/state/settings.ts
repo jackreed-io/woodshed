@@ -63,6 +63,14 @@ export interface Settings {
   subs: SubId[];
   /** Reharmonise only one bar in every this many (1 = every bar). */
   reharmEvery: number;
+  /** Play the song this many semitones away from its written key (0 = as written). */
+  keyShift: number;
+  /** Loop just these bars (counting from 0, both included), or null for the whole tune. */
+  loop: [number, number] | null;
+  /** Stop after this many times round (0 = keep going). */
+  choruses: number;
+  /** Each time round the tune: speed up by this many bpm, and move the key by this many semitones. */
+  practice: { tempoStep: number; keyStep: number };
   /** Piano: which hand(s) the lane, sheet music and keyboard show. */
   hands: 'right' | 'left' | 'both';
   /** Piano: show finger numbers. */
@@ -105,6 +113,10 @@ export const DEFAULT_SETTINGS: Settings = {
   guitarVoicing: 'shell6',
   subs: [],
   reharmEvery: 1,
+  keyShift: 0,
+  loop: null,
+  choruses: 0,
+  practice: { tempoStep: 0, keyStep: 0 },
   hands: 'right',
   pianoFingers: true,
   chosen: false,
