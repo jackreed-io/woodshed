@@ -30,7 +30,7 @@ Piano track; instrument-first tabs; Reharm Rush; Night Keys; Bye Bye Blackbird; 
 
 Open on the night views: which guitar layout to keep as the default (Tab or Highway); a treble clef and key signature on the clarinet staff; pentatonic and blues as a fourth thing to work on.
 
-**Navigation, next steps (audit 8 Dec):** a shorter Play along page on phones (two columns on wide screens, "Notes that fit" folded); merge the Chords & harmony substitution list with the Reharmonise levels; rename or regroup the Games tab.
+**Navigation, next steps (audit 8 Dec):** a shorter Play along page on phones (two columns on wide screens, "Notes that fit" folded); merge the Chords & harmony substitution list with the Reharmonise levels; (Games tab regrouped in v0.24.)
 
 **Reading in C and the sheet view, not yet here:** check the little-finger key drawings against a printed chart; the Sheet view for guitar (tab) and Night Keys; more than one bar per line on a phone; a clef on the scrolling staff; alternate fingerings in the night view (the book's "or" fingerings); pieces written for guitar keys (E, A, D, G) so a clarinet read in C can drill the fingerings jams actually use.
 

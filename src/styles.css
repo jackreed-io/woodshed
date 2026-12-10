@@ -733,3 +733,20 @@ details.also { background: var(--panel); }
 .drill .fold-inline { margin-bottom: 0; }
 .reharm-seg { margin: 4px 0; }
 .drill { flex-direction: column; align-items: stretch; gap: 0; border-style: solid; }
+
+/* Games tab: a card per game, one game open at a time */
+.game-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.game-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; color: var(--text); cursor: pointer; transition: border-color 120ms, transform 120ms; }
+.game-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.gc-night { background: linear-gradient(160deg, #1b1f55, #0d1030); border-color: rgba(150, 140, 255, 0.45); }
+.gc-icon { font-size: 28px; line-height: 1; }
+.gc-title { font-size: 18px; }
+.gc-what { font-size: 14px; color: var(--text); line-height: 1.4; }
+.gc-trains { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.gc-trains small { display: block; text-transform: uppercase; letter-spacing: 1px; font-size: 10.5px; color: var(--accent); font-weight: 700; }
+.gc-how { margin: 2px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.gc-play { margin-top: auto; padding-top: 6px; font-weight: 700; color: var(--accent); }
+.game-open-head { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 10px; }
+.game-open-title { font-weight: 700; font-size: 17px; }
+.game-open-how { flex-basis: 100%; }
+.game-open .rush > .panel-head { display: none; }

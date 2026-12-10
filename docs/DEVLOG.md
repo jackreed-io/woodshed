@@ -2,6 +2,24 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.24 — the Games tab, made clear (9 Dec 2026)
+
+Jack found the Games tab confusing: it opened two complicated games at full size, one under the other, with no word on what either was for, and one of them hid a second game behind a "Remix / Ear" switch.
+
+- **A card for each game**, each saying what it is, what it trains, and how to play in three steps. Tap a card to open that game; **← All games** goes back. Only one game is open at a time.
+- The games, with plainer names:
+  - **Night clarinet** (or keys, guitar, bass): opens the full-screen jam road.
+  - **Reharm Rush**: make a progression jazzier while the band plays it, by tapping swap cards before each chord arrives. Trains chord substitutions.
+  - **Name That Swap** (was the "Ear" side of Reharm Rush): the band swaps one chord; pick which swap you heard. Ear training.
+  - **Voicing Builder** (was "Voicing trainer"): a chord name appears; build it on the keyboard or neck. Trains jazz chord shapes.
+- The three steps also sit above the open game, so the rules are on screen while you play.
+
+![The Games tab](screenshots/games-cards.png)
+![The Games tab on a phone](screenshots/games-cards-phone.png)
+![Reharm Rush, playing](screenshots/game-reharm-rush.png)
+![Name That Swap on a phone, playing](screenshots/game-name-that-swap-phone.png)
+![Voicing Builder](screenshots/game-voicing-builder.png)
+
 ## v0.23 — tidier Scales & drills and Chords & harmony tabs (9 Dec 2026)
 
 Continuing the clean-up from v0.22, on the other two busy tabs.

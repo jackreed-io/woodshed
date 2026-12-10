@@ -103,7 +103,7 @@ export function TrainerPanel({ chartSymbols, onHear, defaultInstrument = 'piano'
     <section className="panel trainer">
       <div className="panel-head">
         <h2>
-          Voicing trainer <span className="tag">streak {streak} · best {best}</span>
+          Voicing Builder <span className="tag">streak {streak} · best {best}</span>
         </h2>
         <div className="seg" role="group" aria-label="Instrument">
           <button className={instrument === 'piano' ? 'on' : ''} onClick={() => { setInstrument('piano'); setVoicing('rootless-a'); }}>

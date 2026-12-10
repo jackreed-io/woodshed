@@ -26,7 +26,7 @@ const ROUNDS = 4;
 const TILE = 176;
 const KEY_BEST = 'woodshed.rush.best.v1';
 
-type Mode = 'remix' | 'ear';
+export type Mode = 'remix' | 'ear';
 interface Toast {
   id: number;
   text: string;
@@ -48,8 +48,8 @@ const loadBest = (): Record<string, number> => {
 const barText = (bar: Bar) => bar.spans.map((s) => (s.symbol ? pretty(s.symbol) : 'N.C.')).join('  ');
 const shuffle = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
 
-export function ReharmRush() {
-  const [mode, setMode] = useState<Mode>('remix');
+/** One game per mode: 'remix' is Reharm Rush, 'ear' is Name That Swap. */
+export function ReharmRush({ mode }: { mode: Mode }) {
   const [templateId, setTemplateId] = useState('iiVI');
   const template = TEMPLATES.find((t) => t.id === templateId)!;
   const base = useMemo(() => parseChart(template.text).chart, [template]);
@@ -283,22 +283,12 @@ export function ReharmRush() {
   return (
     <section className={`panel rush rush-${mode}`}>
       <div className="panel-head">
-        <h2>
-          Reharm Rush <span className="tag">game</span>
-        </h2>
-        <div className="seg" role="group" aria-label="Game mode">
-          <button className={mode === 'remix' ? 'on' : ''} onClick={() => phase !== 'playing' && setMode('remix')}>
-            Remix
-          </button>
-          <button className={mode === 'ear' ? 'on' : ''} onClick={() => phase !== 'playing' && setMode('ear')}>
-            Ear
-          </button>
-        </div>
+        <h2>{mode === 'remix' ? 'Reharm Rush' : 'Name That Swap'}</h2>
       </div>
       <p className="muted small rush-how">
         {mode === 'remix'
-          ? 'The band loops the progression. Before each chord reaches the line, slam a substitution card on it (or press 1–3) and hear the band play your version. Different moves in a row build a combo; a last-second save is a Clutch bonus.'
-          : 'The band swaps one chord for a substitute (the ? tile). Name the move — or press 1–3 — before it comes round twice. Faster every round. Three lives.'}
+          ? 'A last-second swap scores a Clutch bonus.'
+          : 'Faster every round. Three lives.'}
       </p>
 
       <div className="rush-hud">

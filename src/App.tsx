@@ -10,6 +10,7 @@ import { VoicingsPanel } from './components/VoicingsPanel';
 import { SubsPanel } from './components/SubsPanel';
 import { TrainerPanel } from './components/TrainerPanel';
 import { ReharmRush } from './components/ReharmRush';
+import { GamesTab } from './components/GamesTab';
 import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
 import { BandMenu } from './components/BandMenu';
@@ -946,8 +947,13 @@ export function App() {
 
         {tab === 'games' && (
           <>
-            <ReharmRush />
-            <TrainerPanel chartSymbols={chartSymbols} onHear={onHearChord} defaultInstrument={lead.id === 'guitar' || lead.id === 'bass' ? 'guitar' : 'piano'} />
+            <GamesTab
+              nightName={lead.view === 'keyboard' ? 'Night Keys' : `Night ${lead.short.toLowerCase()}`}
+              onNight={enterNight}
+              render={(id) =>
+                id === 'voicing' ? <TrainerPanel chartSymbols={chartSymbols} onHear={onHearChord} defaultInstrument={lead.id === 'guitar' || lead.id === 'bass' ? 'guitar' : 'piano'} /> : <ReharmRush key={id} mode={id === 'ear' ? 'ear' : 'remix'} />
+              }
+            />
           </>
         )}
       </main>
