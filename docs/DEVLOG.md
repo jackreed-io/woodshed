@@ -2,6 +2,26 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.26 — warm-ups for clarinet, and a Quick warm-up (9 Dec 2026)
+
+Jack: "add in warmup stuff for clarinet in C and Bb for night clarinet… or maybe as a separate game".
+
+- **Quick warm-up**: four warm-ups with the band, one after another, about three minutes. Long tones first, then three others in a different order each day. It runs and moves on by itself, like Today's session, with Skip and End in the strip at the top. Start it from **Menu → Pieces** (at the top, above Today's session) or from the **Quick warm-up** card on the Games tab, which opens night clarinet and starts it.
+- **Six new warm-ups** (8 in all, tagged warm-up in the list):
+  - **Slow slurs** (level 1): C, E, G with no tonguing, one breath per line.
+  - **Tonguing on one note** (level 1): open G, then C, in quarters then eighths.
+  - **Finger flips** (level 1): quick turns on C, D, E, F under the left hand.
+  - **Long tones down to low E** (level 2): one finger at a time to the bottom note.
+  - **Throat tones: G, A, B♭** (level 3): the thin notes, matched to the notes around them.
+  - **Chromatic warm-up** (level 3): every half step from C to G and back.
+- Works for both readings: in Read C every name is in concert pitch ("Long tones: B♭ to F"), with the same fingerings.
+- Today's session now always warms up with long tones.
+
+![Quick warm-up and Today's session in Menu → Pieces, reading in C](screenshots/warmup-menu.png)
+![A warm-up running](screenshots/warmup-running.png)
+![The Quick warm-up card on the Games tab](screenshots/warmup-games-phone.png)
+![A warm-up running on a phone](screenshots/warmup-running-phone.png)
+
 ## v0.25 — Today's session, warm-ups, break studies and blues for night clarinet (9 Dec 2026)
 
 Jack, back on clarinet: "anything you can add / develop for me to practice & play in night mode?"

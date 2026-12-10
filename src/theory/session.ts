@@ -37,7 +37,7 @@ const pick = <T,>(list: T[], day: number, salt = 0): T => list[(((day + salt) % 
 
 export function buildSession(pieces: SightPiece[], level: number, day: number, reads: 'bb' | 'c'): SessionStep[] {
   const at = (kinds: SightPiece['kind'][], lo: number, hi: number) => pieces.filter((p) => kinds.includes(p.kind) && p.level >= lo && p.level <= hi);
-  const warm = at(['warmup'], 1, level).filter((p) => p.level <= level);
+  const warm = at(['warmup'], 1, level).filter((p) => p.id.includes('long-tones'));
   const warmup = warm.length ? warm[warm.length - 1] : pieces[0];
   const studies = at(['study'], Math.max(1, level - 1), level);
   const tunes = at(['tune', 'blues'], Math.max(1, level - 1), level);
@@ -53,3 +53,26 @@ export function buildSession(pieces: SightPiece[], level: number, day: number, r
     { title: 'Riff on it', what: `Same tune, jazzier chords: play your own lines with the notes that fit.`, pieceId: tune.id, play: 'free', jazz: 1, times: 2 },
   ];
 }
+
+/**
+ * A quick warm-up: four warm-ups at or below the level (long tones first,
+ * then the others in a different order each day), once through each.
+ */
+export function buildWarmup(pieces: SightPiece[], level: number, day: number): SessionStep[] {
+  const warm = pieces.filter((p) => p.kind === 'warmup' && p.level <= level);
+  const tones = warm.filter((p) => p.id.includes('long-tones'));
+  const first = tones.length ? tones[tones.length - 1] : warm[0];
+  const rest = warm.filter((p) => p !== first);
+  const turned = rest.map((_, i) => rest[(i + day) % rest.length]).slice(0, 3);
+  return [first, ...turned].filter(Boolean).map((p) => ({
+    title: p.title,
+    what: p.focus,
+    pieceId: p.id,
+    play: 'tune' as const,
+    jazz: 0 as const,
+    times: 1,
+  }));
+}
+
+export type Routine = 'session' | 'warmup';
+export const routineSteps = (routine: Routine, pieces: SightPiece[], level: number, day: number, reads: 'bb' | 'c') => (routine === 'warmup' ? buildWarmup(pieces, level, day) : buildSession(pieces, level, day, reads));

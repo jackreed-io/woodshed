@@ -3,7 +3,7 @@ import { ReactNode, useState } from 'react';
 export type GameId = 'rush' | 'ear' | 'voicing';
 
 interface Game {
-  id: GameId | 'night';
+  id: GameId | 'night' | 'warmup';
   title: string;
   /** One line: what it is. */
   what: string;
@@ -18,6 +18,8 @@ interface Props {
   /** The night view's name for this instrument, e.g. "Night clarinet". */
   nightName: string;
   onNight: () => void;
+  /** Clarinet: open the night view and start the quick warm-up. */
+  onWarmup?: () => void;
   /** Draws a game once it is chosen. */
   render: (id: GameId) => ReactNode;
 }
@@ -26,9 +28,21 @@ interface Props {
  * The Games tab: a card for each game saying what it is, what it trains and
  * how to play, and only the game you pick is open. Back goes to the cards.
  */
-export function GamesTab({ nightName, onNight, render }: Props) {
+export function GamesTab({ nightName, onNight, onWarmup, render }: Props) {
   const [open, setOpen] = useState<GameId | null>(null);
   const games: Game[] = [
+    ...(onWarmup
+      ? [
+          {
+            id: 'warmup' as const,
+            icon: '🌅',
+            title: 'Quick warm-up',
+            what: 'Four short warm-ups with the band, one after another. About three minutes.',
+            trains: 'Tone, air, tonguing and finger agility before you play',
+            how: ['Tap to start: it opens the night view', 'Play each warm-up as it comes', 'It moves on by itself'],
+          },
+        ]
+      : []),
     {
       id: 'night',
       icon: '☾',
@@ -86,7 +100,7 @@ export function GamesTab({ nightName, onNight, render }: Props) {
       <p className="tab-intro">Practice that feels like play. Pick one.</p>
       <div className="game-cards">
         {games.map((g) => (
-          <button key={g.id} className={`game-card gc-${g.id}`} onClick={() => (g.id === 'night' ? onNight() : setOpen(g.id))}>
+          <button key={g.id} className={`game-card gc-${g.id}`} onClick={() => (g.id === 'night' ? onNight() : g.id === 'warmup' ? onWarmup?.() : setOpen(g.id))}>
             <span className="gc-icon" aria-hidden="true">
               {g.icon}
             </span>
@@ -100,7 +114,7 @@ export function GamesTab({ nightName, onNight, render }: Props) {
                 <li key={h}>{h}</li>
               ))}
             </ol>
-            <span className="gc-play">{g.id === 'night' ? 'Open ▸' : 'Play ▸'}</span>
+            <span className="gc-play">{g.id === 'night' ? 'Open ▸' : g.id === 'warmup' ? 'Start ▸' : 'Play ▸'}</span>
           </button>
         ))}
       </div>

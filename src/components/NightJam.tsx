@@ -105,6 +105,9 @@ interface Props {
     steps: SessionStep[];
     onLevel: (level: number) => void;
     onStart: (level: number) => void;
+    onWarmup: (level: number) => void;
+    routine: 'session' | 'warmup';
+    warmups: (level: number) => SessionStep[];
     onSkip: () => void;
     onEnd: () => void;
   };
@@ -776,6 +779,30 @@ export function NightJam(p: Props) {
   const pieces = p.sight && (
     <>
       {sess && (
+        <div className="session-card warmup-card">
+          <div className="session-head">
+            <b>Quick warm-up</b>
+            <span className="muted small">4 warm-ups · about 3 minutes · different each day</span>
+          </div>
+          <ol className="session-steps">
+            {sess.warmups(sess.level).map((st, i) => (
+              <li key={i}>
+                <b>{st.title}</b>
+              </li>
+            ))}
+          </ol>
+          <button
+            className="btn session-go"
+            onClick={() => {
+              sess.onWarmup(sess.level);
+              setMenu(null);
+            }}
+          >
+            ▶ Warm up
+          </button>
+        </div>
+      )}
+      {sess && (
         <div className="session-card">
           <div className="session-head">
             <b>Today&rsquo;s session</b>
@@ -900,12 +927,12 @@ export function NightJam(p: Props) {
             {sess.at < sess.steps.length ? (
               <>
                 <b>
-                  Session · {sess.at + 1} of {sess.steps.length} · {sess.steps[sess.at].title}.
+                  {sess.routine === 'warmup' ? 'Warm-up' : 'Session'} · {sess.at + 1} of {sess.steps.length} · {sess.steps[sess.at].title}.
                 </b>{' '}
                 {sess.steps[sess.at].what}
               </>
             ) : (
-              <b>Session done. Nice work. Come back tomorrow for new pieces and a new key.</b>
+              <b>{sess.routine === 'warmup' ? 'Warmed up. Pick a piece, or start Today’s session, from the Menu.' : 'Session done. Nice work. Come back tomorrow for new pieces and a new key.'}</b>
             )}
           </span>
           <span className="jam-steps">

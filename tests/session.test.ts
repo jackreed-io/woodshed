@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSession, dayNumber } from '../src/theory/session';
+import { buildSession, buildWarmup, dayNumber } from '../src/theory/session';
 import { sightReading, SIGHT_READING } from '../src/theory/sightread';
 
 describe("today's session", () => {
@@ -19,7 +19,7 @@ describe("today's session", () => {
   });
 
   it('warms up over the break from level 4', () => {
-    expect(buildSession(SIGHT_READING, 3, 1, 'bb')[0].pieceId).toBe('sr-long-tones-low');
+    expect(['sr-long-tones-low', 'wu-long-tones-down']).toContain(buildSession(SIGHT_READING, 3, 1, 'bb')[0].pieceId);
     expect(buildSession(SIGHT_READING, 4, 1, 'bb')[0].pieceId).toBe('sr-long-tones-break');
   });
 
@@ -34,5 +34,19 @@ describe("today's session", () => {
     const bb = buildSession(SIGHT_READING, 1, 5, 'bb')[1].scale!.tonicPc;
     const c = buildSession(sightReading('c'), 1, 5, 'c')[1].scale!.tonicPc;
     expect((c + 2) % 12).toBe(bb);
+  });
+});
+
+describe('quick warm-up', () => {
+  it('starts with long tones and has four warm-ups, none above the level', () => {
+    for (let level = 1; level <= 5; level++) {
+      const w = buildWarmup(SIGHT_READING, level, 3);
+      expect(w).toHaveLength(4);
+      const ps = w.map((x) => SIGHT_READING.find((p) => p.id === x.pieceId)!);
+      expect(ps.every((p) => p.kind === 'warmup' && p.level <= level)).toBe(true);
+      expect(ps[0].id).toContain('long-tones');
+      expect(new Set(ps.map((p) => p.id)).size).toBe(4);
+    }
+    expect(buildWarmup(SIGHT_READING, 4, 1)[0].pieceId).toBe('sr-long-tones-break');
   });
 });

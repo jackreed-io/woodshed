@@ -15,7 +15,7 @@ import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
 import { BandMenu } from './components/BandMenu';
 import { Fold } from './components/Fold';
-import { buildSession, dayNumber } from './theory/session';
+import { buildSession, dayNumber, Routine, routineSteps } from './theory/session';
 import { JAZZ_LEVELS, jazzUp, JazzLevel } from './theory/jazzup';
 import { CompFn, NightKeys } from './components/NightKeys';
 import { SubId, reharmoniseSome, reharmLevel } from './theory/subs';
@@ -470,15 +470,15 @@ export function App() {
   };
   // Sight-reading pieces go on the stand as the tune, on a staff; the player can switch back to boxes.
   // ── Today's session (night clarinet) ──────────────────────────────────
-  const loadSessionStep = (level: number, day: number, step: number, auto: boolean) => {
-    const steps = buildSession(sightList, level, day, sightWords);
+  const loadSessionStep = (level: number, day: number, step: number, auto: boolean, routine: Routine = 'session') => {
+    const steps = routineSteps(routine, sightList, level, day, sightWords);
     const st = steps[step];
     const jamFor = (play: 'tune' | 'free') => ({ ...settings.night.jam, play, notation: play === 'tune' ? ('staff' as const) : ('boxes' as const) });
     if (!st) {
-      update({ session: { level, day, step: steps.length } });
+      update({ session: { level, day, step: steps.length, routine } });
       return;
     }
-    const common = { session: { level, day, step }, sessionLevel: level, choruses: st.times, jazz: st.jazz, tempo: null, loop: null, keyShift: 0, barOneAt: 0, practice: { tempoStep: 0, keyStep: 0 }, night: { ...settings.night, jam: jamFor(st.play) } };
+    const common = { session: { level, day, step, routine }, sessionLevel: level, choruses: st.times, jazz: st.jazz, tempo: null, loop: null, keyShift: 0, barOneAt: 0, practice: { tempoStep: 0, keyStep: 0 }, night: { ...settings.night, jam: jamFor(st.play) } };
     if (st.scale) {
       const drill = { ...settings.drill, material: 'major', pattern: 'updown' as const, tonicPc: st.scale.tonicPc, plan: 'one' as const, span: st.scale.twoOctaves ? ('2' as const) : ('1' as const), rhythm: st.scale.eighths ? (8 as const) : (4 as const) };
       update({ ...common, drill, chartText: buildDrill(drill, drillInstrument), isDrill: true, songText: settings.isDrill ? settings.songText : settings.chartText });
@@ -490,9 +490,10 @@ export function App() {
   };
   sessionNext.current = () => {
     const s = settings.session;
-    if (s) loadSessionStep(s.level, s.day, s.step + 1, true);
+    if (s) loadSessionStep(s.level, s.day, s.step + 1, true, s.routine ?? 'session');
   };
-  const sessionSteps = settings.session ? buildSession(sightList, settings.session.level, settings.session.day, sightWords) : [];
+  const sessionSteps = settings.session ? routineSteps(settings.session.routine ?? 'session', sightList, settings.session.level, settings.session.day, sightWords) : [];
+  const startWarmup = (level: number) => loadSessionStep(level, dayNumber(new Date()), 0, true, 'warmup');
   const session =
     lead.id === 'clarinet'
       ? {
@@ -502,6 +503,9 @@ export function App() {
           steps: sessionSteps,
           onLevel: (level: number) => update({ sessionLevel: level }),
           onStart: (level: number) => loadSessionStep(level, dayNumber(new Date()), 0, true),
+          onWarmup: startWarmup,
+          routine: settings.session?.routine ?? 'session',
+          warmups: (level: number) => routineSteps('warmup', sightList, level, dayNumber(new Date()), sightWords),
           onSkip: () => {
             band.stop();
             setPlaying(false);
@@ -1017,6 +1021,14 @@ export function App() {
             <GamesTab
               nightName={lead.view === 'keyboard' ? 'Night Keys' : `Night ${lead.short.toLowerCase()}`}
               onNight={enterNight}
+              onWarmup={
+                lead.id === 'clarinet'
+                  ? () => {
+                      enterNight();
+                      startWarmup(settings.sessionLevel);
+                    }
+                  : undefined
+              }
               render={(id) =>
                 id === 'voicing' ? <TrainerPanel chartSymbols={chartSymbols} onHear={onHearChord} defaultInstrument={lead.id === 'guitar' || lead.id === 'bass' ? 'guitar' : 'piano'} /> : <ReharmRush key={id} mode={id === 'ear' ? 'ear' : 'remix'} />
               }

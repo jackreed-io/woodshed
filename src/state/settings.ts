@@ -94,7 +94,7 @@ export interface Settings {
   /** Night Keys (piano voicing highway) choices. */
   night: { mode: VoicingMode; melody: 'bars' | 'notes' | 'off'; hear: boolean; bass: boolean; view: HighwayView; jam: JamSettings };
   /** Today's session while it runs: its level, the day it was built for, and the step playing. */
-  session: { level: number; day: number; step: number } | null;
+  session: { level: number; day: number; step: number; routine?: 'session' | 'warmup' } | null;
   /** The level last chosen for a session. */
   sessionLevel: number;
   /** Read the clarinet as a B♭ instrument, or in concert pitch as if it were a C instrument. */
