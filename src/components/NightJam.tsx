@@ -13,6 +13,8 @@ import { ClarinetDiagram } from './ClarinetDiagram';
 import { drawFretRoad, FretEvent, FretNote } from './fretRoad';
 import { chordColor, HighwayEvent, HighwayView, jobColor, RoadNote } from './highway';
 import { MenuGroup, MenuTab, NightMenu } from './NightMenu';
+import { SessionStep } from '../theory/session';
+import { KIND_LABELS, PieceKind } from '../theory/sightread';
 import { NightViewPanel } from './NightViewPanel';
 import { Pick } from './Pick';
 import { SheetMusic } from './SheetMusic';
@@ -94,9 +96,21 @@ interface Props {
   onReads?: (reads: ClarinetReads) => void;
   /** Start from this bar (tapping a bar of the sheet music). */
   onPickBar?: (bar: number) => void;
+  /** Today's session (clarinet): a planned routine, and where it is. */
+  session?: {
+    plan: (level: number) => SessionStep[];
+    level: number;
+    /** The step playing, or null when no session is running (steps.length when it has finished). */
+    at: number | null;
+    steps: SessionStep[];
+    onLevel: (level: number) => void;
+    onStart: (level: number) => void;
+    onSkip: () => void;
+    onEnd: () => void;
+  };
   /** Graded sight-reading pieces to choose from, and the one loaded now (if any). */
   sight?: {
-    pieces: { id: string; level: number; title: string; focus: string }[];
+    pieces: { id: string; level: number; title: string; focus: string; kind: PieceKind }[];
     levels: Record<number, string>;
     currentId?: string;
     onPick: (id: string) => void;
@@ -757,8 +771,41 @@ export function NightJam(p: Props) {
       )}
     </>
   );
+  const sess = p.session;
+  const preview = sess ? sess.plan(sess.level) : [];
   const pieces = p.sight && (
     <>
+      {sess && (
+        <div className="session-card">
+          <div className="session-head">
+            <b>Today&rsquo;s session</b>
+            <span className="muted small">5 steps · about 10 minutes · moves on by itself</span>
+          </div>
+          <div className="nm-row">
+            {[1, 2, 3, 4, 5].map((l) => (
+              <button key={l} className={sess.level === l ? 'on' : ''} onClick={() => sess.onLevel(l)} title={p.sight!.levels[l]}>
+                Level {l}
+              </button>
+            ))}
+          </div>
+          <ol className="session-steps">
+            {preview.map((st, i) => (
+              <li key={i}>
+                <b>{st.title}</b> <span>{st.what}</span>
+              </li>
+            ))}
+          </ol>
+          <button
+            className="btn btn-primary session-go"
+            onClick={() => {
+              sess.onStart(sess.level);
+              setMenu(null);
+            }}
+          >
+            ▶ Start today&rsquo;s session
+          </button>
+        </div>
+      )}
       {[1, 2, 3, 4, 5].map((level) => (
         <div key={level} className="sight-level">
           <div className="nv-label">
@@ -775,7 +822,9 @@ export function NightJam(p: Props) {
                   setMenu(null);
                 }}
               >
-                <b>{x.title}</b>
+                <b>
+                  {x.title} <em className={`kind kind-${x.kind}`}>{KIND_LABELS[x.kind]}</em>
+                </b>
                 <span>{x.focus}</span>
               </button>
             ))}
@@ -845,7 +894,30 @@ export function NightJam(p: Props) {
         </button>
       </div>
 
-      {(hint || sightPiece) && (
+      {sess && sess.at !== null ? (
+        <div className="jam-hint jam-hint-sight jam-hint-session">
+          <span>
+            {sess.at < sess.steps.length ? (
+              <>
+                <b>
+                  Session · {sess.at + 1} of {sess.steps.length} · {sess.steps[sess.at].title}.
+                </b>{' '}
+                {sess.steps[sess.at].what}
+              </>
+            ) : (
+              <b>Session done. Nice work. Come back tomorrow for new pieces and a new key.</b>
+            )}
+          </span>
+          <span className="jam-steps">
+            {sess.at < sess.steps.length && (
+              <button onClick={sess.onSkip} title="Go to the next step">
+                Skip ▸
+              </button>
+            )}
+            <button onClick={sess.onEnd}>{sess.at < sess.steps.length ? 'End' : 'Close'}</button>
+          </span>
+        </div>
+      ) : (hint || sightPiece) && (
         <div className={`jam-hint${sightPiece ? ' jam-hint-sight' : ''}`}>
           <span>
             {sightPiece && !sightNow && <b>{sightPiece.title}. </b>}

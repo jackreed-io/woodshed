@@ -93,6 +93,10 @@ export interface Settings {
   songText: string;
   /** Night Keys (piano voicing highway) choices. */
   night: { mode: VoicingMode; melody: 'bars' | 'notes' | 'off'; hear: boolean; bass: boolean; view: HighwayView; jam: JamSettings };
+  /** Today's session while it runs: its level, the day it was built for, and the step playing. */
+  session: { level: number; day: number; step: number } | null;
+  /** The level last chosen for a session. */
+  sessionLevel: number;
   /** Read the clarinet as a B♭ instrument, or in concert pitch as if it were a C instrument. */
   clarinetReads: ClarinetReads;
   /** Play your part: the scrolling lane, the sheet music, or both. */
@@ -142,6 +146,8 @@ export const DEFAULT_SETTINGS: Settings = {
   night: { mode: 'lush', melody: 'bars', hear: true, bass: true, view: DEFAULT_VIEW, jam: DEFAULT_JAM },
   jazz: 0,
   clarinetReads: 'bb',
+  session: null,
+  sessionLevel: 1,
   levels: DEFAULT_LEVELS,
 };
 

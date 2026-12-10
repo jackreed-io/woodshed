@@ -2,6 +2,34 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.25 — Today's session, warm-ups, break studies and blues for night clarinet (9 Dec 2026)
+
+Jack, back on clarinet: "anything you can add / develop for me to practice & play in night mode?"
+
+- **Today's session** (Menu → Pieces, at the top). Pick a level, press Start, and it runs five steps by itself, each one starting after a short breath when the last one ends:
+  1. **Warm up**: long tones (over the break from level 4).
+  2. **Scale of the day**: a major scale in a key that changes each day (two octaves from level 4). Readers in C get the keys whose fingerings are the easy ones.
+  3. **Study**: one of the studies at your level.
+  4. **Read a tune**: a tune or blues head at your level.
+  5. **Riff on it**: the same tune with jazzier chords, showing the notes that fit, to play your own lines.
+  
+  A strip at the top says which step you are on and what to do, with **Skip** and **End**. Pieces and keys rotate day by day, so tomorrow's session is different. About ten minutes.
+- **Seven new pieces** (29 in all), each tagged warm-up, study, tune or blues in the list:
+  - **Long tones: C to G** (level 1) and **Long tones over the break** (level 4): warm-ups, four beats a note.
+  - **Break jumps: G to D** (level 4): open G up over the break, keeping the right hand down.
+  - **Twelfths: add the register key** (level 4): each low note, then the same fingers with the register key. The quickest way into the upper register.
+  - **When the Saints Go Marching In** (level 2, 1896): five notes, a tune made for riffing.
+  - **Woodshed Blues** (level 2) and **Night Owl Blues** (level 3): two original 12-bar blues heads on the blues scale, made to play as written and then riff on.
+- A piece or song you pick by hand ends a session that is running.
+
+![Today's session, in Menu → Pieces on a phone](screenshots/session-card-phone.png)
+![Session step 2: the scale of the day](screenshots/session-scale-step.png)
+![Session step 5: riffing on the tune with jazzier chords](screenshots/session-riff-step.png)
+![Woodshed Blues](screenshots/piece-woodshed-blues.png)
+![Twelfths: add the register key](screenshots/piece-twelfths.png)
+
+**Not checked by ear:** the new melodies and the blues heads were checked for range and timing by tests and on screen, not played. Saints is written from memory of the usual version.
+
 ## v0.24 — the Games tab, made clear (9 Dec 2026)
 
 Jack found the Games tab confusing: it opened two complicated games at full size, one under the other, with no word on what either was for, and one of them hid a second game behind a "Remix / Ear" switch.

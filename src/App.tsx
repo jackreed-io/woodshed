@@ -15,6 +15,7 @@ import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
 import { BandMenu } from './components/BandMenu';
 import { Fold } from './components/Fold';
+import { buildSession, dayNumber } from './theory/session';
 import { JAZZ_LEVELS, jazzUp, JazzLevel } from './theory/jazzup';
 import { CompFn, NightKeys } from './components/NightKeys';
 import { SubId, reharmoniseSome, reharmLevel } from './theory/subs';
@@ -152,6 +153,7 @@ export function App() {
       // the downbeat that was just played is the last note: a clean ending
       bandRef.current?.stop();
       setPlaying(false);
+      if (settings.session) window.setTimeout(() => sessionNext.current(), 0);
       return;
     }
     // One eighth-note before the top, so the band's next bar is already in the new key and tempo.
@@ -161,6 +163,7 @@ export function App() {
     }
   };
 
+  const sessionNext = useRef<() => void>(() => undefined);
   const bandRef = useRef<Band | null>(null);
   if (!bandRef.current) {
     bandRef.current = new Band(
@@ -187,6 +190,23 @@ export function App() {
   }, [band, settings.chartText, settings.loop]);
 
   useEffect(() => () => band.stop(), [band]);
+
+  // Today's session: when a step ends, the next one starts by itself after a breath.
+  const [startTick, setStartTick] = useState(0);
+  useEffect(() => {
+    if (!startTick) return;
+    // a moment to breathe, then the next step starts by itself
+    const t = window.setTimeout(async () => {
+      setPos({ bar: 0, span: 0, beatInBar: 0, countIn: null });
+      setPlaying(true);
+      try {
+        await band.start(0);
+      } catch {
+        setPlaying(false);
+      }
+    }, 1800);
+    return () => window.clearTimeout(t);
+  }, [startTick, band]);
 
   // Load the instrument samples on the first tap anywhere, so Play starts with the real band.
   useEffect(() => {
@@ -300,7 +320,7 @@ export function App() {
   latest.current = settings;
   const onRegister = useCallback((id: InstrumentId, reg: string) => update({ registers: { ...latest.current.registers, [id]: reg } }), [update]);
   const onFocusFret = useCallback((id: InstrumentId, fret: number | null) => update({ focusFret: { ...latest.current.focusFret, [id]: fret } }), [update]);
-  const loadChart = (text: string) => update({ chartText: text, tempo: null, style: null, barOneAt: 0, isDrill: false, keyShift: 0, loop: null });
+  const loadChart = (text: string) => update({ session: null, choruses: settings.session ? 0 : settings.choruses, chartText: text, tempo: null, style: null, barOneAt: 0, isDrill: false, keyShift: 0, loop: null });
 
   // ── Drills: a generated chart for the lead instrument ─────────────────
   const drillInstrument = useMemo(
@@ -449,6 +469,52 @@ export function App() {
     if (text) loadChart(text);
   };
   // Sight-reading pieces go on the stand as the tune, on a staff; the player can switch back to boxes.
+  // ── Today's session (night clarinet) ──────────────────────────────────
+  const loadSessionStep = (level: number, day: number, step: number, auto: boolean) => {
+    const steps = buildSession(sightList, level, day, sightWords);
+    const st = steps[step];
+    const jamFor = (play: 'tune' | 'free') => ({ ...settings.night.jam, play, notation: play === 'tune' ? ('staff' as const) : ('boxes' as const) });
+    if (!st) {
+      update({ session: { level, day, step: steps.length } });
+      return;
+    }
+    const common = { session: { level, day, step }, sessionLevel: level, choruses: st.times, jazz: st.jazz, tempo: null, loop: null, keyShift: 0, barOneAt: 0, practice: { tempoStep: 0, keyStep: 0 }, night: { ...settings.night, jam: jamFor(st.play) } };
+    if (st.scale) {
+      const drill = { ...settings.drill, material: 'major', pattern: 'updown' as const, tonicPc: st.scale.tonicPc, plan: 'one' as const, span: st.scale.twoOctaves ? ('2' as const) : ('1' as const), rhythm: st.scale.eighths ? (8 as const) : (4 as const) };
+      update({ ...common, drill, chartText: buildDrill(drill, drillInstrument), isDrill: true, songText: settings.isDrill ? settings.songText : settings.chartText });
+    } else {
+      const piece = sightList.find((x) => x.id === st.pieceId);
+      if (piece) update({ ...common, chartText: piece.text, isDrill: false });
+    }
+    if (auto) setStartTick((t) => t + 1);
+  };
+  sessionNext.current = () => {
+    const s = settings.session;
+    if (s) loadSessionStep(s.level, s.day, s.step + 1, true);
+  };
+  const sessionSteps = settings.session ? buildSession(sightList, settings.session.level, settings.session.day, sightWords) : [];
+  const session =
+    lead.id === 'clarinet'
+      ? {
+          plan: (level: number) => buildSession(sightList, level, dayNumber(new Date()), sightWords),
+          level: settings.session?.level ?? settings.sessionLevel,
+          at: settings.session ? settings.session.step : null,
+          steps: sessionSteps,
+          onLevel: (level: number) => update({ sessionLevel: level }),
+          onStart: (level: number) => loadSessionStep(level, dayNumber(new Date()), 0, true),
+          onSkip: () => {
+            band.stop();
+            setPlaying(false);
+            sessionNext.current();
+          },
+          onEnd: () => {
+            band.stop();
+            setPlaying(false);
+            update({ session: null, choruses: 0, jazz: 0 });
+          },
+        }
+      : undefined;
+
   const sight =
     lead.id === 'clarinet'
       ? {
@@ -457,7 +523,7 @@ export function App() {
           currentId: settings.isDrill ? undefined : sightPieceOf(settings.chartText)?.id,
           onPick: (id: string) => {
             const x = sightList.find((s) => s.id === id);
-            if (x) update({ chartText: x.text, tempo: null, barOneAt: 0, isDrill: false, keyShift: 0, loop: null, night: { ...settings.night, jam: { ...settings.night.jam, play: 'tune', notation: 'staff' } } });
+            if (x) update({ session: null, choruses: settings.session ? 0 : settings.choruses, chartText: x.text, tempo: null, barOneAt: 0, isDrill: false, keyShift: 0, loop: null, night: { ...settings.night, jam: { ...settings.night.jam, play: 'tune', notation: 'staff' } } });
           },
         }
       : undefined;
@@ -516,6 +582,7 @@ export function App() {
           songMenu={nightSong}
           bandMenu={nightBand}
           sight={sight}
+          session={session}
           reads={reads}
           onReads={lead.id === 'clarinet' ? setReads : undefined}
           onPickBar={(b) => selectSpan(b, 0)}

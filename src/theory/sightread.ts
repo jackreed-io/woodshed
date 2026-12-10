@@ -23,7 +23,12 @@ export interface SightPiece {
   focus: string;
   /** Chart text, concert pitch. */
   text: string;
+  /** Warm-up (long tones), study (scales, the break), tune, or blues head (made for riffing on). */
+  kind: PieceKind;
 }
+
+export type PieceKind = 'warmup' | 'study' | 'tune' | 'blues';
+export const KIND_LABELS: Record<PieceKind, string> = { warmup: 'warm-up', study: 'study', tune: 'tune', blues: 'blues' };
 
 const LEVEL_WORDS: Record<SightPiece['level'], string> = {
   1: 'First notes: left hand ({C} to {G})',
@@ -46,6 +51,7 @@ interface Spec {
   style: 'swing' | 'ballad' | 'shuffle' | 'straight' | 'bossa';
   /** Beats in a bar when not 4. */
   time?: number;
+  kind?: PieceKind;
   /** [chords, melody] for each line. Melody tokens: 1–7 (♭/♯ as b/#, ' up an octave, , down), . hold, r rest, [a b] two in one slot. */
   rows: [string, string][];
 }
@@ -80,7 +86,7 @@ function build(s: Spec, reads: SightReads): SightPiece {
   const title = noteWords(s.title, reads);
   const head = [`title: ${title}`, `key: ${s.key}`, `tempo: ${s.tempo}`, `style: ${s.style}`, ...(s.time ? [`time: ${s.time}/4`] : [])];
   const body = s.rows.flatMap(([chords, melody]) => [chords.trim(), `> ${degreesToNotes(melody.trim().replace(/\|$/, '').trim(), s.key, s.one)} |`]);
-  return { id: s.id, level: s.level, title, focus: noteWords(s.focus, reads), text: [...head, ...body].join('\n') };
+  return { id: s.id, level: s.level, title, focus: noteWords(s.focus, reads), text: [...head, ...body].join('\n'), kind: s.kind ?? (TUNES.has(s.id) ? 'tune' : 'study') };
 }
 
 // Degree 1 for the keys used below, as concert MIDI. The clarinet reads a whole step higher.
@@ -422,6 +428,125 @@ const SPECS: Spec[] = [
     ],
   },
 ];
+
+const TUNES = new Set(['sr-hot-cross-buns', 'sr-au-clair', 'sr-mary-lamb', 'sr-jingle-bells', 'sr-aura-lee', 'sr-ode-to-joy', 'sr-frere-jacques', 'sr-twinkle', 'sr-largo', 'sr-greensleeves', 'sr-minuet-in-g']);
+
+// Warm-ups, studies for the break, and tunes made for riffing (added v0.25). Merged into the levels below.
+const MORE: Spec[] = [
+  {
+    id: 'sr-long-tones-low',
+    level: 1,
+    kind: 'warmup',
+    title: 'Long tones: {C} to {G}',
+    focus: 'Four slow beats on each note. Steady air, no wobble, and listen for the note settling with the band.',
+    key: 'Bb',
+    one: C4,
+    tempo: 60,
+    style: 'ballad',
+    rows: [
+      ['| Bb | Cm7 | Dm7 | Eb |', '1 . . . | 2 . . . | 3 . . . | 4 . . .'],
+      ['| F7 | Eb | Cm7 | Bb |', '5 . . . | 4 . . . | 2 . . . | 1 . . .'],
+    ],
+  },
+  {
+    id: 'sr-saints',
+    level: 2,
+    kind: 'tune',
+    title: 'When the Saints Go Marching In',
+    focus: 'Five notes, {C} to {G}, each phrase starting after a rest. A New Orleans tune: once it is in your fingers, riff on it.',
+    key: 'Bb',
+    one: C4,
+    tempo: 112,
+    style: 'swing',
+    rows: [
+      ['| Bb | Bb | Bb | Bb |', 'r 1 3 4 | 5 . . . | r 1 3 4 | 5 . . .'],
+      ['| Bb | Bb | Bb | F7 |', 'r 1 3 4 | 5 . 3 . | 1 . 3 . | 2 . . .'],
+      ['| Bb | Bb7 | Eb | Ebm |', 'r 3 3 2 | 1 . . 1 | 3 . 5 . | 5 4 . .'],
+      ['| Bb | F7 | Bb | Bb |', 'r 3 4 5 | 3 . 1 . | 2 . . . | 1 . . .'],
+    ],
+  },
+  {
+    id: 'sr-woodshed-blues',
+    level: 2,
+    kind: 'blues',
+    title: 'Woodshed Blues',
+    focus: 'A 12-bar blues riff on {C}, {Eb}, {F}, {F#} and {G}. Play it as written, then make up your own riffs with the same five notes.',
+    key: 'Bb',
+    one: C4,
+    tempo: 96,
+    style: 'shuffle',
+    rows: [
+      ['| Bb7 | Bb7 | Bb7 | Bb7 |', '1 b3 4 #4 | 5 . . . | 5 b3 4 b3 | 1 . . .'],
+      ['| Eb7 | Eb7 | Bb7 | Bb7 |', '1 b3 4 #4 | 5 . . . | 5 b3 4 b3 | 1 . . .'],
+      ['| F7 | Eb7 | Bb7 | F7 |', '5 . 5 . | 4 . 4 . | b3 . 1 . | 2 . . .'],
+    ],
+  },
+  {
+    id: 'sr-night-owl-blues',
+    level: 3,
+    kind: 'blues',
+    title: 'Night Owl Blues',
+    focus: 'A swinging blues line down to low {G} and up to throat {Bb}. The notes of the blues scale; riff on them once you have it.',
+    key: 'Bb',
+    one: C4,
+    tempo: 120,
+    style: 'swing',
+    rows: [
+      ['| Bb7 | Bb7 | Bb7 | Bb7 |', 'r 1 b3 5 | b7 . 5 . | r 1 b3 5 | b7 5 b3 1'],
+      ['| Eb7 | Eb7 | Bb7 | Bb7 |', 'r 1 b3 5 | b7 . 5 . | r 1 b3 5 | b7 5 b3 1'],
+      ['| F7 | Eb7 | Bb7 | F7 |', '2 . 4 . | 1 . b3 . | 1 5, b7, 5, | 2 . . .'],
+    ],
+  },
+  {
+    id: 'sr-long-tones-break',
+    level: 4,
+    kind: 'warmup',
+    title: 'Long tones over the break',
+    focus: 'From open {G} up through the throat notes to {D} above the break and back, four beats each. Keep the right hand down from {Bb} up.',
+    key: 'Bb',
+    one: C4,
+    tempo: 60,
+    style: 'ballad',
+    rows: [
+      ['| Bb | Gm7 | F7 | Bb |', "5 . . . | 6 . . . | 7 . . . | 1' . . ."],
+      ['| Cm7 | Bb | F7 | Bb |', "2' . . . | 1' . . . | 7 . . . | 1' . . ."],
+    ],
+  },
+  {
+    id: 'sr-break-jumps',
+    level: 4,
+    kind: 'study',
+    title: 'Break jumps: {G} to {D}',
+    focus: 'Open {G} up to {D} over the break, then {A} to {E}. Put the right hand down while {G} sounds, so only the left hand and the register key move.',
+    key: 'Bb',
+    one: C4,
+    tempo: 72,
+    style: 'bossa',
+    rows: [
+      ['| Bb | Bb | Gm7 | Gm7 |', "5 . 2' . | 5 . 2' . | 6 . 3' . | 6 . 3' ."],
+      ['| F7 | F7 | Bb | Bb |', "7 . 2' . | 7 2' 1' 7 | 1' . 5 . | 1' . . ."],
+    ],
+  },
+  {
+    id: 'sr-twelfths',
+    level: 4,
+    kind: 'study',
+    title: 'Twelfths: add the register key',
+    focus: 'Each low note, then the same fingers with the register key: {E} to {B}, {F} to {C}, {G} to {D}, up to {C} to {G}. The quickest way to learn the upper register.',
+    key: 'Bb',
+    one: C4,
+    tempo: 60,
+    style: 'ballad',
+    rows: [
+      ['| Dm7 | Eb | F7 | Gm7 |', "3, . 7 . | 4, . 1' . | 5, . 2' . | 6, . 3' ."],
+      ['| A7 | Bb | Bb | Bb |', "7, . #4' . | 1 . 5' . | 5' . . . | 1 . . ."],
+    ],
+  },
+];
+
+for (const m of MORE) SPECS.push(m);
+// stable: within a level, the earlier pieces keep their places
+SPECS.sort((a, b) => a.level - b.level);
 
 const LISTS: Record<SightReads, SightPiece[]> = { bb: SPECS.map((s) => build(s, 'bb')), c: SPECS.map((s) => build(s, 'c')) };
 
