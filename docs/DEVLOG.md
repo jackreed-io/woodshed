@@ -2,6 +2,23 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.22 — a calmer main screen: one-line summaries you open when you need them (9 Dec 2026)
+
+Jack: "there's so much going on at all times and so much visible". The Play along page showed every option of every section all the time.
+
+- **Folded sections.** Key, loop and reharmonise; the band; what the lane shows; and the note-display choices each sit on **one line saying how they are set right now** (e.g. "Band · Swing · as written · drums, bass, piano"), with **Change ▾** to open. Each remembers whether you left it open.
+- **Notes that fit right now** (with your instrument's chart under it) is one line until you open it.
+- **Play your part: Lane / Sheet music / Both.** The lane and the sheet music were always both on screen; now you pick (lane to start). Sheet music on its own follows along as you play.
+- "Edit / import" moved inside Key, loop, reharmonise; the key, loop and reharmonised tags under the song picker are now in that summary line instead.
+- Tabs are single words, and the chord chart is tighter.
+- The Games tab no longer has a Night card: ☾ Night is in the header.
+- Result: the Play along page is about 40% shorter on a laptop and 45% shorter on a phone, with nothing taken away.
+
+![Play along, folded](screenshots/play-along-folded.png)
+![Play along on a phone](screenshots/play-along-folded-phone.png)
+![Play along with the sections opened](screenshots/play-along-opened.png)
+![The Games tab](screenshots/games-tab.png)
+
 ## v0.21 — one menu in the night views, easier navigation everywhere (8 Dec 2026)
 
 Jack couldn't get Read C to switch and asked for the menus to be made easy and organised, with an audit of the whole app.

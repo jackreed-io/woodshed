@@ -95,6 +95,8 @@ export interface Settings {
   night: { mode: VoicingMode; melody: 'bars' | 'notes' | 'off'; hear: boolean; bass: boolean; view: HighwayView; jam: JamSettings };
   /** Read the clarinet as a B♭ instrument, or in concert pitch as if it were a C instrument. */
   clarinetReads: ClarinetReads;
+  /** Play your part: the scrolling lane, the sheet music, or both. */
+  partView: 'lane' | 'sheet' | 'both';
   /** How far the band jazzes up the written chords (0 = as written). */
   jazz: JazzLevel;
   /** Band part volumes. */
@@ -110,6 +112,7 @@ export const DEFAULT_SETTINGS: Settings = {
   registers: {},
   focusFret: {},
   labelMode: 'names',
+  partView: 'lane',
   mix: { drums: true, bass: true, keys: true, click: false, melody: true },
   countIn: true,
   source: 'band',
