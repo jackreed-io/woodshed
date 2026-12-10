@@ -2,6 +2,19 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.23 — tidier Scales & drills and Chords & harmony tabs (9 Dec 2026)
+
+Continuing the clean-up from v0.22, on the other two busy tabs.
+
+- **Scales & drills:** the six drop-downs are down to two (what to practise, and the key) plus Load. Pattern, which keys, range and note value fold into one line, **How it goes** ("straight up and down · this key only · one octave · 8th notes").
+- **Chords & harmony:** the Substitution lab is now **Reharmonise**, with the same Off / Gentle / Jazzy / Spicy / Wild levels as the song options (they are one setting, so picking either place changes both). The six individual moves fold under **Pick the moves yourself**. The list of what changed (bar, old chord → new chord, and why) stays visible.
+- Shorter intro lines on both tabs.
+
+![Chords & harmony](screenshots/harmony-tab.png)
+![Chords & harmony with Jazzy picked and the moves opened](screenshots/harmony-tab-jazzy.png)
+![Scales & drills](screenshots/drills-tab.png)
+![Scales & drills on a phone](screenshots/drills-tab-phone.png)
+
 ## v0.22 — a calmer main screen: one-line summaries you open when you need them (9 Dec 2026)
 
 Jack: "there's so much going on at all times and so much visible". The Play along page showed every option of every section all the time.

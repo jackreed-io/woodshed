@@ -16,7 +16,7 @@ import { BandMenu } from './components/BandMenu';
 import { Fold } from './components/Fold';
 import { JAZZ_LEVELS, jazzUp, JazzLevel } from './theory/jazzup';
 import { CompFn, NightKeys } from './components/NightKeys';
-import { SubId, reharmoniseSome } from './theory/subs';
+import { SubId, reharmoniseSome, reharmLevel } from './theory/subs';
 import { nearestShift, sliceChart, transposeChart } from './theory/arrange';
 import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
@@ -915,7 +915,7 @@ export function App() {
         {tab === 'practice' && (
           <>
             <p className="tab-intro">
-              Pick a scale or arpeggio, a pattern and a key below, then press play. {lead.view === 'clarinet' ? 'Every note shows its fingering; try “Full range” to learn the upper registers.' : isPiano ? 'Finger numbers are shown for each hand; start with a five-finger position.' : 'Notes are shown on the neck as you go.'}
+              Pick what to practise and a key, then press play.{lead.view === 'clarinet' ? ' Every note shows its fingering.' : isPiano ? ' Finger numbers are shown for each hand.' : ''}
             </p>
             {laneAndSheet}
           </>
@@ -923,7 +923,7 @@ export function App() {
 
         {tab === 'harmony' && (
           <>
-            <p className="tab-intro">The chords of “{chart.title}”. Step through them with ‹ › on the Play along tab, or pick a voicing and press Hear it. Substitutions you tick here change the song everywhere.</p>
+            <p className="tab-intro">Voicings for the chord playing now in “{chart.title}”, and ways to reharmonise the whole song.</p>
             <VoicingsPanel
               symbol={current.symbol}
               tab={settings.voicingTab}
@@ -937,6 +937,8 @@ export function App() {
             <SubsPanel
               active={settings.subs}
               changes={reharm.changes}
+              level={reharmLevel(settings.subs, settings.reharmEvery)}
+              onLevel={(subs, every) => update({ subs, reharmEvery: every })}
               onToggle={(id: SubId) => update({ subs: settings.subs.includes(id) ? settings.subs.filter((s) => s !== id) : [...settings.subs, id] })}
             />
           </>

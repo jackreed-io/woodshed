@@ -724,3 +724,12 @@ details.also { background: var(--panel); }
   .fold-chev { order: 2; }
   .fold-summary { order: 3; flex-basis: 100%; }
 }
+
+.drill-main { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.drill-main > select { flex: 1 1 180px; }
+.drill-main > select[aria-label="Key"] { flex: 0 1 140px; }
+.drill-more { display: flex; flex-wrap: wrap; gap: 8px; }
+.drill-more > select { flex: 1 1 180px; }
+.drill .fold-inline { margin-bottom: 0; }
+.reharm-seg { margin: 4px 0; }
+.drill { flex-direction: column; align-items: stretch; gap: 0; border-style: solid; }
