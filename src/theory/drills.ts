@@ -74,8 +74,10 @@ export const SPANS: { id: Span; label: string }[] = [
 ];
 
 /** Notes per bar of 4/4. */
-export type Rhythm = 4 | 8 | 12 | 16;
+export type Rhythm = 1 | 2 | 4 | 8 | 12 | 16;
 export const RHYTHMS: { id: Rhythm; label: string }[] = [
+  { id: 1, label: 'Whole notes' },
+  { id: 2, label: 'Half notes' },
   { id: 4, label: 'Quarter notes' },
   { id: 8, label: '8th notes' },
   { id: 12, label: 'Triplets' },
@@ -90,8 +92,17 @@ export interface DrillOptions {
   plan: KeyPlan;
   span: Span;
   rhythm: Rhythm;
+  /** Rests: none (straight round again), one the length of a note after every note, or a bar at the end (the default). */
+  rest?: RestPlan;
   tempo: number;
 }
+
+export type RestPlan = 'none' | 'each' | 'end';
+export const REST_PLANS: { id: RestPlan; label: string }[] = [
+  { id: 'none', label: 'No rests' },
+  { id: 'each', label: 'Rest after every note' },
+  { id: 'end', label: 'A bar’s rest at the end' },
+];
 
 export const DEFAULT_DRILL: DrillOptions = { material: 'major', pattern: 'updown', tonicPc: 0, plan: 'one', span: '1', rhythm: 8, tempo: 72 };
 
@@ -188,17 +199,19 @@ export function buildDrill(opts: DrillOptions, inst: DrillInstrument): string {
     const chord = `${root}${material.chord}`;
     const notes = applyPattern(drillLadder(material, writtenPc, opts.span, inst), opts.pattern).map((m) => Note.fromMidi(m - inst.transpose));
 
-    // Lay the notes out in bars, hold the last one to the barline, then a bar's rest to breathe.
+    // Lay the notes out in bars (with a rest after each note if asked), hold the last one to the barline, then (by default) a bar's rest to breathe.
+    const rest = opts.rest ?? 'end';
+    const tokens = rest === 'each' ? notes.flatMap((n) => [n, 'r']) : notes;
     const per = opts.rhythm;
     const bars: string[] = [];
-    for (let i = 0; i < notes.length; i += per) {
-      const cell = notes.slice(i, i + per);
-      while (cell.length < per) cell.push('.');
+    for (let i = 0; i < tokens.length; i += per) {
+      const cell = tokens.slice(i, i + per);
+      while (cell.length < per) cell.push(rest === 'each' ? 'r' : '.');
       bars.push(cell.join(' '));
     }
     const last = bars.length - 1;
-    if (notes.length % per === 1 && per > 1) bars[last] = notes[notes.length - 1]; // lone final note: a whole-bar hold
-    bars.push('r');
+    if (rest !== 'each' && tokens.length % per === 1 && per > 1) bars[last] = tokens[tokens.length - 1]; // lone final note: a whole-bar hold
+    if (rest === 'end') bars.push('r');
 
     sections.push(`key: ${key.tonic}${key.mode === 'minor' ? 'm' : ''}`);
     for (let b = 0; b < bars.length; b += 4) {

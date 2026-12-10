@@ -15,6 +15,7 @@ import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
 import { BandMenu } from './components/BandMenu';
 import { Fold } from './components/Fold';
+import { ScaleWarmup } from './components/ScaleWarmup';
 import { buildSession, dayNumber, Routine, routineSteps } from './theory/session';
 import { JAZZ_LEVELS, jazzUp, JazzLevel } from './theory/jazzup';
 import { CompFn, NightKeys } from './components/NightKeys';
@@ -519,6 +520,26 @@ export function App() {
         }
       : undefined;
 
+  // Scale warm-up (night clarinet): a drill with note lengths, rests and looping, changed as it plays.
+  const scaleWarmup =
+    lead.id === 'clarinet' ? (
+      <ScaleWarmup
+        drill={settings.drill}
+        loop={settings.choruses === 0}
+        active={settings.isDrill && !settings.session}
+        onChange={(patch) => {
+          update({ drill: { ...settings.drill, ...patch } });
+          // the scale is rebuilt; if it was playing, carry on with the new one
+          if (settings.isDrill && playing) setStartTick((t) => t + 1);
+        }}
+        onLoop={(loop) => update({ choruses: loop ? 0 : 1 })}
+        onStart={() => {
+          update({ session: null, chartText: buildDrill(settings.drill, drillInstrument), isDrill: true, songText: settings.isDrill ? settings.songText : settings.chartText, tempo: null, loop: null, keyShift: 0, barOneAt: 0, practice: { tempoStep: 0, keyStep: 0 }, night: { ...settings.night, jam: { ...settings.night.jam, play: 'tune', notation: 'staff' } } });
+          setStartTick((t) => t + 1);
+        }}
+      />
+    ) : undefined;
+
   const sight =
     lead.id === 'clarinet'
       ? {
@@ -587,6 +608,7 @@ export function App() {
           bandMenu={nightBand}
           sight={sight}
           session={session}
+          scaleWarmup={scaleWarmup}
           reads={reads}
           onReads={lead.id === 'clarinet' ? setReads : undefined}
           onPickBar={(b) => selectSpan(b, 0)}

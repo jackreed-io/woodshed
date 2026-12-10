@@ -111,6 +111,8 @@ interface Props {
     onSkip: () => void;
     onEnd: () => void;
   };
+  /** Clarinet: a scale to warm up on (note lengths, rests, loop), drawn at the top of Pieces. */
+  scaleWarmup?: ReactNode;
   /** Graded sight-reading pieces to choose from, and the one loaded now (if any). */
   sight?: {
     pieces: { id: string; level: number; title: string; focus: string; kind: PieceKind }[];
@@ -778,6 +780,7 @@ export function NightJam(p: Props) {
   const preview = sess ? sess.plan(sess.level) : [];
   const pieces = p.sight && (
     <>
+      {p.scaleWarmup}
       {sess && (
         <div className="session-card warmup-card">
           <div className="session-head">

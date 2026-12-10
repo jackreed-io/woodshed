@@ -141,3 +141,33 @@ describe('engraving note values', () => {
     });
   });
 });
+
+describe('note lengths and rests', () => {
+  const inst = { transpose: 0, low: 60, high: 84, top: 96 };
+  const melody = (o: Partial<typeof DEFAULT_DRILL>) => parseChart(buildDrill({ ...DEFAULT_DRILL, tonicPc: 0, ...o }, inst)).chart;
+
+  it('whole and half notes', () => {
+    const whole = melody({ rhythm: 1 });
+    // C major one octave up and down: 15 notes, one per bar, then a bar's rest
+    expect(whole.melody.slice(0, 3).map((n) => [n.start, n.beats])).toEqual([
+      [0, 4],
+      [4, 4],
+      [8, 4],
+    ]);
+    expect(whole.bars).toHaveLength(16);
+    const half = melody({ rhythm: 2 });
+    expect(half.melody.slice(0, 2).map((n) => n.beats)).toEqual([2, 2]);
+  });
+
+  it('a rest after every note', () => {
+    const c = melody({ rhythm: 4, rest: 'each' });
+    // notes on beats 1 and 3, rests between
+    expect(c.melody.slice(0, 3).map((n) => n.start)).toEqual([0, 2, 4]);
+    expect(c.melody.every((n) => n.beats === 1)).toBe(true);
+    expect(c.melody).toHaveLength(15);
+  });
+
+  it('no rest at the end: it goes straight round again', () => {
+    expect(melody({ rhythm: 4, rest: 'none' }).bars.length).toBe(melody({ rhythm: 4, rest: 'end' }).bars.length - 1);
+  });
+});

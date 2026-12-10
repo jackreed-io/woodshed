@@ -2,6 +2,23 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.27 — Scale warm-up: note lengths, rests and looping (9 Dec 2026)
+
+Jack: "on scales in warmup, make it so that you can rest, choose whole/half/quarter etc notes, and make it loop".
+
+- **Scale warm-up** card at the top of Menu → Pieces in night clarinet:
+  - **Scale and key**: any scale or arpeggio from the drills, in any key (as you read it, B♭ or C).
+  - **Range**: one octave, two octaves, or the whole register.
+  - **Notes**: whole, half, quarter or 8th notes.
+  - **Rests**: none (it goes straight round again), a rest after every note (the same length as the note), or a bar's rest at the end.
+  - **Repeat**: loop, or play once.
+  - Changes apply while it plays: switch from half notes to whole notes and it carries on with the new version.
+- The same note lengths (whole and half are new) and the rests choice are on the **Scales & drills** tab, under How it goes.
+
+![Scale warm-up in Menu → Pieces on a phone](screenshots/scale-warmup-card-phone.png)
+![Half notes with a rest after every note, looping](screenshots/scale-warmup-half-rests.png)
+![Switched to whole notes while it played](screenshots/scale-warmup-whole.png)
+
 ## v0.26 — warm-ups for clarinet, and a Quick warm-up (9 Dec 2026)
 
 Jack: "add in warmup stuff for clarinet in C and Bb for night clarinet… or maybe as a separate game".

@@ -1,5 +1,5 @@
 import { InstrumentDef } from '../instruments/defs';
-import { DrillOptions, KEY_PLANS, KeyPlan, MATERIALS, PatternId, PATTERNS, Rhythm, RHYTHMS, Span, SPANS } from '../theory/drills';
+import { DrillOptions, KEY_PLANS, KeyPlan, MATERIALS, PatternId, PATTERNS, REST_PLANS, RestPlan, Rhythm, RHYTHMS, Span, SPANS } from '../theory/drills';
 import { mod12, pretty, tonicFor } from '../theory/keys';
 import { Fold } from './Fold';
 import { Pick } from './Pick';
@@ -17,7 +17,7 @@ interface Props {
 export function DrillBar({ options, def, active, onChange, onStart }: Props) {
   const set = (patch: Partial<DrillOptions>) => onChange({ ...options, ...patch });
   const transposes = mod12(def.transpose) !== 0;
-  const howSummary = [PATTERNS.find((x) => x.id === options.pattern)?.label, KEY_PLANS.find((x) => x.id === options.plan)?.label, SPANS.find((x) => x.id === options.span)?.label, RHYTHMS.find((x) => x.id === options.rhythm)?.label].filter(Boolean).join(' · ').toLowerCase();
+  const howSummary = [PATTERNS.find((x) => x.id === options.pattern)?.label, KEY_PLANS.find((x) => x.id === options.plan)?.label, SPANS.find((x) => x.id === options.span)?.label, RHYTHMS.find((x) => x.id === options.rhythm)?.label, REST_PLANS.find((x) => x.id === (options.rest ?? 'end'))?.label].filter(Boolean).join(' · ').toLowerCase();
 
   return (
     <div className={`drill${active ? ' drill-on' : ''}`}>
@@ -70,6 +70,13 @@ export function DrillBar({ options, def, active, onChange, onStart }: Props) {
       </Pick>
       <Pick value={options.rhythm} onChange={(e) => set({ rhythm: Number(e.target.value) as Rhythm })} aria-label="Note value">
         {RHYTHMS.map((r) => (
+          <option key={r.id} value={r.id}>
+            {r.label}
+          </option>
+        ))}
+      </Pick>
+      <Pick value={options.rest ?? 'end'} onChange={(e) => set({ rest: e.target.value as RestPlan })} aria-label="Rests">
+        {REST_PLANS.map((r) => (
           <option key={r.id} value={r.id}>
             {r.label}
           </option>

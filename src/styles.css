@@ -767,3 +767,6 @@ details.also { background: var(--panel); }
 .warmup-card { background: linear-gradient(160deg, rgba(242, 184, 75, 0.2), rgba(242, 120, 75, 0.06)); border-color: rgba(242, 184, 75, 0.45); }
 .warmup-card .session-go { background: rgba(242, 184, 75, 0.16); border: 1px solid rgba(242, 184, 75, 0.6); color: #f6cf85; }
 .gc-warmup { background: linear-gradient(160deg, #3a2a14, #1d1712); border-color: rgba(242, 184, 75, 0.45); }
+
+.scale-card { background: linear-gradient(160deg, rgba(127, 214, 162, 0.16), rgba(90, 167, 218, 0.06)); border-color: rgba(127, 214, 162, 0.45); }
+.scale-card .nm-group { gap: 4px; }
