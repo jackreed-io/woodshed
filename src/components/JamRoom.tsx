@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Help, HELPS, JamPart, partDef, partOf, PARTS } from '../instruments/parts';
 import { Chart } from '../theory/chart';
 import { fitTones, JamChord, jamChords, jobOf, neckSpots, placeOnNeck } from '../theory/jam';
-import { mod12, pretty } from '../theory/keys';
+import { mod12, pretty, keySignature } from '../theory/keys';
 import { Note } from 'tonal';
 import { drawFretRoad, FretEvent, FretNote } from './fretRoad';
 import { chordColor, HighwayEvent, RoadNote } from './highway';
@@ -141,7 +141,7 @@ export function JamRoom(p: Props) {
         } else {
           const events: HighwayEvent[] = [];
           for (let k = pass; k * s.total < beat + LOOKAHEAD; k++) for (const e of r.keys) events.push({ ...e, key: `${k}:${e.key}`, start: e.start + k * s.total, end: e.end + k * s.total });
-          drawSideRoad(ctx, W, H, { now: beat, events, beatsPerBar: s.bpb, low: r.low, high: r.high, notation: r.notation, marks: 'names', colour: 'job', chordNames: 'road' });
+          drawSideRoad(ctx, W, H, { now: beat, events, beatsPerBar: s.bpb, low: r.low, high: r.high, notation: r.notation, keySig: r.chords[0] ? keySignature(r.chords[0].key) : 0, marks: 'names', colour: 'job', chordNames: 'road' });
         }
       });
       const tag = curs.map((c) => c?.start ?? -1).join(',') + '|' + nexts.map((c) => c?.start ?? -1).join(',');

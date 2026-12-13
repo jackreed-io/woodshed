@@ -2,6 +2,20 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.30 — Key signatures on the scrolling staff (13 Dec 2026)
+
+Next on the sight-reading list: the scrolling staff now reads like a printed part.
+
+- **A key signature after the clef**, in the key each player reads. Bye Bye Blackbird (concert F) shows one sharp for B♭ clarinet (G), one flat for flute (F) and two sharps for alto sax (D). Minor keys use their relative major's signature.
+- **Accidentals like real music**: a note only gets a sharp, flat or natural when it leaves the key. An accidental lasts to the bar line, so an F♮ in G major gets its natural sign, a second F♮ in the same bar doesn't, and an F♯ after it gets its sharp back. In the next bar the key signature holds again.
+- Works everywhere the scrolling staff appears: the night clarinet, Echo and every Jam Room panel. The sheet-music page view already had key signatures, so the two now agree.
+
+![Jam Room: each player's key signature](screenshots/keysig-jam-room-tv.png)
+![Echo with one sharp in the signature](screenshots/keysig-echo.png)
+![Night clarinet on a phone](screenshots/keysig-phone.png)
+
+**Not done yet:** a key change partway through a song keeps the opening key signature on the scrolling staff (the sheet view shows the change); bass clef for bass, cello and trombone.
+
 ## v0.29 — Real notes on a staff, for classical players (13 Dec 2026)
 
 Jack: "I want to make sure that we are also including views that have real musical notes and a staff for people who come from classical. I personally want to continue improving my sight reading... I still want to keep up with musical notes."

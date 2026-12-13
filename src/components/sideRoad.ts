@@ -1,6 +1,6 @@
 import { Note } from 'tonal';
 import { CanvasContext, Glyph } from 'vexflow';
-import { mod12, pretty } from '../theory/keys';
+import { mod12, pretty, signatureAlter } from '../theory/keys';
 import { DegreeSpec } from '../theory/voicings';
 import { chordHue, ColourMode, FONT, HighwayEvent, JOB_HUES, MarkMode, NameMode, RoadNote } from './highway';
 
@@ -33,6 +33,8 @@ export interface SideRoadOptions {
   marks?: MarkMode;
   colour?: ColourMode;
   chordNames?: NameMode;
+  /** Key signature on the staff: sharps positive, flats negative (see keySignature). Notes then only show a sharp, flat or natural when they leave the key, as in printed music. */
+  keySig?: number;
   /** A dashed line and label between two notes (the clarinet's break). */
   marker?: { above: number; label: string };
 }
@@ -48,6 +50,32 @@ export function staffStep(midi: number, name: string): number {
   const shift = (name.match(/[♯#]/g)?.length ?? 0) - (name.match(/[♭b]/g)?.length ?? 0);
   const natural = midi - shift;
   return letter + 7 * (Math.floor(natural / 12) - 1);
+}
+/**
+ * Which notes need a sharp, flat or natural written in front of them: those that differ from the key
+ * signature, or from an earlier accidental on the same line or space in the same bar (it lasts to the bar line).
+ */
+export function staffAccidentals(events: HighwayEvent[], beatsPerBar: number, sig: number): Map<RoadNote, string> {
+  const out = new Map<RoadNote, string>();
+  const sorted = events.filter((e) => e.plan.voicing.notes.length).sort((x, y) => x.start - y.start);
+  let bar = NaN;
+  let held = new Map<number, number>();
+  for (const e of sorted) {
+    const b = Math.floor(e.start / beatsPerBar + 1e-6);
+    if (b !== bar) {
+      bar = b;
+      held = new Map();
+    }
+    for (const n of e.plan.voicing.notes) {
+      const name = n.name ?? flatName(n.midi);
+      const alter = (name.match(/[♯#]/g)?.length ?? 0) - (name.match(/[♭b]/g)?.length ?? 0);
+      const step = staffStep(n.midi, name);
+      const expect = held.has(step) ? held.get(step)! : signatureAlter(name[0], sig);
+      if (alter !== expect) out.set(n, alter === 0 ? '♮' : alter > 0 ? '♯'.repeat(alter) : '♭'.repeat(-alter));
+      held.set(step, alter);
+    }
+  }
+  return out;
 }
 const flatName = (m: number) => pretty(Note.pitchClass(Note.fromMidi(m)));
 /** The five lines of the treble staff: E4 G4 B4 D5 F5. */
@@ -78,7 +106,9 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   // On a staff, a treble clef sits between the ladder and the play line (so notes never pass under it).
   const space = 2 * rowH;
   const clefScale = staff ? Math.min(1, (small ? 40 : 70) / (2.7 * space)) : 0;
-  const clefW = staff ? 2.7 * space * clefScale + 8 : 0;
+  const sig = staff ? Math.max(-7, Math.min(7, Math.round(o.keySig ?? 0))) : 0;
+  const sigStep = space * clefScale * 0.95;
+  const clefW = staff ? 2.7 * space * clefScale + 8 + (sig ? Math.abs(sig) * sigStep + 6 : 0) : 0;
   const playX = railW + 8 + clefW;
   // On a staff, quick notes need room to be read: when the line has notes shorter than a beat, show fewer beats.
   let gap = 1;
@@ -147,7 +177,15 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
       const vf = new CanvasContext(ctx);
       vf.setFillStyle('rgba(240, 237, 255, 0.95)');
       // VexFlow draws its glyphs at 39 points for a 10px staff space
-      Glyph.renderGlyph(vf, railW + 6, yOfRow(32 - loStep), 39 * (space / 10) * clefScale, 'gClef', { category: 'clef' });
+      const pt = 39 * (space / 10) * clefScale;
+      Glyph.renderGlyph(vf, railW + 6, yOfRow(32 - loStep), pt, 'gClef', { category: 'clef' });
+      // the key signature, in the usual order and places on the treble staff
+      const SHARP_STEPS = [38, 35, 39, 36, 33, 37, 34];
+      const FLAT_STEPS = [34, 37, 33, 36, 32, 35, 31];
+      for (let i = 0; i < Math.abs(sig); i++) {
+        const st = sig > 0 ? SHARP_STEPS[i] : FLAT_STEPS[i];
+        Glyph.renderGlyph(vf, railW + 6 + 2.7 * space * clefScale + 4 + i * sigStep, yOfRow(st - loStep), pt, sig > 0 ? 'accidentalSharp' : 'accidentalFlat');
+      }
       ctx.restore();
     } catch {
       ctx.restore();
@@ -230,6 +268,9 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   }
 
   // ── notes ─────────────────────────────────────────────────────────────
+  // Which notes need a sharp, flat or natural written in front: those that differ from the key signature,
+  // or from an earlier accidental on the same line or space in the same bar (it lasts to the bar line).
+  const accOf = staff ? staffAccidentals(o.events, o.beatsPerBar, sig) : new Map<RoadNote, string>();
   const textOf = (n: RoadNote) => (marks === 'degrees' ? n.degree : marks === 'shapes' || marks === 'none' ? '' : (n.name ?? flatName(n.midi)));
   ctx.save();
   ctx.beginPath();
@@ -312,7 +353,7 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
           ctx.ellipse(x0 + rx, y, rx + 2.5, ry * 0.82 + 2.5, -0.32, 0, Math.PI * 2);
           ctx.stroke();
         }
-        const acc = (n.name ?? '').slice(1);
+        const acc = accOf.get(n) ?? '';
         if (acc) {
           ctx.font = `700 ${ry * 1.9}px ${FONT}`;
           ctx.textAlign = 'right';

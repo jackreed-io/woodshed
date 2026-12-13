@@ -90,6 +90,26 @@ export function tidyDoubles(name: string): string {
   return Math.abs(n.alt) > 1 ? Note.simplify(n.pc) : n.pc;
 }
 
+/**
+ * The key signature: how many sharps (positive) or flats (negative).
+ * Minor keys share their relative major's (A minor 0, E minor 1, D minor −1).
+ */
+export function keySignature(key: Key): number {
+  let n = 0;
+  for (const note of keyScaleNotes(key)) n += (note.match(/#/g)?.length ?? 0) - (note.match(/b/g)?.length ?? 0);
+  return n;
+}
+
+const SHARP_ORDER = 'FCGDAEB';
+const FLAT_ORDER = 'BEADGCF';
+
+/** What the key signature does to a letter: +1 sharp, −1 flat, 0 natural. */
+export function signatureAlter(letter: string, sig: number): number {
+  if (sig > 0) return SHARP_ORDER.indexOf(letter) < sig && SHARP_ORDER.includes(letter) ? 1 : 0;
+  if (sig < 0) return FLAT_ORDER.indexOf(letter) < -sig && FLAT_ORDER.includes(letter) ? -1 : 0;
+  return 0;
+}
+
 /** "Bb" → "B♭", "F#" → "F♯" for display. */
 export function pretty(s: string): string {
   return s.replace(/([A-G])b/g, '$1♭').replace(/([A-G])#/g, '$1♯').replace(/b(\d)/g, '♭$1').replace(/#(\d)/g, '♯$1');

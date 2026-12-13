@@ -6,7 +6,7 @@ import { analyseCadences } from '../theory/cadence';
 import { Chart } from '../theory/chart';
 import { boxPool, fitTones, FitTone, GRIP_STYLES, gripChoices, gripFret, GripStyle, jamChords, JamChord, jobOf, Material, MATERIALS, materialTones, nearestGrip, neckSpots, neckTour, placeOnNeck, triadShapes } from '../theory/jam';
 import { Pace, PACES, PatternId, PATTERNS, PracticeChord, practiceLine } from '../theory/practice';
-import { keyLabel, mod12, pretty, transposeKey } from '../theory/keys';
+import { keyLabel, mod12, pretty, transposeKey, keySignature } from '../theory/keys';
 import { LineNote, noteAt } from '../theory/melody';
 import { spellVoiced } from '../theory/voicings';
 import { ClarinetDiagram } from './ClarinetDiagram';
@@ -558,6 +558,7 @@ export function NightJam(p: Props) {
               marks: v.marks,
               colour: v.colour,
               chordNames: v.chordNames,
+              keySig: s.chords[0] ? keySignature(s.chords[0].key) : 0,
               marker: { above: 70 - s.shift, label: 'the break' },
             });
             const single = events.find((e) => e.label === null && e.start <= now && e.end > now);
