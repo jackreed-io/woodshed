@@ -1,4 +1,5 @@
 import { Note } from 'tonal';
+import { CanvasContext, Glyph } from 'vexflow';
 import { mod12, pretty } from '../theory/keys';
 import { DegreeSpec } from '../theory/voicings';
 import { chordHue, ColourMode, FONT, HighwayEvent, JOB_HUES, MarkMode, NameMode, RoadNote } from './highway';
@@ -64,7 +65,21 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
 
   // ── geometry ──────────────────────────────────────────────────────────
   const railW = small ? 46 : 72;
-  const playX = railW + 8;
+  const topPad = small ? 62 : 74; // room for the chord names travelling along the top
+  const botPad = 10;
+  // rows: one per semitone (boxes), or one per staff step (staff)
+  // the staff always shows all five of its lines, whatever stretch of the instrument the music uses
+  const loStep = Math.min(staffStep(o.low, flatName(o.low)) - 1, STAFF_LINES[0] - 1);
+  const hiStep = Math.max(staffStep(o.high, flatName(o.high)) + 1, STAFF_LINES[4] + 1);
+  const rows = staff ? hiStep - loStep + 1 : o.high - o.low + 1;
+  // On a staff, a line and the next space are one step apart; keep them close enough to read as a staff.
+  const rowH = Math.min((H - topPad - botPad) / rows, staff ? (small ? 15 : 26) : Infinity);
+  const slack = H - topPad - botPad - rowH * rows;
+  // On a staff, a treble clef sits between the ladder and the play line (so notes never pass under it).
+  const space = 2 * rowH;
+  const clefScale = staff ? Math.min(1, (small ? 40 : 70) / (2.7 * space)) : 0;
+  const clefW = staff ? 2.7 * space * clefScale + 8 : 0;
+  const playX = railW + 8 + clefW;
   // On a staff, quick notes need room to be read: when the line has notes shorter than a beat, show fewer beats.
   let gap = 1;
   if (staff) {
@@ -81,16 +96,6 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   const pageStart = page ? Math.floor(Math.max(0, now) / pageLen) * pageLen : now;
   const pageEnd = pageStart + pageLen;
   const ppb = (W - playX - 6 - lead) / shown;
-  const topPad = small ? 62 : 74; // room for the chord names travelling along the top
-  const botPad = 10;
-  // rows: one per semitone (boxes), or one per staff step (staff)
-  // the staff always shows all five of its lines, whatever stretch of the instrument the music uses
-  const loStep = Math.min(staffStep(o.low, flatName(o.low)) - 1, STAFF_LINES[0] - 1);
-  const hiStep = Math.max(staffStep(o.high, flatName(o.high)) + 1, STAFF_LINES[4] + 1);
-  const rows = staff ? hiStep - loStep + 1 : o.high - o.low + 1;
-  // On a staff, a line and the next space are one step apart; keep them close enough to read as a staff.
-  const rowH = Math.min((H - topPad - botPad) / rows, staff ? (small ? 15 : 26) : Infinity);
-  const slack = H - topPad - botPad - rowH * rows;
   const rowOfMidi = (m: number) => m - o.low;
   const rowOfNote = (n: { midi: number; name?: string }) => (staff ? staffStep(n.midi, n.name ?? flatName(n.midi)) - loStep : rowOfMidi(n.midi));
   const yOfRow = (r: number) => H - botPad - slack / 2 - (r + 0.5) * rowH;
@@ -126,6 +131,26 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
       ctx.moveTo(playX, yOfRow(st - loStep));
       ctx.lineTo(W, yOfRow(st - loStep));
       ctx.stroke();
+    }
+    // the staff continues under the clef, and the clef curls round the G line
+    ctx.strokeStyle = 'rgba(240, 237, 255, 0.85)';
+    ctx.lineWidth = small ? 1.4 : 1.8;
+    for (const st of STAFF_LINES) {
+      ctx.beginPath();
+      ctx.moveTo(railW + 4, yOfRow(st - loStep));
+      ctx.lineTo(playX, yOfRow(st - loStep));
+      ctx.stroke();
+    }
+    try {
+      ctx.save();
+      ctx.fillStyle = 'rgba(240, 237, 255, 0.95)';
+      const vf = new CanvasContext(ctx);
+      vf.setFillStyle('rgba(240, 237, 255, 0.95)');
+      // VexFlow draws its glyphs at 39 points for a 10px staff space
+      Glyph.renderGlyph(vf, railW + 6, yOfRow(32 - loStep), 39 * (space / 10) * clefScale, 'gClef', { category: 'clef' });
+      ctx.restore();
+    } catch {
+      ctx.restore();
     }
   } else {
     for (let m = o.low; m <= o.high; m++) {

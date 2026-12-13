@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Help, HELPS, JamPart, partDef, partOf, PARTS } from '../instruments/parts';
 import { Chart } from '../theory/chart';
-import { fitTones, JamChord, jamChords, neckSpots } from '../theory/jam';
+import { fitTones, JamChord, jamChords, jobOf, neckSpots, placeOnNeck } from '../theory/jam';
 import { mod12, pretty } from '../theory/keys';
 import { Note } from 'tonal';
 import { drawFretRoad, FretEvent, FretNote } from './fretRoad';
@@ -13,6 +13,10 @@ import { drawSideRoad } from './sideRoad';
 export interface JamPlayer {
   part: string;
   help: Help;
+  /** Single-line instruments: real notation on a staff (the default), or coloured boxes. */
+  notes?: 'staff' | 'boxes';
+  /** What scrolls by: the notes that fit each chord, or the tune itself to read. */
+  show?: 'fits' | 'tune';
 }
 
 interface Props {
@@ -35,11 +39,36 @@ const LOOKAHEAD = 12;
 const PLAYER_HUES = [262, 40, 160, 330];
 
 /** One player's road, for one time round the tune: what to show over each chord. */
-function buildRoad(chart: Chart, part: JamPart, help: Help) {
+function buildRoad(chart: Chart, part: JamPart, help: Help, show: 'fits' | 'tune') {
   const chords = jamChords(chart, partDef(part));
   const keys: HighwayEvent[] = [];
   const frets: FretEvent[] = [];
   const strings = part.strings ?? [];
+  const tuning = strings.map((m) => pretty(Note.pitchClass(Note.fromMidi(m))));
+  if (show === 'tune' && chart.melody.length) {
+    // the tune, in this player's key, moved by octaves into a comfortable range for the instrument
+    const chordAt = (beat: number) => Math.max(0, chords.findIndex((c) => beat >= c.start - 1e-6 && beat < c.start + c.beats - 1e-6));
+    const written = chart.melody.map((n) => n.midi + part.transpose);
+    const mid = (part.low + part.high) / 2;
+    const avg = written.reduce((a, m) => a + m, 0) / written.length;
+    const shift = Math.round((mid - avg) / 12) * 12;
+    chords.forEach((c, i) => {
+      if (part.kind === 'fret') frets.push({ key: `c${i}`, start: c.start, end: c.start + c.beats, symbol: c.symbol, rootPc: c.chord.rootPc, label: c.symbol, box: null, notes: [] });
+      else keys.push({ key: `c${i}`, start: c.start, end: c.start + c.beats, plan: { symbol: c.symbol, chord: c.chord, voicing: { notes: [] }, bass: null } });
+    });
+    chart.melody.forEach((n, k) => {
+      const c = chords[chordAt(n.start)];
+      if (!c) return;
+      const m = n.midi + part.transpose + shift;
+      const job = jobOf(c.chord, c.key, m);
+      if (part.kind === 'fret') {
+        const s = placeOnNeck(m - 12, strings, 0, 5, 12);
+        frets.push({ key: `n${k}`, start: n.start, end: n.start + n.beats, symbol: c.symbol, rootPc: c.chord.rootPc, label: null, box: null, notes: [{ string: s.string, fret: s.fret, spec: job.spec, degree: job.degree, name: job.name, soft: false }] });
+      } else keys.push({ key: `n${k}`, start: n.start, end: n.start + n.beats, label: null, plan: { symbol: c.symbol, chord: c.chord, voicing: { notes: [{ midi: m, spec: job.spec, degree: job.degree, name: job.name }] }, bass: null } });
+    });
+    const ms = written.map((m) => m + shift);
+    return { chords, keys, frets, tuning, low: Math.min(part.low, Math.min(...ms) - 2), high: Math.max(part.high, Math.max(...ms) + 2) };
+  }
   chords.forEach((c, i) => {
     const tones = fitTones(c.chord, c.key).filter((t) => (help === 'roots' ? t.spec === '1' && !t.soft : help === 'chord' ? !t.soft : true));
     const key = `${i}`;
@@ -58,7 +87,7 @@ function buildRoad(chart: Chart, part: JamPart, help: Help) {
       keys.push({ key, start: c.start, end: c.start + c.beats, plan: { symbol: c.symbol, chord: c.chord, voicing: { notes: hard }, bass: null }, soft });
     }
   });
-  return { chords, keys, frets, tuning: strings.map((m) => pretty(Note.pitchClass(Note.fromMidi(m)))) };
+  return { chords, keys, frets, tuning, low: part.low, high: part.high };
 }
 
 /**
@@ -68,7 +97,7 @@ function buildRoad(chart: Chart, part: JamPart, help: Help) {
  */
 export function JamRoom(p: Props) {
   const total = p.chart.bars.length * p.chart.beatsPerBar;
-  const roads = useMemo(() => p.players.map((pl) => ({ part: partOf(pl.part), ...buildRoad(p.chart, partOf(pl.part), pl.help) })), [p.chart, p.players]);
+  const roads = useMemo(() => p.players.map((pl) => ({ part: partOf(pl.part), notation: pl.notes === 'boxes' ? ('boxes' as const) : ('staff' as const), ...buildRoad(p.chart, partOf(pl.part), pl.help, pl.show === 'tune' && p.chart.melody.length ? 'tune' : 'fits') })), [p.chart, p.players]);
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
   const [now, setNow] = useState<{ cur: (JamChord | null)[]; next: (JamChord | null)[] }>({ cur: [], next: [] });
   const [menu, setMenu] = useState<string | null>(null);
@@ -112,7 +141,7 @@ export function JamRoom(p: Props) {
         } else {
           const events: HighwayEvent[] = [];
           for (let k = pass; k * s.total < beat + LOOKAHEAD; k++) for (const e of r.keys) events.push({ ...e, key: `${k}:${e.key}`, start: e.start + k * s.total, end: e.end + k * s.total });
-          drawSideRoad(ctx, W, H, { now: beat, events, beatsPerBar: s.bpb, low: r.part.low, high: r.part.high, notation: 'boxes', marks: 'names', colour: 'job', chordNames: 'road' });
+          drawSideRoad(ctx, W, H, { now: beat, events, beatsPerBar: s.bpb, low: r.low, high: r.high, notation: r.notation, marks: 'names', colour: 'job', chordNames: 'road' });
         }
       });
       const tag = curs.map((c) => c?.start ?? -1).join(',') + '|' + nexts.map((c) => c?.start ?? -1).join(',');
@@ -130,7 +159,7 @@ export function JamRoom(p: Props) {
   const setCount = (n: number) => {
     const extra = ['guitar', 'flute', 'bass', 'violin'];
     const out = p.players.slice(0, n);
-    while (out.length < n) out.push({ part: extra[out.length] ?? 'keys', help: 'chord' });
+    while (out.length < n) out.push({ part: extra[out.length] ?? 'keys', help: 'chord', notes: 'staff', show: 'fits' });
     p.onPlayers(out);
   };
   const fullScreen = () => {
@@ -149,7 +178,7 @@ export function JamRoom(p: Props) {
         ))}
       </MenuGroup>
       {p.players.map((pl, i) => (
-        <MenuGroup key={i} label={`Player ${i + 1}`} hint={HELPS.find((h) => h.id === pl.help)?.hint}>
+        <MenuGroup key={i} label={`Player ${i + 1}`} hint={pl.show === 'tune' ? 'The written tune in this player\'s key: sight-reading with the band.' : HELPS.find((h) => h.id === pl.help)?.hint}>
           <Pick value={pl.part} onChange={(e) => setPlayer(i, { part: e.target.value })} aria-label={`Player ${i + 1} instrument`}>
             {PARTS.map((x) => (
               <option key={x.id} value={x.id}>
@@ -158,11 +187,28 @@ export function JamRoom(p: Props) {
               </option>
             ))}
           </Pick>
-          {HELPS.map((h) => (
-            <button key={h.id} className={pl.help === h.id ? 'on' : ''} onClick={() => setPlayer(i, { help: h.id })}>
-              {h.label}
-            </button>
-          ))}
+          <button className={pl.show !== 'tune' ? 'on' : ''} onClick={() => setPlayer(i, { show: 'fits' })}>
+            Notes that fit
+          </button>
+          <button className={pl.show === 'tune' ? 'on' : ''} onClick={() => setPlayer(i, { show: 'tune' })} disabled={!p.chart.melody.length} title={p.chart.melody.length ? 'The written tune, in this player\'s key, to read' : 'This song has no written tune'}>
+            The tune
+          </button>
+          {pl.show !== 'tune' &&
+            HELPS.map((h) => (
+              <button key={h.id} className={pl.help === h.id ? 'on' : ''} onClick={() => setPlayer(i, { help: h.id })}>
+                {h.label}
+              </button>
+            ))}
+          {partOf(pl.part).kind === 'line' && (
+            <>
+              <button className={pl.notes !== 'boxes' ? 'on' : ''} onClick={() => setPlayer(i, { notes: 'staff' })}>
+                On a staff
+              </button>
+              <button className={pl.notes === 'boxes' ? 'on' : ''} onClick={() => setPlayer(i, { notes: 'boxes' })}>
+                As boxes
+              </button>
+            </>
+          )}
         </MenuGroup>
       ))}
       <MenuGroup label="On the TV">
@@ -220,7 +266,7 @@ export function JamRoom(p: Props) {
                   </b>
                   <small>
                     {r.part.reads ? `reads ${r.part.reads} · ` : ''}
-                    {HELPS.find((h) => h.id === pl.help)?.label.toLowerCase()}
+                    {pl.show === 'tune' && p.chart.melody.length ? 'the tune' : HELPS.find((h) => h.id === pl.help)?.label.toLowerCase()}
                   </small>
                 </span>
                 <span className="jr-now">

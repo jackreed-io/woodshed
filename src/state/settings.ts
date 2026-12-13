@@ -91,7 +91,7 @@ export interface Settings {
   /** Which part of the app is open. */
   tab: 'play' | 'practice' | 'harmony' | 'jam' | 'games';
   /** Jam Room: who is playing what, and how much help each gets. */
-  jamPlayers: { part: string; help: 'roots' | 'chord' | 'scale' }[];
+  jamPlayers: { part: string; help: 'roots' | 'chord' | 'scale'; notes?: 'staff' | 'boxes'; show?: 'fits' | 'tune' }[];
   /** The song chart, kept while a drill is loaded in its place. */
   songText: string;
   /** Night Keys (piano voicing highway) choices. */

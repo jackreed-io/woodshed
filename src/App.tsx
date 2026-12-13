@@ -1084,7 +1084,7 @@ export function App() {
               setJamRoom(true);
             }}
             onEcho={() => {
-              update({ session: null, night: { ...settings.night, jam: { ...settings.night.jam, play: 'echo', notation: 'boxes' } } });
+              update({ session: null, night: { ...settings.night, jam: { ...settings.night.jam, play: 'echo', notation: 'staff', motion: 'scroll' } } });
               enterNight();
             }}
             onNight={() => {

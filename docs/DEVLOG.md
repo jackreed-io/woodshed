@@ -2,6 +2,22 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.29 — Real notes on a staff, for classical players (13 Dec 2026)
+
+Jack: "I want to make sure that we are also including views that have real musical notes and a staff for people who come from classical. I personally want to continue improving my sight reading... I still want to keep up with musical notes."
+
+- **The staff is now the default** for single-line instruments in the Jam Room (clarinet, flute, violin, saxes, trumpet): noteheads on five lines, ledger lines, sharps and flats, in the key each player reads. **As boxes** is still there per player.
+- **Read the tune in the Jam Room.** Each player can switch from *Notes that fit* to **The tune**: the song's written melody in that player's own key, moved into their range. Sight-reading as a group, with the band behind you.
+- **A treble clef** now starts every scrolling staff (Jam Room, night clarinet, Echo), drawn from the same music font as the sheet-music view, so it reads like real notation, not a chart.
+- **Echo opens on the staff**: you read the call as notes, then play it back from memory.
+
+![Jam Room on a TV: clarinet and flute reading the tune on a staff, guitar on the neck, alto sax roots in E♭](screenshots/staff-jam-room-tv.png)
+![Menu → Players: Notes that fit / The tune, On a staff / As boxes](screenshots/staff-jam-room-players.png)
+![Echo from memory on the staff](screenshots/staff-echo-memory.png)
+![Night clarinet reading the tune on a phone, with the clef](screenshots/staff-tune-phone.png)
+
+**Not done yet:** key signatures on the scrolling staff (sharps and flats show on each note for now); bass clef for bass, cello and trombone; a staff for guitar alongside the tab.
+
 ## v0.28 — the Jam tab: Jam Room for a TV, and Echo (13 Dec 2026)
 
 Jack wants a new "jam" side of the app, to help people from classical backgrounds learn to jam and improvise for fun: the chords and the notes that fit scrolling with the song, a split view to cast to a big TV so up to four players each see their own part, and a call-and-response game where a phrase is shown and then disappears so you play it from memory, like language-learning apps.
