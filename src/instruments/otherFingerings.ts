@@ -1,0 +1,98 @@
+/**
+ * Beginner fingerings for the Jam Room's other single-line instruments, in the
+ * pitch each player reads (written pitch). The standard first fingering only:
+ * enough to find a note while jamming, not a full alternate-fingering chart.
+ * Clarinet fingerings are in clarinetFingerings.ts; flute is not here yet.
+ */
+
+/** B♭ trumpet valves for a written note: [] = open, e.g. [1, 3]. Written F♯3 (54) to C6 (84). */
+const TRUMPET: Record<number, number[]> = {
+  54: [1, 2, 3], 55: [1, 3], 56: [2, 3], 57: [1, 2], 58: [1], 59: [2], 60: [],
+  61: [1, 2, 3], 62: [1, 3], 63: [2, 3], 64: [1, 2], 65: [1], 66: [2], 67: [],
+  68: [2, 3], 69: [1, 2], 70: [1], 71: [2], 72: [],
+  73: [1, 2], 74: [1], 75: [2], 76: [],
+  77: [1], 78: [2], 79: [], 80: [2, 3], 81: [1, 2], 82: [1], 83: [2], 84: [],
+};
+
+export function trumpetValves(written: number): number[] | null {
+  return TRUMPET[written] ?? null;
+}
+
+export interface SaxFingering {
+  /** Left hand 1 2 3 and right hand 1 2 3, true when pressed. */
+  holes: [boolean, boolean, boolean, boolean, boolean, boolean];
+  octave: boolean;
+  /** Extra keys in words ("LH pinky G♯", "bis"). */
+  extra: string[];
+}
+
+const sx = (fingers: string, extra: string[] = [], octave = false): SaxFingering => ({
+  holes: [1, 2, 3, 4, 5, 6].map((d) => fingers.includes(String(d))) as SaxFingering['holes'],
+  octave,
+  extra,
+});
+
+/** One octave of sax fingerings from written D4 (62) to C♯5 (73); the next octave is the same with the octave key. */
+const SAX_MIDDLE: SaxFingering[] = [
+  sx('123456'), // D
+  sx('123456', ['RH pinky E♭']), // E♭
+  sx('12345'), // E
+  sx('1234'), // F
+  sx('1235'), // F♯ (forked: right hand middle finger)
+  sx('123'), // G
+  sx('123', ['LH pinky G♯']), // G♯
+  sx('12'), // A
+  sx('1', ['bis key']), // B♭
+  sx('1'), // B
+  sx('2'), // C
+  sx(''), // C♯ (all open)
+];
+
+/** Saxophone (alto, tenor, soprano, bari all finger alike) for a written note, B♭3 (58) to F6 (89). */
+export function saxFingering(written: number): SaxFingering | null {
+  if (written === 58) return sx('123456', ['LH pinky B♭']);
+  if (written === 59) return sx('123456', ['LH pinky B']);
+  if (written === 60) return sx('123456', ['RH pinky C']);
+  if (written === 61) return sx('123456', ['LH pinky C♯']);
+  if (written >= 62 && written <= 73) return SAX_MIDDLE[written - 62];
+  if (written >= 74 && written <= 85) return { ...SAX_MIDDLE[written - 74], octave: true };
+  if (written === 86) return sx('', ['palm D'], true);
+  if (written === 87) return sx('', ['palm D', 'palm E♭'], true);
+  if (written === 88) return sx('', ['palm D', 'palm E♭', 'side E'], true);
+  if (written === 89) return sx('', ['palm D', 'palm E♭', 'palm F', 'side E'], true);
+  return null;
+}
+
+export type ViolinString = 'G' | 'D' | 'A' | 'E';
+export interface ViolinSpot {
+  string: ViolinString;
+  /** 0 = open string, 1–4 = finger. */
+  finger: number;
+  /** Low or high placement of the finger (low 2 = a half step above 1, etc.). */
+  place?: 'low' | 'high';
+}
+
+const VIOLIN_OPEN: [ViolinString, number][] = [
+  ['E', 76],
+  ['A', 69],
+  ['D', 62],
+  ['G', 55],
+];
+// half steps above the open string → finger in first position
+const VIOLIN_FINGER: { finger: number; place?: 'low' | 'high' }[] = [
+  { finger: 0 },
+  { finger: 1, place: 'low' },
+  { finger: 1 },
+  { finger: 2, place: 'low' },
+  { finger: 2, place: 'high' },
+  { finger: 3 },
+  { finger: 3, place: 'high' },
+  { finger: 4 },
+];
+
+/** Violin in first position (G3 55 to B5 83): the highest string the note can be played on, and the finger. */
+export function violinSpot(midi: number): ViolinSpot | null {
+  if (midi < 55 || midi > 83) return null;
+  const [string, open] = VIOLIN_OPEN.find(([, o]) => midi >= o)!;
+  return { string, ...VIOLIN_FINGER[midi - open] };
+}

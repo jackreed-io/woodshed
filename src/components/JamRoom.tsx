@@ -1,4 +1,6 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { FingerStrip, PanelNotes, panelNotes } from './FingerStrip';
+import { hasFingering } from './PartFingering';
 import { Help, HELPS, JamPart, partDef, partOf, PARTS } from '../instruments/parts';
 import { Chart } from '../theory/chart';
 import { fitTones, JamChord, jamChords, jobOf, neckSpots, placeOnNeck } from '../theory/jam';
@@ -17,6 +19,8 @@ export interface JamPlayer {
   notes?: 'staff' | 'boxes';
   /** What scrolls by: the notes that fit each chord, or the tune itself to read. */
   show?: 'fits' | 'tune';
+  /** Fingering charts beside the road, for parts that have them (on unless turned off). */
+  fingers?: boolean;
 }
 
 interface Props {
@@ -99,10 +103,10 @@ export function JamRoom(p: Props) {
   const total = p.chart.bars.length * p.chart.beatsPerBar;
   const roads = useMemo(() => p.players.map((pl) => ({ part: partOf(pl.part), notation: pl.notes === 'boxes' ? ('boxes' as const) : ('staff' as const), ...buildRoad(p.chart, partOf(pl.part), pl.help, pl.show === 'tune' && p.chart.melody.length ? 'tune' : 'fits') })), [p.chart, p.players]);
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
-  const [now, setNow] = useState<{ cur: (JamChord | null)[]; next: (JamChord | null)[] }>({ cur: [], next: [] });
+  const [now, setNow] = useState<{ cur: (JamChord | null)[]; next: (JamChord | null)[]; notes: PanelNotes[] }>({ cur: [], next: [], notes: [] });
   const [menu, setMenu] = useState<string | null>(null);
-  const live = useRef({ roads, total, bpb: p.chart.beatsPerBar, getBeat: p.getBeat });
-  live.current = { roads, total, bpb: p.chart.beatsPerBar, getBeat: p.getBeat };
+  const live = useRef({ roads, total, bpb: p.chart.beatsPerBar, getBeat: p.getBeat, preview: true });
+  live.current = { roads, total, bpb: p.chart.beatsPerBar, getBeat: p.getBeat, preview: true };
 
   useEffect(() => {
     let raf = 0;
@@ -114,6 +118,7 @@ export function JamRoom(p: Props) {
       const local = ((beat % s.total) + s.total) % s.total;
       const curs: (JamChord | null)[] = [];
       const nexts: (JamChord | null)[] = [];
+      const notes: PanelNotes[] = [];
       s.roads.forEach((r, i) => {
         const at = r.chords.findIndex((c) => local >= c.start - 1e-6 && local < c.start + c.beats - 1e-6);
         curs.push(beat < 0 ? null : (r.chords[at] ?? null));
@@ -121,6 +126,7 @@ export function JamRoom(p: Props) {
         let nx = beat < 0 ? 0 : (at + 1) % Math.max(1, r.chords.length);
         for (let k = 0; k < r.chords.length && at >= 0 && r.chords[nx]?.symbol === r.chords[at]?.symbol; k++) nx = (nx + 1) % r.chords.length;
         nexts.push(r.chords.length ? r.chords[nx] : null);
+        notes.push(beat < 0 && !s.preview ? { now: null, next: null, fit: [] } : panelNotes(r.keys, beat < 0 ? 0 : local, r.part.low, r.part.high));
         const cv = canvases.current[i];
         if (!cv) return;
         const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -144,10 +150,10 @@ export function JamRoom(p: Props) {
           drawSideRoad(ctx, W, H, { now: beat, events, beatsPerBar: s.bpb, low: r.low, high: r.high, notation: r.notation, keySig: r.chords[0] ? keySignature(r.chords[0].key) : 0, marks: 'names', colour: 'job', chordNames: 'road' });
         }
       });
-      const tag = curs.map((c) => c?.start ?? -1).join(',') + '|' + nexts.map((c) => c?.start ?? -1).join(',');
+      const tag = curs.map((c) => c?.start ?? -1).join(',') + '|' + nexts.map((c) => c?.start ?? -1).join(',') + '|' + notes.map((n) => `${n.now}/${n.next}/${n.fit.join('.')}`).join(',');
       if (tag !== last) {
         last = tag;
-        setNow({ cur: curs, next: nexts });
+        setNow({ cur: curs, next: nexts, notes });
       }
       raf = requestAnimationFrame(frame);
     };
@@ -199,6 +205,11 @@ export function JamRoom(p: Props) {
                 {h.label}
               </button>
             ))}
+          {hasFingering(partOf(pl.part)) && (
+            <button className={pl.fingers !== false ? 'on' : ''} onClick={() => setPlayer(i, { fingers: pl.fingers === false })} title="Fingering charts beside the music">
+              Fingerings {pl.fingers !== false ? 'on' : 'off'}
+            </button>
+          )}
           {partOf(pl.part).kind === 'line' && (
             <>
               <button className={pl.notes !== 'boxes' ? 'on' : ''} onClick={() => setPlayer(i, { notes: 'staff' })}>
@@ -274,12 +285,15 @@ export function JamRoom(p: Props) {
                   {next && cur && <small>then {next.symbol}</small>}
                 </span>
               </header>
-              <canvas
-                ref={(el) => {
-                  canvases.current[i] = el;
-                }}
-                className="jr-canvas"
-              />
+              <div className="jr-body">
+                {pl.fingers !== false && hasFingering(r.part) && <FingerStrip part={r.part} notes={now.notes[i]} tune={pl.show === 'tune' && p.chart.melody.length > 0} />}
+                <canvas
+                  ref={(el) => {
+                    canvases.current[i] = el;
+                  }}
+                  className="jr-canvas"
+                />
+              </div>
             </section>
           );
         })}

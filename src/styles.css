@@ -808,7 +808,31 @@ details.also { background: var(--panel); }
 .jr-now { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
 .jr-now b { font-size: clamp(22px, 3vw, 44px); font-weight: 800; color: #fff; }
 .jr-now small { font-size: clamp(12px, 1.2vw, 18px); color: #a9a6cc; }
-.jr-canvas { flex: 1; min-height: 0; width: 100%; display: block; }
+.jr-body { flex: 1; min-height: 0; display: flex; }
+.jr-canvas { flex: 1; min-height: 0; min-width: 0; width: 100%; display: block; }
+.jr-fingers { flex: none; width: clamp(92px, 8.5vw, 140px); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 6px; overflow: hidden; border-right: 1px solid hsla(var(--jr-hue), 80%, 65%, 0.25); background: rgba(3, 4, 16, 0.55); color: #f2f0ff; }
+.jr-fingers-fit { display: grid; grid-template-columns: 1fr 1fr; align-content: start; justify-items: center; gap: 8px 4px; }
+.jr-fingers-fit .jr-f-label { grid-column: 1 / -1; }
+.jr-fit-rows { grid-template-columns: 1fr; gap: 10px; }
+.jr-fit-rows .jr-f { flex-direction: row; gap: 8px; }
+.jr-fit-rows .jr-f b { min-width: 1.6em; text-align: right; }
+.jr-fit-rows .pf-violin { flex-direction: row; gap: 4px; align-items: baseline; }
+.jr-fit-rows .pf-violin b { font-size: 20px !important; }
+.jr-f { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.jr-f b { font-size: clamp(16px, 1.6vw, 26px); line-height: 1; font-weight: 800; }
+.jr-f.small b { font-size: clamp(13px, 1.1vw, 17px); }
+.jr-f.small { opacity: 0.85; }
+.jr-f-label { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #a9a6cc; }
+.jr-f small, .pf-sax small, .pf-trumpet small, .pf-violin small { font-size: 10.5px; color: #c9c5ee; text-align: center; line-height: 1.2; }
+.pf-clarinet svg { filter: invert(1) hue-rotate(180deg); }
+.pf-sax, .pf-trumpet { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.pf-violin { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.pf-violin .pf-string { font-size: 11px; color: #c9c5ee; }
+.pf-violin b { font-size: clamp(22px, 2.2vw, 34px) !important; }
+.pf-none { font-size: 10.5px; color: #a9a6cc; text-align: center; }
 @media (max-width: 700px) {
   .jr-2, .jr-3, .jr-4 { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: minmax(400px, 1fr); overflow-y: auto; }
+  .jr-fingers { width: 84px; padding: 8px 3px; }
+  .jr-fit-rows .jr-f, .jr-fit-rows .pf-violin { flex-direction: column; gap: 2px; align-items: center; }
+  .jr-fit-rows .jr-f b { min-width: 0; text-align: center; }
 }

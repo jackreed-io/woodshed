@@ -51,6 +51,8 @@ export interface JamSettings {
   motion: 'scroll' | 'sheet';
   /** Echo: how long and tricky the phrases are. */
   echoLevel: EchoLevel;
+  /** Echo's from-memory round still shows the fingering (not the note name), as a hint. */
+  echoHint: boolean;
 }
 export const DEFAULT_JAM: JamSettings = {
   play: 'free',
@@ -68,6 +70,7 @@ export const DEFAULT_JAM: JamSettings = {
   hear: true,
   motion: 'scroll',
   echoLevel: 1,
+  echoHint: false,
 };
 
 interface Props {
@@ -469,6 +472,7 @@ export function NightJam(p: Props) {
     shift,
     sheetLine,
     echo: play === 'echo',
+    echoHint: jam.echoHint,
   });
   live.current = {
     getBeat: p.getBeat,
@@ -484,6 +488,7 @@ export function NightJam(p: Props) {
     shift,
     sheetLine,
     echo: play === 'echo',
+    echoHint: jam.echoHint,
   };
 
   useEffect(() => {
@@ -563,8 +568,9 @@ export function NightJam(p: Props) {
             });
             const single = events.find((e) => e.label === null && e.start <= now && e.end > now);
             const after = events.filter((e) => e.label === null && e.start > now).sort((a, b) => a.start - b.start)[0];
-            // -1: a note to play from memory, so its name and fingering stay hidden
-            const shown = (e: HighwayEvent | undefined) => (e ? ((e.fade ?? 1) <= 0 ? -1 : e.plan.voicing.notes[0].midi) : null);
+            // -1: a note to play from memory, so its name and fingering stay hidden;
+            // -(1000 + note): from memory, but with the fingering showing as a hint
+            const shown = (e: HighwayEvent | undefined) => (e ? ((e.fade ?? 1) <= 0 ? (s.echoHint ? -1000 - e.plan.voicing.notes[0].midi : -1) : e.plan.voicing.notes[0].midi) : null);
             sounding = { now: shown(single), next: shown(after) };
             if (s.echo) {
               const local = ((now % s.total) + s.total) % s.total;
@@ -694,6 +700,9 @@ export function NightJam(p: Props) {
               {l.label}
             </button>
           ))}
+          <button className={seg(jam.echoHint)} onClick={() => p.onJam({ echoHint: !jam.echoHint })} title="In the from-memory round, keep showing the fingering (not the note) as a hint">
+            Fingering hint {jam.echoHint ? 'on' : 'off'}
+          </button>
         </MenuGroup>
       )}
       {play === 'run' && (
@@ -1061,16 +1070,19 @@ export function NightJam(p: Props) {
                     ['Next', nowNote.next, 'small'],
                   ] as const
                 ).map(([label, midi, size]) => {
-                  if (midi === -1)
+                  if (midi !== null && midi < 0) {
+                    const hint = midi <= -1000 ? clarinetFingerings(-1000 - midi + shift)[0] : null;
                     return (
                       <div key={label} className={`jam-finger ${size} jf-hidden`}>
                         <span className="nh-label">{label}</span>
                         <div className="jf-name">
                           <b>?</b>
                         </div>
-                        <span className="jf-memory">from memory</span>
+                        {hint && <ClarinetDiagram fingering={hint} width={size === 'big' ? (vh < 860 ? 96 : 124) : vh < 860 ? 54 : 62} />}
+                        <span className="jf-memory">{hint ? 'from memory · fingering hint' : 'from memory'}</span>
                       </div>
                     );
+                  }
                   const t = midi !== null ? toneOf(midi) : null;
                   const f = midi !== null ? clarinetFingerings(midi + shift)[0] : null;
                   return (

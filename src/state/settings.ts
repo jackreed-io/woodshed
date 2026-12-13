@@ -35,6 +35,7 @@ function cleanJam(saved: Partial<JamSettings> | undefined): JamSettings {
     hear: j.hear !== false,
     motion: (j.motion as string) === 'sheet' || (j.motion as string) === 'page' ? 'sheet' : 'scroll',
     echoLevel: j.echoLevel === 2 || j.echoLevel === 3 ? j.echoLevel : 1,
+    echoHint: j.echoHint === true,
   };
 }
 
@@ -91,7 +92,7 @@ export interface Settings {
   /** Which part of the app is open. */
   tab: 'play' | 'practice' | 'harmony' | 'jam' | 'games';
   /** Jam Room: who is playing what, and how much help each gets. */
-  jamPlayers: { part: string; help: 'roots' | 'chord' | 'scale'; notes?: 'staff' | 'boxes'; show?: 'fits' | 'tune' }[];
+  jamPlayers: { part: string; help: 'roots' | 'chord' | 'scale'; notes?: 'staff' | 'boxes'; show?: 'fits' | 'tune'; fingers?: boolean }[];
   /** The song chart, kept while a drill is loaded in its place. */
   songText: string;
   /** Night Keys (piano voicing highway) choices. */

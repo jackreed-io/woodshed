@@ -2,6 +2,27 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.31 — Fingerings in the Jam Room and an Echo hint (13 Dec 2026)
+
+Jack: "people on the jam with group menu might and echo might also want fingerings".
+
+- **Every Jam Room panel gets a fingering column** beside its staff, for each instrument the app has a chart for. Reading the tune shows **Now** and **Next**; jamming shows the **notes that fit the chord now**, one octave in the middle of the instrument.
+  - **Clarinet** (B♭ or read in C): the same band-book diagrams as the night clarinet.
+  - **Trumpet**: valves 1 2 3, pressed ones filled ("open" when none).
+  - **Alto and tenor sax**: octave key, six holes, and any extra key in words (LH pinky G♯, bis key, palm keys).
+  - **Violin**: which string and which finger in first position, with low and high fingers.
+  - Guitar and bass already see their notes on the neck. **Flute fingerings aren't in yet.**
+  - Turn it off per player in Menu → Players (**Fingerings on/off**).
+- **Echo: Fingering hint.** In Menu → Practice → Echo phrases, *Fingering hint on* keeps the fingering showing in the from-memory round, with the note name still hidden. Your fingers get a nudge while your ears do the remembering. Off by default; the first two rounds always show fingerings.
+- New charts are tested (`tests/other-fingerings.test.ts`): trumpet valves F♯3 to C6, sax B♭3 to F6 (the upper octave is the lower one plus the octave key), violin first position G3 to B5.
+
+![Jam Room on a TV with fingerings: clarinet, trumpet, violin, alto sax](screenshots/fingers-room-tv.png)
+![Jam Room on a phone](screenshots/fingers-room-phone.png)
+![Menu → Players: Fingerings on/off](screenshots/fingers-menu.png)
+![Echo from memory with the fingering hint](screenshots/fingers-echo-hint.png)
+
+**Not done yet:** flute fingerings; alternate fingerings (only the standard one shows); violin above first position.
+
 ## v0.30 — Key signatures on the scrolling staff (13 Dec 2026)
 
 Next on the sight-reading list: the scrolling staff now reads like a printed part.
