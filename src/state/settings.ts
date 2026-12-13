@@ -34,6 +34,7 @@ function cleanJam(saved: Partial<JamSettings> | undefined): JamSettings {
     notation: j.notation === 'staff' ? 'staff' : 'boxes',
     hear: j.hear !== false,
     motion: (j.motion as string) === 'sheet' || (j.motion as string) === 'page' ? 'sheet' : 'scroll',
+    echoLevel: j.echoLevel === 2 || j.echoLevel === 3 ? j.echoLevel : 1,
   };
 }
 
@@ -88,7 +89,9 @@ export interface Settings {
   /** Has the player picked their instrument yet (shows the welcome screen until then). */
   chosen: boolean;
   /** Which part of the app is open. */
-  tab: 'play' | 'practice' | 'harmony' | 'games';
+  tab: 'play' | 'practice' | 'harmony' | 'jam' | 'games';
+  /** Jam Room: who is playing what, and how much help each gets. */
+  jamPlayers: { part: string; help: 'roots' | 'chord' | 'scale' }[];
   /** The song chart, kept while a drill is loaded in its place. */
   songText: string;
   /** Night Keys (piano voicing highway) choices. */
@@ -142,6 +145,12 @@ export const DEFAULT_SETTINGS: Settings = {
   pianoFingers: true,
   chosen: false,
   tab: 'play',
+  jamPlayers: [
+    { part: 'clarinet', help: 'chord' },
+    { part: 'guitar', help: 'chord' },
+    { part: 'flute', help: 'chord' },
+    { part: 'bass', help: 'roots' },
+  ],
   songText: PRESETS[0].text,
   night: { mode: 'lush', melody: 'bars', hear: true, bass: true, view: DEFAULT_VIEW, jam: DEFAULT_JAM },
   jazz: 0,

@@ -11,11 +11,14 @@ import { SubsPanel } from './components/SubsPanel';
 import { TrainerPanel } from './components/TrainerPanel';
 import { ReharmRush } from './components/ReharmRush';
 import { GamesTab } from './components/GamesTab';
+import { JamRoom } from './components/JamRoom';
+import { JamTab } from './components/JamTab';
 import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
 import { BandMenu } from './components/BandMenu';
 import { Fold } from './components/Fold';
 import { ScaleWarmup } from './components/ScaleWarmup';
+import { echoLine } from './theory/echo';
 import { buildSession, dayNumber, Routine, routineSteps } from './theory/session';
 import { JAZZ_LEVELS, jazzUp, JazzLevel } from './theory/jazzup';
 import { CompFn, NightKeys } from './components/NightKeys';
@@ -36,7 +39,7 @@ import { pianoFingering } from './theory/fingering';
 import { LineNote, noteAt } from './theory/melody';
 import { keyLabel, mod12, pretty } from './theory/keys';
 import { buildToneSet, LayerId, LAYERS, Role, ROLE_LABELS } from './theory/layers';
-import { Settings, useSettings } from './state/settings';
+import { Settings, useSettings, DEFAULT_SETTINGS } from './state/settings';
 import { ROLE_COLORS } from './theme';
 
 interface Position {
@@ -114,6 +117,7 @@ export function App() {
   // The audio callbacks read the latest state through this ref.
   // ── Night Keys: the piano voicing highway ─────────────────────────────
   const [night, setNight] = useState(false);
+  const [jamRoom, setJamRoom] = useState(false);
   // Keyboard players get Night Keys; clarinet, guitar and bass get the jam road.
   const nightKeys = night && lead.view === 'keyboard';
   const nightComp = useRef<CompFn | null>(null);
@@ -122,13 +126,17 @@ export function App() {
 
   // On the jam road, "Play the tune" shows the written melody; the band plays that same line when asked to.
   const jamTune = night && !nightKeys && settings.night.jam.play === 'tune';
+  // Echo: the band plays the calls; the answers are yours
+  const jamEcho = night && !nightKeys && lead.view !== 'fretboard' && settings.night.jam.play === 'echo';
+  const echo = useMemo(() => (jamEcho ? echoLine(chart, settings.night.jam.echoLevel ?? 1, leadRegister.low - lead.transpose, leadRegister.high - lead.transpose) : undefined), [jamEcho, chart, settings.night.jam.echoLevel, leadRegister.low, leadRegister.high, lead.transpose]);
+  const echoCalls = useMemo(() => (echo ? echo.filter((n) => n.role === 'call').map((n) => ({ start: n.start, beats: n.beats, midi: n.midi })) : []), [echo]);
   const bandState = (): BandState => ({
     chart,
     style,
     tempo,
-    mix: nightKeys ? { ...settings.mix, keys: true } : jamTune ? { ...settings.mix, melody: settings.night.jam.hear } : settings.mix,
+    mix: nightKeys ? { ...settings.mix, keys: true } : jamTune ? { ...settings.mix, melody: settings.night.jam.hear } : jamEcho ? { ...settings.mix, melody: true } : settings.mix,
     countIn: settings.countIn,
-    line: nightKeys || jamTune ? nightLine : bandLine,
+    line: nightKeys || jamTune ? nightLine : jamEcho ? echoCalls : bandLine,
     comp: nightKeys ? (step) => nightComp.current?.(step) ?? null : null,
     levels: settings.levels,
   });
@@ -422,6 +430,7 @@ export function App() {
     { id: 'play', label: 'Play along', hint: 'Pick a song, press play, see what to play' },
     { id: 'practice', label: 'Scales & drills', hint: 'Scales, arpeggios and finger exercises' },
     { id: 'harmony', label: 'Chords & harmony', hint: 'Voicings and chord substitutions' },
+    { id: 'jam', label: 'Jam', hint: 'Learn to improvise, alone or with friends' },
     { id: 'games', label: 'Games', hint: 'Practice that feels like play' },
   ];
 
@@ -583,6 +592,32 @@ export function App() {
     />
   );
 
+  const leaveJamRoom = () => {
+    setJamRoom(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  };
+  if (jamRoom) {
+    return (
+      <div className="app">
+        <JamRoom
+          chart={chart}
+          getBeat={getBeat}
+          playing={playing}
+          countIn={pos.countIn}
+          tempo={tempo}
+          players={settings.jamPlayers?.length ? settings.jamPlayers : DEFAULT_SETTINGS.jamPlayers}
+          onPlayers={(jamPlayers) => update({ jamPlayers })}
+          onTogglePlay={togglePlay}
+          onStop={stopPlay}
+          onTempo={(t) => update({ tempo: t })}
+          onExit={leaveJamRoom}
+          songMenu={nightSong}
+          bandMenu={nightBand}
+        />
+      </div>
+    );
+  }
+
   if (night && !nightKeys) {
     return (
       <div className="app">
@@ -609,6 +644,7 @@ export function App() {
           sight={sight}
           session={session}
           scaleWarmup={scaleWarmup}
+          echo={echo}
           reads={reads}
           onReads={lead.id === 'clarinet' ? setReads : undefined}
           onPickBar={(b) => selectSpan(b, 0)}
@@ -1036,6 +1072,26 @@ export function App() {
               onToggle={(id: SubId) => update({ subs: settings.subs.includes(id) ? settings.subs.filter((s) => s !== id) : [...settings.subs, id] })}
             />
           </>
+        )}
+
+        {tab === 'jam' && (
+          <JamTab
+            players={settings.jamPlayers?.length ? settings.jamPlayers : DEFAULT_SETTINGS.jamPlayers}
+            echoOk={lead.view === 'clarinet'}
+            leadName={lead.short}
+            onJamRoom={() => {
+              if (settings.source !== 'band') update({ source: 'band' });
+              setJamRoom(true);
+            }}
+            onEcho={() => {
+              update({ session: null, night: { ...settings.night, jam: { ...settings.night.jam, play: 'echo', notation: 'boxes' } } });
+              enterNight();
+            }}
+            onNight={() => {
+              update({ night: { ...settings.night, jam: { ...settings.night.jam, play: 'free', material: 'arpeggio' } } });
+              enterNight();
+            }}
+          />
         )}
 
         {tab === 'games' && (

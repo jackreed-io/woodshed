@@ -23,6 +23,8 @@ export interface HighwayEvent {
   label?: string | null;
   /** Notes that also fit while this is the chord (scale tones): marked softly on the keys only. */
   soft?: RoadNote[];
+  /** How much of the note to show (Echo): 1 = all, lower = fainter, 0 = rhythm only, the pitch hidden. */
+  fade?: number;
 }
 
 export interface RoadNote {

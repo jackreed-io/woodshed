@@ -215,7 +215,33 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     const playing = e.start <= now && e.end > now;
     const isNext = e === next;
     // on a page: what has been played fades, and the peek at the next page is faint until it is turned to
-    const alpha = playing ? 1 : e.end <= now ? 0.32 : page && e.start >= pageEnd - 1e-6 ? 0.42 : isNext ? 0.95 : 0.78;
+    const fade = e.fade ?? 1;
+    const alpha = (playing ? 1 : e.end <= now ? 0.32 : page && e.start >= pageEnd - 1e-6 ? 0.42 : isNext ? 0.95 : 0.78) * Math.max(fade, 0);
+    if (fade <= 0 && e.plan.voicing.notes.length) {
+      // from memory: when to play shows, what to play does not
+      const x0 = xOf(e.start);
+      const x1 = Math.max(x0 + 26, xOf(e.end) - 3);
+      const h = small ? 30 : 40;
+      const y = (topPad + (H - botPad)) / 2 - h / 2;
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = playing ? 2.5 : 1.6;
+      ctx.strokeStyle = playing ? 'rgba(255, 224, 150, 0.95)' : 'rgba(220, 214, 255, 0.55)';
+      ctx.fillStyle = playing ? 'rgba(255, 224, 150, 0.16)' : 'rgba(220, 214, 255, 0.05)';
+      ctx.beginPath();
+      ctx.roundRect(x0, y, x1 - x0, h, 9);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = `800 ${small ? 16 : 20}px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = playing ? 'rgba(255, 224, 150, 1)' : 'rgba(220, 214, 255, 0.7)';
+      ctx.fillText('?', x0 + 9, y + h / 2);
+      ctx.textBaseline = 'alphabetic';
+      ctx.restore();
+      continue;
+    }
     for (const n of e.plan.voicing.notes) {
       const hue = hueOf(hueRoot, n.spec);
       const y = yOfRow(rowOfNote(n));
@@ -326,10 +352,11 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   const ghost = new Map<number, Lit>();
   const soft = new Map<number, Lit>();
   for (const e of current) {
+    if ((e.fade ?? 1) <= 0) continue;
     for (const n of e.plan.voicing.notes) lit.set(rowOfNote(n), { n, hue: hueOf(e.plan.chord.rootPc, n.spec) });
     for (const n of e.soft ?? []) soft.set(rowOfNote(n), { n, hue: hueOf(e.plan.chord.rootPc, n.spec) });
   }
-  if (next) for (const n of next.plan.voicing.notes) ghost.set(rowOfNote(n), { n, hue: hueOf(next.plan.chord.rootPc, n.spec) });
+  if (next && (next.fade ?? 1) > 0) for (const n of next.plan.voicing.notes) ghost.set(rowOfNote(n), { n, hue: hueOf(next.plan.chord.rootPc, n.spec) });
   ctx.fillStyle = 'rgba(9, 11, 32, 0.92)';
   ctx.fillRect(0, 0, railW + 2, H);
   const nameSize = Math.max(8, Math.min(15, rowH * 0.62));

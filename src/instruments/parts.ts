@@ -1,0 +1,54 @@
+import { InstrumentDef, INSTRUMENTS } from './defs';
+
+/**
+ * The instruments a player can pick in the Jam Room. Lighter than an
+ * InstrumentDef: just what is needed to show the chords and the notes that fit
+ * in the pitch that player reads. Single-line instruments get a note ladder;
+ * guitar and bass get a neck.
+ */
+export type PartId = 'clarinet' | 'clarinet-c' | 'flute' | 'violin' | 'alto-sax' | 'tenor-sax' | 'trumpet' | 'guitar' | 'bass' | 'keys';
+
+export interface JamPart {
+  id: PartId;
+  name: string;
+  icon: string;
+  /** Written = concert + transpose. */
+  transpose: number;
+  /** "in B♭", "in E♭", or undefined for concert pitch. */
+  reads?: string;
+  /** Written MIDI range shown on the ladder (a comfortable middle range, not the extremes). */
+  low: number;
+  high: number;
+  kind: 'line' | 'fret';
+  /** Open strings, sounding MIDI, lowest first (fretted parts). */
+  strings?: number[];
+}
+
+export const PARTS: JamPart[] = [
+  { id: 'clarinet', name: 'Clarinet', icon: '🎷', transpose: 2, reads: 'in B♭', low: 55, high: 79, kind: 'line' },
+  { id: 'clarinet-c', name: 'Clarinet (read in C)', icon: '🎷', transpose: 0, low: 53, high: 77, kind: 'line' },
+  { id: 'flute', name: 'Flute', icon: '🪈', transpose: 0, low: 62, high: 86, kind: 'line' },
+  { id: 'violin', name: 'Violin', icon: '🎻', transpose: 0, low: 55, high: 79, kind: 'line' },
+  { id: 'alto-sax', name: 'Alto sax', icon: '🎷', transpose: 9, reads: 'in E♭', low: 60, high: 84, kind: 'line' },
+  { id: 'tenor-sax', name: 'Tenor sax', icon: '🎷', transpose: 14, reads: 'in B♭', low: 60, high: 84, kind: 'line' },
+  { id: 'trumpet', name: 'Trumpet', icon: '🎺', transpose: 2, reads: 'in B♭', low: 58, high: 79, kind: 'line' },
+  { id: 'keys', name: 'Keys (right hand)', icon: '🎹', transpose: 0, low: 60, high: 84, kind: 'line' },
+  { id: 'guitar', name: 'Guitar', icon: '🎸', transpose: 12, low: 40, high: 76, kind: 'fret', strings: INSTRUMENTS.guitar.strings },
+  { id: 'bass', name: 'Bass', icon: '🎸', transpose: 12, low: 28, high: 55, kind: 'fret', strings: INSTRUMENTS.bass.strings },
+];
+
+export const partOf = (id: string): JamPart => PARTS.find((p) => p.id === id) ?? PARTS[0];
+
+/** An InstrumentDef good enough for writtenContext() and jamChords(), for a part. */
+export function partDef(p: JamPart): InstrumentDef {
+  const base = p.kind === 'fret' ? (p.id === 'bass' ? INSTRUMENTS.bass : INSTRUMENTS.guitar) : INSTRUMENTS.piano;
+  return { ...base, name: p.name, short: p.name, transpose: p.transpose, transposingLabel: p.reads, fingerShift: undefined };
+}
+
+/** How much each player is shown: just the root, the chord tones, or the whole scale that fits. */
+export type Help = 'roots' | 'chord' | 'scale';
+export const HELPS: { id: Help; label: string; hint: string }[] = [
+  { id: 'roots', label: 'Roots', hint: 'Just the root of each chord. Start here: one safe note per chord.' },
+  { id: 'chord', label: 'Chord tones', hint: 'Root, 3rd, 5th and 7th. Every one of them sounds right.' },
+  { id: 'scale', label: 'Scale', hint: 'Chord tones plus the scale notes between them, for running lines.' },
+];

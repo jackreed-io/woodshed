@@ -14,6 +14,7 @@ import { drawFretRoad, FretEvent, FretNote } from './fretRoad';
 import { chordColor, HighwayEvent, HighwayView, jobColor, RoadNote } from './highway';
 import { MenuGroup, MenuTab, NightMenu } from './NightMenu';
 import { SessionStep } from '../theory/session';
+import { ECHO_LEVELS, EchoLevel, EchoNote } from '../theory/echo';
 import { KIND_LABELS, PieceKind } from '../theory/sightread';
 import { NightViewPanel } from './NightViewPanel';
 import { Pick } from './Pick';
@@ -21,7 +22,7 @@ import { SheetMusic } from './SheetMusic';
 import { drawSideRoad } from './sideRoad';
 
 /** What comes down the road. */
-export type JamPlay = 'free' | 'run' | 'tune' | 'grips';
+export type JamPlay = 'free' | 'run' | 'tune' | 'grips' | 'echo';
 export interface JamSettings {
   play: JamPlay;
   /** Which notes of each chord to work on. */
@@ -48,6 +49,8 @@ export interface JamSettings {
   hear: boolean;
   /** Clarinet: the notes come to you, or they are laid out as lines of sheet music with a line moving along them. */
   motion: 'scroll' | 'sheet';
+  /** Echo: how long and tricky the phrases are. */
+  echoLevel: EchoLevel;
 }
 export const DEFAULT_JAM: JamSettings = {
   play: 'free',
@@ -64,6 +67,7 @@ export const DEFAULT_JAM: JamSettings = {
   notation: 'boxes',
   hear: true,
   motion: 'scroll',
+  echoLevel: 1,
 };
 
 interface Props {
@@ -111,6 +115,8 @@ interface Props {
     onSkip: () => void;
     onEnd: () => void;
   };
+  /** Echo (call and response): the phrases, concert pitch, when Echo is on the road. */
+  echo?: EchoNote[];
   /** Clarinet: a scale to warm up on (note lengths, rests, loop), drawn at the top of Pieces. */
   scaleWarmup?: ReactNode;
   /** Graded sight-reading pieces to choose from, and the one loaded now (if any). */
@@ -153,6 +159,7 @@ export function NightJam(p: Props) {
     return () => window.clearTimeout(t);
   }, [toast]);
   const [sheetAt, setSheetAt] = useState({ note: -1, bar: 0 });
+  const [echoAt, setEchoAt] = useState<{ role: string; stage: number }>({ role: 'ready', stage: 0 });
   const [vw, setVw] = useState(() => window.innerWidth);
   const [vh, setVh] = useState(() => window.innerHeight);
   useEffect(() => {
@@ -175,7 +182,7 @@ export function NightJam(p: Props) {
   const chords = useMemo(() => jamChords(chart, def), [chart, def]);
   const analysis = useMemo(() => analyseCadences(chart), [chart]);
   const register = def.registers.find((r) => r.id === p.registerId) ?? def.registers[0];
-  const play: JamPlay = jam.play === 'grips' && def.id !== 'guitar' ? 'free' : jam.play;
+  const play: JamPlay = (jam.play === 'grips' && def.id !== 'guitar') || (jam.play === 'echo' && fretted) ? 'free' : jam.play;
   const material = jam.material;
   const stringSet = Math.max(0, Math.min(strings.length - 3, jam.stringSet));
 
@@ -384,6 +391,24 @@ export function NightJam(p: Props) {
           keys.push({ key: `r${k}`, start: n.start, end: n.start + n.beats, label: null, plan: plan(c, [{ midi: m, spec: t.spec, degree: t.degree, name: t.name }]) });
         });
       }
+      if (play === 'echo' && p.echo) {
+        // call (the band plays it; you listen or play along softly), then answer: showing, faint, from memory
+        p.echo.forEach((n, k) => {
+          const i = Math.max(0, chordAt(n.start));
+          let m = n.midi + def.transpose;
+          while (m < lowest) m += 12;
+          while (m > highest) m -= 12;
+          const job = jobOf(chords[i].chord, chords[i].key, m);
+          keys.push({
+            key: `e${k}`,
+            start: n.start,
+            end: n.start + n.beats,
+            label: null,
+            fade: n.role === 'call' ? 0.55 : [1, 0.28, 0][n.stage],
+            plan: plan(chords[i], [{ midi: m, spec: job.spec, degree: job.degree, name: job.name }]),
+          });
+        });
+      }
       if (play === 'tune') {
         let lo = Infinity;
         let hi = -Infinity;
@@ -415,7 +440,7 @@ export function NightJam(p: Props) {
     }
     return { keys, frets, range, maxFret };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chords, play, material, jam.where, jam.position, jam.layout, jam.pattern, jam.pace, jam.grip, jam.gripMotion, stringSet, register, p.line, fretted, strings]);
+  }, [chords, play, material, jam.where, jam.position, jam.layout, jam.pattern, jam.pace, jam.grip, jam.gripMotion, stringSet, register, p.line, p.echo, fretted, strings]);
 
   const tuning = useMemo(() => strings.map((m) => pretty(Note.pitchClass(Note.fromMidi(m)))), [strings]);
   // The line being played, as sheet music needs it (concert pitch): the tune, or the practice pattern.
@@ -443,6 +468,7 @@ export function NightJam(p: Props) {
     layout: jam.layout,
     shift,
     sheetLine,
+    echo: play === 'echo',
   });
   live.current = {
     getBeat: p.getBeat,
@@ -457,6 +483,7 @@ export function NightJam(p: Props) {
     layout: jam.layout,
     shift,
     sheetLine,
+    echo: play === 'echo',
   };
 
   useEffect(() => {
@@ -464,6 +491,7 @@ export function NightJam(p: Props) {
     let lastKey = '';
     let lastNote = '';
     let lastSheet = '';
+    let lastEcho = '';
     const frame = () => {
       const cv = canvas.current;
       const s = live.current;
@@ -534,10 +562,21 @@ export function NightJam(p: Props) {
             });
             const single = events.find((e) => e.label === null && e.start <= now && e.end > now);
             const after = events.filter((e) => e.label === null && e.start > now).sort((a, b) => a.start - b.start)[0];
-            sounding = {
-              now: single ? single.plan.voicing.notes[0].midi : null,
-              next: after ? after.plan.voicing.notes[0].midi : null,
-            };
+            // -1: a note to play from memory, so its name and fingering stay hidden
+            const shown = (e: HighwayEvent | undefined) => (e ? ((e.fade ?? 1) <= 0 ? -1 : e.plan.voicing.notes[0].midi) : null);
+            sounding = { now: shown(single), next: shown(after) };
+            if (s.echo) {
+              const local = ((now % s.total) + s.total) % s.total;
+              const g = Math.floor(local / (4 * s.bpb));
+              const inGroup = local - g * 4 * s.bpb;
+              const stage = g % 3;
+              const role = now < 0 ? 'ready' : inGroup < 2 * s.bpb ? 'call' : 'answer';
+              const tag = `${role}:${stage}`;
+              if (tag !== lastEcho) {
+                lastEcho = tag;
+                setEchoAt({ role, stage });
+              }
+            }
           }
         }
         if (`${sounding.now}:${sounding.next}` !== lastNote) {
@@ -620,6 +659,7 @@ export function NightJam(p: Props) {
     ['run', `Run the ${material === 'scale' ? 'scales' : material === 'triad' ? 'triads' : 'arpeggios'} up and down`],
     ['tune', 'Play the tune'],
     ...(def.id === 'guitar' ? ([['grips', 'Chord grips']] as [JamPlay, string][]) : []),
+    ...(fretted ? [] : ([['echo', 'Echo: call and response']] as [JamPlay, string][])),
   ];
   const tint = (t: FitTone) => (byJob ? jobColor(t.spec) : cur ? chordColor(cur.chord.rootPc, 1, 66) : '#fff');
 
@@ -642,6 +682,15 @@ export function NightJam(p: Props) {
           {MATERIALS.map((m) => (
             <button key={m.id} className={seg(material === m.id)} onClick={() => p.onJam({ material: m.id })}>
               {m.label}
+            </button>
+          ))}
+        </MenuGroup>
+      )}
+      {play === 'echo' && (
+        <MenuGroup label="Echo phrases" hint={`${ECHO_LEVELS.find((l) => l.level === jam.echoLevel)?.hint ?? ''} The band plays a phrase, you play it back. Each phrase comes three times: notes showing, then faint, then from memory.`}>
+          {ECHO_LEVELS.map((l) => (
+            <button key={l.level} className={seg(jam.echoLevel === l.level)} onClick={() => p.onJam({ echoLevel: l.level })}>
+              {l.label}
             </button>
           ))}
         </MenuGroup>
@@ -947,6 +996,26 @@ export function NightJam(p: Props) {
             <button onClick={sess.onEnd}>{sess.at < sess.steps.length ? 'End' : 'Close'}</button>
           </span>
         </div>
+      ) : play === 'echo' ? (
+        <div className={`jam-hint echo-strip echo-${echoAt.role}`}>
+          <span className="echo-big">{echoAt.role === 'call' ? '👂 Listen' : echoAt.role === 'answer' ? '🎷 Your turn' : '▶ Press play'}</span>
+          <span>
+            {echoAt.role === 'ready'
+              ? 'The band plays a short phrase, then you play it back.'
+              : echoAt.role === 'call'
+                ? 'Listen to the phrase (play along softly if you like).'
+                : echoAt.stage === 0
+                  ? 'Play it back. The notes are showing.'
+                  : echoAt.stage === 1
+                    ? 'Play it back. The notes are fading: lean on your ear.'
+                    : 'Play it back from memory. Only the rhythm shows.'}
+          </span>
+          <span className="echo-dots" aria-label={`Time ${echoAt.stage + 1} of 3`} style={echoAt.role === 'ready' ? { visibility: 'hidden' } : undefined}>
+            {[0, 1, 2].map((k) => (
+              <i key={k} className={k <= echoAt.stage ? 'on' : ''} />
+            ))}
+          </span>
+        </div>
       ) : (hint || sightPiece) && (
         <div className={`jam-hint${sightPiece ? ' jam-hint-sight' : ''}`}>
           <span>
@@ -991,6 +1060,16 @@ export function NightJam(p: Props) {
                     ['Next', nowNote.next, 'small'],
                   ] as const
                 ).map(([label, midi, size]) => {
+                  if (midi === -1)
+                    return (
+                      <div key={label} className={`jam-finger ${size} jf-hidden`}>
+                        <span className="nh-label">{label}</span>
+                        <div className="jf-name">
+                          <b>?</b>
+                        </div>
+                        <span className="jf-memory">from memory</span>
+                      </div>
+                    );
                   const t = midi !== null ? toneOf(midi) : null;
                   const f = midi !== null ? clarinetFingerings(midi + shift)[0] : null;
                   return (

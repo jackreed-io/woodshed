@@ -436,7 +436,7 @@ footer { text-align: center; color: #6f7686; font-size: 12px; padding: 22px 8px 
 .inst-switch small { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
 .inst-switch b { font-size: 16px; }
 .inst-switch:hover { border-color: var(--accent); }
-.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 4px 0 12px; }
+.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 4px 0 12px; }
 .tab { text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; display: grid; gap: 2px; color: var(--muted); }
 .tab b { color: var(--text); font-size: 15px; }
 .tab small { display: none; }
@@ -473,7 +473,8 @@ details.also { background: var(--panel); }
 .ic-what { color: var(--muted); font-size: 14px; line-height: 1.45; }
 .stage .tabs, .stage .tab-intro { display: none; }
 @media (max-width: 700px) {
-  .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tab { padding: 8px 4px; font-size: 13px; }
   .tab small { display: none; }
   .song-pick select { min-width: 0; flex: 1; }
 }
@@ -770,3 +771,44 @@ details.also { background: var(--panel); }
 
 .scale-card { background: linear-gradient(160deg, rgba(127, 214, 162, 0.16), rgba(90, 167, 218, 0.06)); border-color: rgba(127, 214, 162, 0.45); }
 .scale-card .nm-group { gap: 4px; }
+
+/* Echo strip */
+.echo-strip { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.echo-big { font-size: 18px; font-weight: 800; letter-spacing: 0.3px; }
+.echo-call .echo-big { color: #9cd0f2; }
+.echo-answer .echo-big { color: #f6cf85; }
+.echo-dots { display: inline-flex; gap: 5px; margin-left: auto; }
+.echo-dots i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid rgba(246, 207, 133, 0.7); }
+.echo-dots i.on { background: #f6cf85; }
+.jf-hidden .jf-name b { font-size: 44px; color: #f6cf85; }
+.jf-memory { font-size: 12px; color: #c9c5ee; }
+
+/* Jam tab */
+.jam-how { margin: 0 0 14px; padding: 14px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.jam-how > b { font-size: 15px; }
+.jam-how ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.jam-how li b { color: var(--text); }
+.gc-jamroom { background: linear-gradient(160deg, #13304a, #0c1626); border-color: rgba(90, 167, 218, 0.5); }
+.gc-echo { background: linear-gradient(160deg, #3a2240, #160f1d); border-color: rgba(210, 130, 230, 0.45); }
+.gc-off { opacity: 0.6; cursor: default; }
+.gc-off:hover { transform: none; }
+
+/* Jam Room: one panel per player */
+.jam-room { display: flex; flex-direction: column; }
+.jr-grid { flex: 1; min-height: 0; display: grid; gap: 6px; padding: 6px; }
+.jr-1 { grid-template-columns: 1fr; }
+.jr-2 { grid-template-columns: 1fr 1fr; }
+.jr-3 { grid-template-columns: 1fr 1fr 1fr; }
+.jr-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.jr-panel { position: relative; min-height: 0; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; border: 2px solid hsla(var(--jr-hue), 80%, 65%, 0.55); background: rgba(6, 8, 26, 0.9); }
+.jr-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; background: hsla(var(--jr-hue), 70%, 50%, 0.18); border-bottom: 1px solid hsla(var(--jr-hue), 80%, 65%, 0.35); }
+.jr-who { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.jr-who b { font-size: clamp(14px, 1.6vw, 22px); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jr-who small { font-size: clamp(11px, 1vw, 14px); color: #c9c5ee; }
+.jr-now { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.jr-now b { font-size: clamp(22px, 3vw, 44px); font-weight: 800; color: #fff; }
+.jr-now small { font-size: clamp(12px, 1.2vw, 18px); color: #a9a6cc; }
+.jr-canvas { flex: 1; min-height: 0; width: 100%; display: block; }
+@media (max-width: 700px) {
+  .jr-2, .jr-3, .jr-4 { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: minmax(400px, 1fr); overflow-y: auto; }
+}

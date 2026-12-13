@@ -2,6 +2,28 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.28 — the Jam tab: Jam Room for a TV, and Echo (13 Dec 2026)
+
+Jack wants a new "jam" side of the app, to help people from classical backgrounds learn to jam and improvise for fun: the chords and the notes that fit scrolling with the song, a split view to cast to a big TV so up to four players each see their own part, and a call-and-response game where a phrase is shown and then disappears so you play it from memory, like language-learning apps.
+
+- **A new Jam tab** with a short way in for classical players (roots first, then chord tones, copy then change, leave space) and three ways to play.
+- **Jam Room**: one screen split into a panel per player, 1 to 4 players. Each panel shows that player's instrument, the chord now and the next different chord **in the key they read** (Gmaj7 for B♭ clarinet is Fmaj7 for flute and guitar and Dmaj7 for alto sax), and the notes that fit, scrolling with the band. Single-line instruments get a note ladder; guitar and bass get the neck in open position.
+  - Instruments: clarinet (B♭, or read in C), flute, violin, alto sax, tenor sax, trumpet, keys, guitar, bass.
+  - Help per player: **Roots** (one safe note per chord), **Chord tones**, or **Scale**.
+  - Menu → Players sets it up, with how to put it on a TV (Chrome's Cast tab, or AirPlay / Screen Mirroring) and a **⛶ Full screen** button. Song and Band tabs are the same as everywhere else.
+- **Echo** (call and response), a new mode on the night clarinet road. The band plays a two-bar phrase (**Listen**), then you play it back (**Your turn**). Each phrase comes three times: notes showing, then faint, then **from memory**, when only the rhythm shows as dashed "?" boxes and the fingering panel shows "?" too. Easy, Medium or Hard in Menu → Practice. Phrases use the song's pentatonic scale, so they fit the chords; the same song and level always give the same phrases.
+- **Free jam, on your own** opens your instrument's night view on Free jam with arpeggios.
+
+![Jam Room on a TV: four players](screenshots/jam-room-tv.png)
+![Jam Room with three players, including alto sax in E♭](screenshots/jam-room-three.png)
+![Menu → Players](screenshots/jam-room-players.png)
+![The Jam tab on a phone](screenshots/jam-tab-phone.png)
+![Echo: your turn, notes showing](screenshots/echo-your-turn.png)
+![Echo: from memory](screenshots/echo-from-memory.png)
+![Echo from memory on a phone](screenshots/echo-from-memory-phone.png)
+
+**Not done yet:** Echo on guitar, bass and piano; the Jam Room's panels can't each show Echo or the tune (it shows what fits); a second device as a remote or per-player phone view; hearing whether you played the phrase right (needs the microphone); choosing a player's own range or position on the neck.
+
 ## v0.27 — Scale warm-up: note lengths, rests and looping (9 Dec 2026)
 
 Jack: "on scales in warmup, make it so that you can rest, choose whole/half/quarter etc notes, and make it loop".
