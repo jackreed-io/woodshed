@@ -887,3 +887,4 @@ details.also { background: var(--panel); }
   .ls-row { grid-template-columns: repeat(2, 1fr); }
   .ls-beat { font-size: 15px; padding: 0 3px; }
 }
+.ls-alert { flex: none; padding: 8px 14px; background: rgba(255, 214, 120, 0.14); color: #ffe2a0; font-size: 14px; border-bottom: 1px solid rgba(255, 214, 120, 0.3); }

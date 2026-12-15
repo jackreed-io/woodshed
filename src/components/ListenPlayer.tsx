@@ -5,6 +5,7 @@ import { barsOf, beatAt, chordFor, keyMove, keyOf, ListenAnalysis, romanOf, simp
 import { chordColor } from './highway';
 import { drawListenKeys, KeysMark, KeysNote } from './listenKeys';
 import { MenuGroup, NightMenu } from './NightMenu';
+import { ListenEngine } from './listenEngine';
 
 interface Props {
   analysis: ListenAnalysis;
@@ -54,16 +55,26 @@ export function ListenPlayer(p: Props) {
   const [menu, setMenu] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [beat, setBeat] = useState(-1);
-  const audio = useRef<HTMLAudioElement | null>(null);
-  const url = useMemo(() => URL.createObjectURL(p.audio), [p.audio]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  const [alert, setAlert] = useState<string | null>(null);
+  const engine = useMemo(() => new ListenEngine(p.audio), [p.audio]);
+  useEffect(() => {
+    engine.onState = (on, note) => {
+      setPlaying(on);
+      setAlert(note ?? null);
+    };
+    return () => engine.dispose();
+  }, [engine]);
+  // the clock everything reads: the recording's position in seconds
+  const audio = useRef<{ currentTime: number } | null>(null);
+  audio.current = {
+    get currentTime() {
+      return engine.time();
+    },
+  };
 
   useEffect(() => {
-    const el = audio.current;
-    if (!el) return;
-    el.playbackRate = prefs.speed;
-    (el as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true;
-  }, [prefs.speed]);
+    engine.setRate(prefs.speed);
+  }, [prefs.speed, engine]);
 
   // follow the recording: the beat drives the grid; the canvas reads the clock itself
   useEffect(() => {
@@ -85,22 +96,14 @@ export function ListenPlayer(p: Props) {
   }, [a.beats]);
 
   const toggle = () => {
-    const el = audio.current;
-    if (!el) return;
-    if (el.paused) void el.play();
-    else el.pause();
+    if (engine.playing) engine.pause();
+    else void engine.play();
   };
   const stop = () => {
-    const el = audio.current;
-    if (!el) return;
-    el.pause();
-    el.currentTime = 0;
+    engine.pause();
+    engine.seek(0);
   };
-  const seekBeat = (b: number) => {
-    const el = audio.current;
-    if (!el) return;
-    el.currentTime = Math.max(0, timeAt(a.beats, b) - 0.02);
-  };
+  const seekBeat = (b: number) => engine.seek(Math.max(0, timeAt(a.beats, b) - 0.02));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Space' && !(e.target instanceof HTMLInputElement)) {
@@ -231,7 +234,7 @@ export function ListenPlayer(p: Props) {
               Melody only
             </button>
           </MenuGroup>
-          <MenuGroup label="Speed" hint="Slows the recording without changing its pitch.">
+          <MenuGroup label="Speed" hint={engine.usingWebAudio ? 'Slows the recording. Here a slower speed also lowers the pitch (this page is playing through Web Audio).' : 'Slows the recording without changing its pitch.'}>
             {[0.5, 0.75, 0.9, 1].map((s) => (
               <button key={s} className={seg(prefs.speed === s)} onClick={() => setPrefs({ speed: s })}>
                 {Math.round(s * 100)}%
@@ -289,7 +292,6 @@ export function ListenPlayer(p: Props) {
   const roman = cur && cur.symbol !== 'N' ? romanOf(cur.symbol, key) : '';
   return (
     <div className="night listen">
-      <audio ref={audio} src={url} preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
       <div className="night-bar">
         <button className={`night-play${playing ? ' on' : ''}`} onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
           {playing ? '❚❚' : '▶'}
@@ -313,6 +315,7 @@ export function ListenPlayer(p: Props) {
         </button>
       </div>
 
+      {alert && <div className="ls-alert">{alert}</div>}
       <div className="ls-now">
         <div className="ls-key">
           <span className="ls-label">Key</span>

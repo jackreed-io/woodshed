@@ -2,6 +2,17 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.36 — Listen plays in the preview too (15 Dec 2026)
+
+Jack: "when i try to press play nothing happens" (opening the personal copy in the file preview inside Claude).
+
+- That preview runs the page in a locked-down frame that doesn't allow the browser's normal audio player, and the app kept quiet about the refusal. Playback now goes through a small engine (`src/components/listenEngine.ts`): it tries the normal player first, and if play is refused or the clock never moves, it switches to **Web Audio** (what the band already uses, which those frames allow) and carries on from the same spot. Pause, stop, tapping a beat to jump and speed all work in both.
+- In Web Audio mode a slower speed also lowers the pitch (the menu says so when that's the case). Opened in its own browser tab, it still uses the normal player, which keeps the pitch.
+- If a browser refuses both, a message now says so instead of nothing happening.
+- Checked by serving the page with ordinary audio forbidden: it plays, follows the chords and pauses.
+
+![Waters of March playing with the normal audio player blocked](screenshots/listen-plays-anywhere.png)
+
 ## v0.35 — A personal copy with the recordings built in; chords spelled by the key (15 Dec 2026)
 
 Jack: "can you give me a version with those recordings already in there?"
