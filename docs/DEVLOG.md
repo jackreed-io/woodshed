@@ -2,6 +2,24 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.38 — Parts: hear each instrument on its own (15 Dec 2026)
+
+Jack: "research better ways to transcribe and splice the song into different component parts that can be played on multiple instruments…" The research is in the project doc `woodshed-transcription-research.md`; this is its first step.
+
+- **A song can carry its parts**, split from the recording by a separation model (Demucs, six parts: vocals, guitar, keys, bass, drums, other). Listen then plays the parts together in place of the full mix.
+- **Parts strip** under the top bar: tap a part to switch it off or on, **double-tap to hear it alone**, **All** to bring everything back. Menu → **Parts** has the same with On/Off and Alone per part.
+- The parts stay in step (each has its own player, nudged back if it drifts more than 60 ms; in testing they stayed within 20 ms). Where ordinary audio is blocked (the preview inside Claude), the Web Audio fallback mixes the parts itself.
+- Waters of March and Summerlude have their parts in Jack's personal copy. Waters of March's chords are now worked out from the band parts without the voice and drums (chord fit 71% → 78%).
+- Everything else in Listen still works on top: Hear (the transcribed notes on piano), falling notes, speed, simple chords, read in your key.
+- In the library, songs with parts say so ("6 parts").
+- Separation runs outside the app for now (about two minutes a song on Claude's workspace). A part can still carry a little of the others, and a part the song hardly uses (keys in Waters of March) is nearly empty.
+
+![Waters of March with only the bass on](screenshots/listen-parts.png)
+![Menu → Parts: On/Off and Alone for each part](screenshots/listen-parts-menu.png)
+![On a phone](screenshots/listen-parts-phone.png)
+
+**Next on this path:** a transcription per part (melody from the vocal part, bass line from the bass part, chords from the band without the voice), so each part can be shown and played on any instrument in the Jam Room; adding parts for your own recordings from the Listen tab.
+
 ## v0.37 — Hear the transcription on its own (15 Dec 2026)
 
 Jack: "I need to be able to have like 'play with music' toggle on or off so i can hear the piano itself or the melody itself play alone without the music underneath. also to see how well the transcription went"

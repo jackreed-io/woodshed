@@ -889,3 +889,10 @@ details.also { background: var(--panel); }
 }
 .ls-alert { flex: none; padding: 8px 14px; background: rgba(255, 214, 120, 0.14); color: #ffe2a0; font-size: 14px; border-bottom: 1px solid rgba(255, 214, 120, 0.3); }
 .ls-hear.on { border-color: #ffd67a; color: #ffe2a0; background: rgba(255, 214, 120, 0.12); }
+
+.ls-parts { flex: none; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: rgba(9, 11, 32, 0.94); border-bottom: 1px solid rgba(140, 130, 255, 0.18); }
+.ls-parts .ls-label { margin-right: 4px; }
+.ls-part { padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(220, 214, 255, 0.22); background: transparent; color: rgba(232, 230, 255, 0.45); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: line-through; }
+.ls-part.on { color: #f2f0ff; background: rgba(140, 130, 255, 0.22); border-color: rgba(170, 160, 255, 0.7); text-decoration: none; }
+.ls-part.all { text-decoration: none; color: #ffd67a; border-color: rgba(255, 214, 120, 0.5); }
+@media (max-width: 700px) { .ls-part { padding: 5px 9px; font-size: 13px; } .ls-parts .ls-label { display: none; } }

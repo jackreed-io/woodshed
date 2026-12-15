@@ -608,6 +608,7 @@ export function App() {
         <ListenPlayer
           analysis={listening.analysis}
           audio={listening.audio}
+          stems={listening.stems}
           readsName={lead.transposingLabel ? `${lead.short} (${lead.transposingLabel})` : lead.short}
           readsTranspose={lead.transpose}
           onExit={() => setListening(null)}

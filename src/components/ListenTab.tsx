@@ -100,6 +100,7 @@ export function ListenTab({ onOpen }: Props) {
               <span>
                 {s.analysis.keys.map((k) => keyLabel(keyOf(k))).filter((v, i, arr) => arr.indexOf(v) === i).slice(0, 3).join(' · ')} · {Math.round(s.analysis.tempo)} bpm · {Math.floor(s.analysis.duration / 60)}:
                 {String(Math.round(s.analysis.duration % 60)).padStart(2, '0')}
+                {s.parts ? ` · ${s.parts} parts` : ''}
               </span>
             </button>
           ))}

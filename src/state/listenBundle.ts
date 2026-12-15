@@ -11,6 +11,7 @@ interface Bundled {
   file: string;
   analysis: unknown;
   audio: string;
+  stems?: { part: string; audio: string }[];
 }
 
 export async function loadBundledRecordings(): Promise<number> {
@@ -24,11 +25,13 @@ export async function loadBundledRecordings(): Promise<number> {
   }
   let added = 0;
   for (const b of list) {
-    if (await getSong(b.id)) continue;
+    const had = await getSong(b.id);
+    // a newer copy may bring parts the stored song doesn't have yet
+    if (had && (had.stems?.length ?? 0) >= (b.stems?.length ?? 0)) continue;
     const analysis = readAnalysis(b.analysis);
     if (!analysis) continue;
-    const bytes = Uint8Array.from(atob(b.audio), (c) => c.charCodeAt(0));
-    await saveSong({ id: b.id, title: analysis.title, added: Date.now(), fileName: b.file, audio: new Blob([bytes], { type: 'audio/mpeg' }), analysis });
+    const blob = (b64: string) => new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'audio/mpeg' });
+    await saveSong({ id: b.id, title: analysis.title, added: Date.now(), fileName: b.file, audio: blob(b.audio), stems: b.stems?.map((s) => ({ part: s.part, audio: blob(s.audio) })), analysis });
     added++;
   }
   return added;

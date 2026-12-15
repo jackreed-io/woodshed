@@ -11,6 +11,8 @@ import { NotePlayer } from '../audio/notePlayer';
 interface Props {
   analysis: ListenAnalysis;
   audio: Blob;
+  /** Separated parts, when the song has them: played together, each can be switched off. */
+  stems?: { part: string; audio: Blob }[];
   /** The player's instrument, for reading the chords in its key (B♭ clarinet +2, alto sax +9). */
   readsName: string;
   readsTranspose: number;
@@ -36,6 +38,8 @@ interface Prefs {
   speed: number;
 }
 const PREFS_KEY = 'woodshed.listen.v1';
+const PART_ICONS: Record<string, string> = { vocals: '🎤', guitar: '🎸', piano: '🎹', bass: '♫', drums: '🥁', other: '✨' };
+const partLabel = (p: string) => ({ vocals: 'Vocals', guitar: 'Guitar', piano: 'Keys', bass: 'Bass', drums: 'Drums', other: 'Other' })[p] ?? p;
 const loadPrefs = (): Prefs => {
   const base: Prefs = { hear: 'recording', view: 'chords', simple: false, mine: false, show: 'all', speed: 1 };
   try {
@@ -67,7 +71,17 @@ export function ListenPlayer(p: Props) {
   const [playing, setPlaying] = useState(false);
   const [beat, setBeat] = useState(-1);
   const [alert, setAlert] = useState<string | null>(null);
-  const engine = useMemo(() => new ListenEngine(p.audio), [p.audio]);
+  const stems = p.stems?.length ? p.stems : null;
+  const engine = useMemo(() => new ListenEngine(stems ? stems.map((s) => s.audio) : [p.audio]), [p.audio, stems]);
+  const [partsOn, setPartsOn] = useState<boolean[]>(() => (stems ? stems.map(() => true) : []));
+  useEffect(() => {
+    partsOn.forEach((on, i) => engine.setTrackOn(i, on));
+  }, [partsOn, engine]);
+  useEffect(() => {
+    (window as unknown as { __listenEngine?: ListenEngine }).__listenEngine = engine; // for checking playback in tests
+  }, [engine]);
+  const togglePart = (i: number) => setPartsOn((old) => old.map((v, k) => (k === i ? !v : v)));
+  const soloPart = (i: number) => setPartsOn((old) => old.map((_, k) => k === i));
   useEffect(() => {
     engine.onState = (on, note) => {
       setPlaying(on);
@@ -285,6 +299,31 @@ export function ListenPlayer(p: Props) {
         </>
       ),
     },
+    ...(stems
+      ? [
+          {
+            id: 'parts',
+            label: 'Parts',
+            content: (
+              <>
+                {stems.map((s, i) => (
+                  <MenuGroup key={s.part} label={partLabel(s.part)}>
+                    <button className={seg(partsOn[i])} onClick={() => togglePart(i)}>
+                      {partsOn[i] ? 'On' : 'Off'}
+                    </button>
+                    <button className={seg(partsOn.every((v, k) => v === (k === i)))} onClick={() => soloPart(i)}>
+                      Alone
+                    </button>
+                  </MenuGroup>
+                ))}
+                <MenuGroup label="Everything" hint="The song was split into these parts by a separation model (Demucs). A part can still carry a little of the others, and a quiet part may be nearly empty.">
+                  <button onClick={() => setPartsOn(stems.map(() => true))}>All parts on</button>
+                </MenuGroup>
+              </>
+            ),
+          },
+        ]
+      : []),
     {
       id: 'chords',
       label: 'Chords',
@@ -364,6 +403,21 @@ export function ListenPlayer(p: Props) {
       </div>
 
       {alert && <div className="ls-alert">{alert}</div>}
+      {stems && (
+        <div className="ls-parts" role="group" aria-label="Parts">
+          <span className="ls-label">Parts</span>
+          {stems.map((s, i) => (
+            <button key={s.part} className={`ls-part${partsOn[i] ? ' on' : ''}`} onClick={() => togglePart(i)} onDoubleClick={() => soloPart(i)} title={`${partLabel(s.part)}: tap to switch on or off, double-tap to hear it alone`}>
+              <span aria-hidden="true">{PART_ICONS[s.part] ?? '•'}</span> {partLabel(s.part)}
+            </button>
+          ))}
+          {partsOn.some((v) => !v) && (
+            <button className="ls-part all" onClick={() => setPartsOn(stems.map(() => true))}>
+              All
+            </button>
+          )}
+        </div>
+      )}
       <div className="ls-now">
         <div className="ls-key">
           <span className="ls-label">Key</span>

@@ -10,9 +10,11 @@ export interface ListenSong {
   added: number;
   fileName: string;
   audio: Blob;
+  /** Separated parts (vocals, guitar, bass…), played together in place of the full mix when present. */
+  stems?: { part: string; audio: Blob }[];
   analysis: ListenAnalysis;
 }
-export type ListenSongInfo = Omit<ListenSong, 'audio'>;
+export type ListenSongInfo = Omit<ListenSong, 'audio' | 'stems'> & { parts: number };
 
 const DB = 'woodshed-listen';
 const STORE = 'songs';
@@ -43,7 +45,7 @@ export const deleteSong = (id: string) => run<undefined>('readwrite', (s) => s.d
 export const getSong = (id: string) => run<ListenSong | undefined>('readonly', (s) => s.get(id));
 export async function listSongs(): Promise<ListenSongInfo[]> {
   const all = await run<ListenSong[]>('readonly', (s) => s.getAll());
-  return all.map(({ audio: _audio, ...info }) => info).sort((a, b) => a.title.localeCompare(b.title));
+  return all.map(({ audio: _audio, stems, ...info }) => ({ ...info, parts: stems?.length ?? 0 })).sort((a, b) => a.title.localeCompare(b.title));
 }
 
 /** "Waters_of_March.mp3" and "Waters_of_March.woodshed.json" belong together. */
