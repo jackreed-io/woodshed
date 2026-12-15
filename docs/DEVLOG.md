@@ -2,6 +2,22 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.37 — Hear the transcription on its own (15 Dec 2026)
+
+Jack: "I need to be able to have like 'play with music' toggle on or off so i can hear the piano itself or the melody itself play alone without the music underneath. also to see how well the transcription went"
+
+- **🎧 Hear**, a button in Listen's top bar (tap to step through) and the first group in Menu → View:
+  - **The recording**: as before.
+  - **Recording + the notes**: the transcribed notes play on piano over the recording, to hear where they agree.
+  - **The notes alone**: the recording goes silent (it keeps running underneath, so everything stays in time) and every transcribed note plays on piano.
+  - **The melody alone**: just the melody the analysis picked out (and the falling notes switch to melody only).
+- The piano follows the recording's clock: pause, stop, tapping a beat to jump and speed all carry the notes with them. It uses the band's sampled grand piano where it can load, a simple synth where it can't.
+- This is the honest test of the analysis: listen to a song with the recording off and you hear exactly what the app thinks was played.
+
+![Melody alone: the melody notes bright, the rest dimmed](screenshots/listen-hear-melody.png)
+![Menu → View → Hear](screenshots/listen-hear-menu.png)
+![On a phone: the headphones button is lit when you're hearing the notes](screenshots/listen-hear-phone.png)
+
 ## v0.36 — Listen plays in the preview too (15 Dec 2026)
 
 Jack: "when i try to press play nothing happens" (opening the personal copy in the file preview inside Claude).

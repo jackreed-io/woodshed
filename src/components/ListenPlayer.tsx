@@ -6,6 +6,7 @@ import { chordColor } from './highway';
 import { drawListenKeys, KeysMark, KeysNote } from './listenKeys';
 import { MenuGroup, NightMenu } from './NightMenu';
 import { ListenEngine } from './listenEngine';
+import { NotePlayer } from '../audio/notePlayer';
 
 interface Props {
   analysis: ListenAnalysis;
@@ -17,7 +18,17 @@ interface Props {
   onDelete: () => void;
 }
 
+/** What you hear: the recording, the transcription played back on piano, or both. */
+type Hear = 'recording' | 'both' | 'notes' | 'melody';
+const HEAR: { id: Hear; label: string; short: string }[] = [
+  { id: 'recording', label: 'The recording', short: 'Recording' },
+  { id: 'both', label: 'Recording + the notes', short: 'Rec + notes' },
+  { id: 'notes', label: 'The notes alone', short: 'Notes alone' },
+  { id: 'melody', label: 'The melody alone', short: 'Melody alone' },
+];
+
 interface Prefs {
+  hear: Hear;
   view: 'chords' | 'keys';
   simple: boolean;
   mine: boolean;
@@ -26,7 +37,7 @@ interface Prefs {
 }
 const PREFS_KEY = 'woodshed.listen.v1';
 const loadPrefs = (): Prefs => {
-  const base: Prefs = { view: 'chords', simple: false, mine: false, show: 'all', speed: 1 };
+  const base: Prefs = { hear: 'recording', view: 'chords', simple: false, mine: false, show: 'all', speed: 1 };
   try {
     return { ...base, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') };
   } catch {
@@ -75,6 +86,29 @@ export function ListenPlayer(p: Props) {
   useEffect(() => {
     engine.setRate(prefs.speed);
   }, [prefs.speed, engine]);
+
+  // the transcription, played back on piano in step with the recording
+  const notePlayer = useMemo(() => new NotePlayer(), []);
+  useEffect(() => () => notePlayer.dispose(), [notePlayer]);
+  const hear = prefs.hear ?? 'recording';
+  useEffect(() => {
+    engine.setMuted(hear === 'notes' || hear === 'melody');
+    const list = hear === 'melody' ? a.melody.map(([t0, t1, midi]) => ({ t0, t1, midi, vel: 0.75 })) : hear === 'recording' ? [] : a.notes.map(([t0, t1, midi, vel]) => ({ t0, t1, midi, vel }));
+    notePlayer.setNotes(list);
+    if (hear !== 'recording') void notePlayer.init();
+  }, [hear, engine, notePlayer, a]);
+  useEffect(() => {
+    if (!playing || hear === 'recording') {
+      notePlayer.reset();
+      return;
+    }
+    const id = window.setInterval(() => notePlayer.pump(engine.time(), prefs.speed), 40);
+    return () => {
+      window.clearInterval(id);
+      notePlayer.reset();
+    };
+  }, [playing, hear, prefs.speed, engine, notePlayer]);
+  const setHear = (h: Hear) => setPrefs(h === 'melody' ? { hear: h, show: 'melody' } : h === 'notes' && prefs.show === 'melody' ? { hear: h, show: 'all' } : { hear: h });
 
   // follow the recording: the beat drives the grid; the canvas reads the clock itself
   useEffect(() => {
@@ -218,6 +252,13 @@ export function ListenPlayer(p: Props) {
       label: 'View',
       content: (
         <>
+          <MenuGroup label="Hear" hint="Turn the recording off to hear what the analysis transcribed, played on piano: every note, or just the melody it picked out. The best way to judge how well it did.">
+            {HEAR.map((h) => (
+              <button key={h.id} className={seg(hear === h.id)} onClick={() => setHear(h.id)}>
+                {h.label}
+              </button>
+            ))}
+          </MenuGroup>
           <MenuGroup label="Show" hint="The chord grid, like Chordify, or every note falling onto a keyboard with the chords and key named.">
             <button className={seg(prefs.view === 'chords')} onClick={() => setPrefs({ view: 'chords' })}>
               Chord grid
@@ -302,6 +343,13 @@ export function ListenPlayer(p: Props) {
         <button className="night-btn" onClick={() => setPrefs({ view: prefs.view === 'chords' ? 'keys' : 'chords' })} title="Chord grid or falling notes">
           {prefs.view === 'chords' ? '🎹' : '▦'}
           <span className="nb-label">{prefs.view === 'chords' ? ' Notes' : ' Chords'}</span>
+        </button>
+        <button
+          className={`night-btn ls-hear${hear !== 'recording' ? ' on' : ''}`}
+          onClick={() => setHear(HEAR[(HEAR.findIndex((h) => h.id === hear) + 1) % HEAR.length].id)}
+          title="What you hear: the recording, the notes the analysis heard (played on piano), or both. Tap to change."
+        >
+          🎧<span className="nb-label"> {HEAR.find((h) => h.id === hear)?.short}</span>
         </button>
         <button className={`night-btn night-menu-btn${menu ? ' on' : ''}`} onClick={() => setMenu((m) => (m ? null : 'view'))}>
           ☰ Menu

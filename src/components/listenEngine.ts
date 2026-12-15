@@ -17,6 +17,8 @@ export class ListenEngine {
   private startedAt = 0;
   private rate = 1;
   private webPlaying = false;
+  private gain: GainNode | null = null;
+  private muted = false;
   private watchdog = 0;
   /** Called whenever playing starts or stops, and with a message if something went wrong. */
   onState: (playing: boolean, note?: string) => void = () => undefined;
@@ -83,6 +85,13 @@ export class ListenEngine {
     if (was) void this.webStart();
   }
 
+  /** Hear the recording or not (it keeps running silently, so the clock and the notes carry on). */
+  setMuted(m: boolean) {
+    this.muted = m;
+    this.el.muted = m;
+    if (this.gain) this.gain.gain.value = m ? 0 : 1;
+  }
+
   setRate(r: number) {
     this.el.playbackRate = r;
     if (this.mode === 'webaudio' && this.webPlaying) {
@@ -120,7 +129,12 @@ export class ListenEngine {
       const src = this.ctx.createBufferSource();
       src.buffer = this.buffer;
       src.playbackRate.value = this.rate;
-      src.connect(this.ctx.destination);
+      if (!this.gain) {
+        this.gain = this.ctx.createGain();
+        this.gain.connect(this.ctx.destination);
+      }
+      this.gain.gain.value = this.muted ? 0 : 1;
+      src.connect(this.gain);
       src.onended = () => {
         if (this.src === src && this.webPlaying) {
           this.webPlaying = false;
