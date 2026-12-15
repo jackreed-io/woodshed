@@ -2,6 +2,16 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.35 — A personal copy with the recordings built in; chords spelled by the key (15 Dec 2026)
+
+Jack: "can you give me a version with those recordings already in there?"
+
+- **A personal copy of Woodshed with the seven recordings inside** (`Woodshed-with-recordings.html`, sent to Jack as a file, about 29 MB). Open it and the Listen tab adds all seven by itself on first open, with nothing to choose. The recordings are smaller copies (112 kbps). This copy is Jack's own file and is not published: the hosted app stays without recordings, because they're other people's songs. The code that reads a bundle (`src/state/listenBundle.ts`) is in the app; no bundle is committed.
+- **Chords are spelled the way the key writes them:** the analysis sometimes named a root with the wrong accidental (G♭ in G minor, A♯sus4 in F). Now every chord root and slash bass is respelled for the key at that moment (F♯, B♭sus4). Tested.
+
+![The personal copy: seven recordings added on first open](screenshots/listen-bundled.png)
+![Nebulosa in G minor: F♯ (VII), not G♭](screenshots/listen-spelling.png)
+
 ## v0.34 — Listen: your own recordings, with chords, keys and every note (15 Dec 2026)
 
 Jack: "basically wanting all the Chordify functionality WITH additional melody capture/playback support AND can play with multiple instruments at the same time… I would also love a view where I give a song that's all piano… the same Night Keys view, where we have the chord being named all the time, plus the key we're playing in if things are modulating… in a jazz solo transcription, WHAT chords & keys you're soloing over as the melody transcription runs."

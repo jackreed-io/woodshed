@@ -70,6 +70,11 @@ describe('chords for players', () => {
     expect(chordFor('F7', 9, { tonic: 'Bb', mode: 'major' })).toBe('D7');
     expect(chordFor('N', 2, { tonic: 'C', mode: 'major' })).toBe('N');
   });
+  it('at concert pitch, roots are spelled the way the key writes them', () => {
+    expect(chordFor('Gb', 0, { tonic: 'G', mode: 'minor' })).toBe('F#');
+    expect(chordFor('A#m7', 0, { tonic: 'F', mode: 'major' })).toBe('Bbm7');
+    expect(chordFor('Bb/Ab', 0, { tonic: 'Bb', mode: 'major' })).toBe('Bb/Ab');
+  });
   it('names what the chord does in the key', () => {
     const bb = { tonic: 'Bb', mode: 'major' as const };
     expect(romanOf('Cm7', bb)).toBe('ii');

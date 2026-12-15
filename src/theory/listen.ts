@@ -1,6 +1,6 @@
 import { parseChord, transposeChordSymbol } from './chords';
 import { romanIn } from './cadence';
-import { Key, Mode, mod12, pcOf, transposeKey } from './keys';
+import { Key, Mode, mod12, pcOf, spellPcInKey, transposeKey } from './keys';
 
 /**
  * A recording's analysis: where the beats fall, the chords and keys beat by beat, and the
@@ -108,8 +108,12 @@ export function simpleChord(symbol: string): string {
 
 /** A chord as an instrument reads it (B♭ clarinet +2, E♭ sax +9), spelled for the key it reads in. */
 export function chordFor(symbol: string, transpose: number, key: Key): string {
-  if (symbol === 'N' || !transpose) return symbol;
-  return transposeChordSymbol(symbol, transpose, transposeKey(key, transpose));
+  if (symbol === 'N') return symbol;
+  if (mod12(transpose)) return transposeChordSymbol(symbol, transpose, transposeKey(key, transpose));
+  // same pitch: still spell the root (and bass) the way the key writes it (F♯ in G minor, not G♭)
+  const c = parseChord(symbol);
+  if (!c) return symbol;
+  return spellPcInKey(c.rootPc, key) + c.suffix + (c.bass ? '/' + spellPcInKey(pcOf(c.bass), key) : '');
 }
 
 /** What job the chord does in the key, as a roman numeral (ii7, V7, ♭VI…), or '' for no chord. */

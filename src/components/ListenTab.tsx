@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { keyLabel } from '../theory/keys';
 import { keyOf, readAnalysis } from '../theory/listen';
 import { baseName, ListenSongInfo, listSongs, saveSong } from '../state/listenStore';
+import { loadBundledRecordings } from '../state/listenBundle';
 
 interface Props {
   onOpen: (id: string) => void;
@@ -20,7 +21,13 @@ export function ListenTab({ onOpen }: Props) {
       .then(setSongs)
       .catch(() => setSongs([]));
   useEffect(() => {
-    void refresh();
+    // a personal build may carry its own recordings: copy them in on first open
+    void loadBundledRecordings()
+      .catch(() => 0)
+      .then((n) => {
+        if (n) setNote(`Added ${n} recording${n > 1 ? 's' : ''} that came with this copy of Woodshed.`);
+        return refresh();
+      });
   }, []);
 
   const add = async (files: FileList | null) => {
