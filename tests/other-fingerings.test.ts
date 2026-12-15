@@ -73,3 +73,38 @@ describe('violin, first position', () => {
     expect(violinSpot(54)).toBeNull();
   });
 });
+
+import { fluteFingering } from '../src/instruments/otherFingerings';
+
+describe('flute fingerings', () => {
+  const holes = (m: number) => fluteFingering(m)!.holes.map((h) => (h ? 1 : 0)).join('');
+  it('opens holes one by one going up from low D', () => {
+    expect(holes(62)).toBe('111111'); // D4
+    expect(holes(64)).toBe('111110'); // E
+    expect(holes(65)).toBe('111100'); // F
+    expect(holes(67)).toBe('111000'); // G
+    expect(holes(69)).toBe('110000'); // A
+    expect(holes(71)).toBe('100000'); // B
+  });
+  it('F♯ uses the right hand ring finger, not the middle', () => {
+    expect(holes(66)).toBe('111001');
+  });
+  it('B♭ uses the thumb lever, C lets the thumb go, C♯ is (nearly) all open', () => {
+    expect(fluteFingering(70)!.thumb).toBe('bb');
+    expect(fluteFingering(72)!.thumb).toBeNull();
+    expect(holes(73)).toBe('000000');
+  });
+  it('the E♭ key is down except on the low notes and the second-octave D', () => {
+    for (const m of [60, 61, 62, 74]) expect(fluteFingering(m)!.eb).toBe(false);
+    for (const m of [63, 64, 67, 71, 75, 79, 88]) expect(fluteFingering(m)!.eb).toBe(true);
+  });
+  it('second-octave D lifts the left index finger; E up to C♯ match the octave below', () => {
+    expect(holes(74)).toBe('011111');
+    for (let m = 76; m <= 85; m++) expect(fluteFingering(m)).toEqual(fluteFingering(m - 12));
+  });
+  it('covers C4 to G6', () => {
+    for (let m = 60; m <= 91; m++) expect(fluteFingering(m)).not.toBeNull();
+    expect(fluteFingering(59)).toBeNull();
+    expect(fluteFingering(92)).toBeNull();
+  });
+});

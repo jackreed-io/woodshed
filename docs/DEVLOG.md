@@ -2,6 +2,21 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.32 — Flute fingerings, and the clarinet's "or" fingerings (15 Dec 2026)
+
+Building the open items from v0.31.
+
+- **Flute fingerings in the Jam Room**, C4 to G6, drawn like the other charts: the thumb's B key and B♭ lever at the top, left hand 1 2 3 with the G♯ key beside the third, a line, right hand 1 2 3 with the E♭ key beside the third. Extra keys are named underneath (B♭ thumb, G♯ key, low C, C♯ key). Flute players now get Now/Next when reading the tune and the notes that fit when jamming, like everyone else.
+- **Alternate fingerings on the night clarinet.** When the note to play has more than one fingering, an **"or… (n more)"** button sits under its diagram. Tap it to step through the others, each with a line on when to use it (e.g. "Right little finger — use when the left one is busy next"). It goes back to the standard fingering on the next note. Easiest to use when paused.
+- **Violin above first position:** not needed after all. The Jam Room keeps violin parts between G3 and G5, and first position covers all of that.
+- The flute chart is tested (`tests/other-fingerings.test.ts`): holes open one by one up from low D, F♯ uses the right ring finger, B♭ uses the thumb lever, the E♭ key is down except on the low notes and second-octave D, and the second octave matches the first from E to C♯.
+
+![Jam Room on a TV with two flutes (reading the tune and jamming)](screenshots/flute-room-tv.png)
+![Jam Room on a phone](screenshots/flute-room-phone.png)
+![Night clarinet: B, second fingering with its note](screenshots/flute-alt-2.png)
+
+**Not done yet:** alternate fingerings in the Jam Room panels (standard only there); flute's third-octave alternates and trill fingerings.
+
 ## v0.31 — Fingerings in the Jam Room and an Echo hint (13 Dec 2026)
 
 Jack: "people on the jam with group menu might and echo might also want fingerings".

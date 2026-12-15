@@ -96,3 +96,62 @@ export function violinSpot(midi: number): ViolinSpot | null {
   const [string, open] = VIOLIN_OPEN.find(([, o]) => midi >= o)!;
   return { string, ...VIOLIN_FINGER[midi - open] };
 }
+
+export interface FluteFingering {
+  /** Left thumb on the B key (the usual thumb key); 'bb' = the B♭ thumb lever instead. */
+  thumb: 'b' | 'bb' | null;
+  /** Left hand 1 2 3 and right hand 1 2 3, true when pressed. */
+  holes: [boolean, boolean, boolean, boolean, boolean, boolean];
+  /** Left little finger on the G♯ key. */
+  gs: boolean;
+  /** Right little finger on the E♭ (D♯) key: down for nearly every note. */
+  eb: boolean;
+  /** Foot joint key for the right little finger instead ("low C", "C♯ roller"). */
+  foot?: string;
+}
+
+const fl = (code: string, opts: Partial<FluteFingering> = {}): FluteFingering => {
+  // code: "<thumb> <left>|<right>", thumb T (B key), B (B♭ lever) or -, digits/dashes as in clarinetFingerings
+  const [t, holes] = code.split(' ');
+  const [l, r] = holes.split('|');
+  return {
+    thumb: t === 'T' ? 'b' : t === 'B' ? 'bb' : null,
+    holes: [...l, ...r].map((c) => c !== '-') as FluteFingering['holes'],
+    gs: false,
+    eb: true,
+    ...opts,
+  };
+};
+
+/** Standard flute fingerings (Boehm, open-hole or plateau alike), C4 (60) to G6 (91). Flute reads at concert pitch. */
+const FLUTE: Record<number, FluteFingering> = {
+  60: fl('T 123|123', { eb: false, foot: 'low C' }),
+  61: fl('T 123|123', { eb: false, foot: 'C♯ key' }),
+  62: fl('T 123|123', { eb: false }),
+  63: fl('T 123|123'),
+  64: fl('T 123|12-'),
+  65: fl('T 123|1--'),
+  66: fl('T 123|--3'),
+  67: fl('T 123|---'),
+  68: fl('T 123|---', { gs: true }),
+  69: fl('T 12-|---'),
+  70: fl('B 1--|---'),
+  71: fl('T 1--|---'),
+  72: fl('- 1--|---'),
+  73: fl('- ---|---'),
+  // second octave: D and E♭ lift the left index finger; E to C♯ are fingered as the first octave
+  74: fl('T -23|123', { eb: false }),
+  75: fl('T -23|123'),
+  // third octave
+  86: fl('T 12-|---'),
+  87: fl('T 123|123', { gs: true }),
+  88: fl('T 12-|12-'),
+  89: fl('T 1-3|1--'),
+  90: fl('T 1-3|--3'),
+  91: fl('- 123|---'),
+};
+for (let m = 76; m <= 85; m++) FLUTE[m] = FLUTE[m - 12];
+
+export function fluteFingering(midi: number): FluteFingering | null {
+  return FLUTE[midi] ?? null;
+}

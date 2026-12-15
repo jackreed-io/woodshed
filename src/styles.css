@@ -560,6 +560,9 @@ details.also { background: var(--panel); }
 .jam-finger.small { opacity: 0.8; }
 .jam-finger.tiny .jf-name b { font-size: 16px; }
 .jam-finger.tiny .jf-name i { font-size: 10.5px; padding: 1px 6px; }
+.jf-alt { margin-top: 2px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(242, 240, 255, 0.35); background: rgba(242, 240, 255, 0.08); color: #f2f0ff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.jf-alt:hover { background: rgba(242, 240, 255, 0.18); }
+.jf-alt-note { max-width: 150px; font-size: 11px; line-height: 1.3; color: #c9c5ee; text-align: center; }
 .jam-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; }
 .jam-corner { top: auto; bottom: 14px; }
 .jam-hint { flex: none; padding: 5px 14px 7px; font-size: 13px; color: #c9c6ee; background: rgba(9, 11, 32, 0.96); border-bottom: 1px solid rgba(140, 130, 255, 0.18); }

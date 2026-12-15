@@ -155,6 +155,8 @@ export function NightJam(p: Props) {
   const total = chart.bars.length * chart.beatsPerBar;
   // The one menu (null = closed, else the tab showing), and a short message after a switch that changes everything.
   const [menu, setMenu] = useState<string | null>(null);
+  // which of the clarinet's fingerings to show for the note to play now (0 = the standard one); resets on a new note
+  const [alt, setAlt] = useState<{ midi: number; i: number }>({ midi: -1, i: 0 });
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!toast) return;
@@ -1084,7 +1086,9 @@ export function NightJam(p: Props) {
                     );
                   }
                   const t = midi !== null ? toneOf(midi) : null;
-                  const f = midi !== null ? clarinetFingerings(midi + shift)[0] : null;
+                  const all = midi !== null ? clarinetFingerings(midi + shift) : [];
+                  const pick = size === 'big' && alt.midi === midi ? alt.i % Math.max(1, all.length) : 0;
+                  const f = all[pick] ?? null;
                   return (
                     <div key={label} className={`jam-finger ${size}`}>
                       <span className="nh-label">{label}</span>
@@ -1095,6 +1099,12 @@ export function NightJam(p: Props) {
                         </div>
                       )}
                       {f && <ClarinetDiagram fingering={f} width={size === 'big' ? (vh < 860 ? 96 : 124) : vh < 860 ? 54 : 62} />}
+                      {size === 'big' && all.length > 1 && midi !== null && (
+                        <button className="jf-alt" onClick={() => setAlt({ midi, i: pick + 1 })} title="Other ways to finger this note">
+                          {pick === 0 ? `or… (${all.length - 1} more)` : `${pick + 1} of ${all.length} ›`}
+                        </button>
+                      )}
+                      {size === 'big' && pick > 0 && f?.note && <span className="jf-alt-note">{f.note}</span>}
                     </div>
                   );
                 })}
