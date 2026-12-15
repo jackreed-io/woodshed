@@ -2,6 +2,26 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.33 — Real note values on the scrolling staff (15 Dec 2026)
+
+The biggest sight-reading gap: every note on the scrolling staff was the same filled head with a coloured tail, so rhythm had to be read from spacing. Now it reads like printed music.
+
+- **Note values:** whole and half notes are open heads, quarters filled with a stem, eighths and sixteenths with flags. Dotted notes get their dot.
+- **Beams:** eighths and sixteenths in the same beat are joined, two-by-two for eighths and four for sixteenths, with a second beam for sixteenths and a stub for a dotted-eighth-and-sixteenth.
+- **Rests** fill every gap, drawn from the same music font as the sheet view: whole, half, quarter, eighth, sixteenth, dotted where needed.
+- **Ties** join a note held across a beat or a bar line, the way it's written.
+- **Stems go the right way**: up below the middle line, down from it. The note's letter name moves to the side away from the stem.
+- The rhythm comes from the same engraver as the sheet-music page view, so the two always agree. Beam grouping is tested (`tests/engrave.test.ts`).
+- It shows wherever the staff carries **one line of music**: the tune, scales and warm-ups, sight-reading pieces, Echo, and Jam Room players reading the tune. When a staff shows the notes that fit a chord (several at once), it keeps the stacked heads, since stems wouldn't mean anything there.
+
+![Eighth notes beamed in pairs: a C major scale](screenshots/values-eighths.png)
+![Quarter notes with quarter rests](screenshots/values-rests.png)
+![Echo: quarters, a tie across the bar, a dotted half rest](screenshots/values-echo.png)
+![Jam Room: the clarinet and alto sax reading the tune with note values](screenshots/values-jam-room.png)
+![On a phone](screenshots/values-phone.png)
+
+**Not done yet:** time signatures on the scrolling staff; triplets show a small 3 but no bracket; a key change partway through a song.
+
 ## v0.32 — Flute fingerings, and the clarinet's "or" fingerings (15 Dec 2026)
 
 Building the open items from v0.31.

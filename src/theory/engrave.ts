@@ -114,3 +114,21 @@ export function engraveBar(line: LineNote[], barIndex: number, beatsPerBar: numb
   });
   return out;
 }
+
+/**
+ * Which notes are beamed together: runs of two or more eighths or sixteenths (plain or dotted) inside
+ * the same beat, each starting where the last one ended. Takes notes in time order, each with its
+ * absolute start beat; gives [from, to) index ranges. A rest or a longer note breaks the beam.
+ */
+export function beamGroups(notes: { beat: number; p: { dur: Dur } }[]): [number, number][] {
+  const quick = (d: Dur) => d === '8' || d === '8d' || d === '16';
+  const out: [number, number][] = [];
+  for (let i = 0; i < notes.length; ) {
+    const beat = Math.floor(notes[i].beat + EPS);
+    let j = i;
+    while (j < notes.length && quick(notes[j].p.dur) && Math.floor(notes[j].beat + EPS) === beat && (j === i || near(notes[j].beat, notes[j - 1].beat + DUR_BEATS[notes[j - 1].p.dur]))) j++;
+    if (j - i >= 2) out.push([i, j]);
+    i = Math.max(i + 1, j);
+  }
+  return out;
+}

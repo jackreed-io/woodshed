@@ -1,5 +1,6 @@
 import { Note } from 'tonal';
 import { CanvasContext, Glyph } from 'vexflow';
+import { beamGroups, Dur, DUR_BEATS, engraveBar, Piece } from '../theory/engrave';
 import { mod12, pretty, signatureAlter } from '../theory/keys';
 import { DegreeSpec } from '../theory/voicings';
 import { chordHue, ColourMode, FONT, HighwayEvent, JOB_HUES, MarkMode, NameMode, RoadNote } from './highway';
@@ -80,6 +81,7 @@ export function staffAccidentals(events: HighwayEvent[], beatsPerBar: number, si
 const flatName = (m: number) => pretty(Note.pitchClass(Note.fromMidi(m)));
 /** The five lines of the treble staff: E4 G4 B4 D5 F5. */
 const STAFF_LINES = [30, 32, 34, 36, 38];
+
 
 export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number, o: SideRoadOptions) {
   const now = o.now;
@@ -271,6 +273,160 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   // Which notes need a sharp, flat or natural written in front: those that differ from the key signature,
   // or from an earlier accidental on the same line or space in the same bar (it lasts to the bar line).
   const accOf = staff ? staffAccidentals(o.events, o.beatsPerBar, sig) : new Map<RoadNote, string>();
+  // ── real note values ──────────────────────────────────────────────────
+  // When the staff carries one line of music (a tune, a scale, an Echo phrase), engrave it like the sheet view:
+  // note values with stems, flags and dots, ties across beats and bar lines, and rests in the gaps.
+  const sung = o.events.filter((e) => e.plan.voicing.notes.length).sort((a, b) => a.start - b.start);
+  const melodic = staff && sung.length > 0 && sung.every((e, i) => e.plan.voicing.notes.length === 1 && (i === 0 || e.start >= sung[i - 1].end - 1e-3));
+  const piecesOf = new Map<HighwayEvent, { beat: number; p: Piece }[]>();
+  const rests: { beat: number; p: Piece }[] = [];
+  if (melodic) {
+    const line = sung.map((e) => ({ start: e.start, beats: e.end - e.start, midi: e.plan.voicing.notes[0].midi }));
+    const beatAt = (x: number) => pageStart + (x - playX - lead) / ppb;
+    const lastBar = Math.floor((sung[sung.length - 1].end - 1e-3) / o.beatsPerBar);
+    const b0 = Math.max(0, Math.floor(beatAt(playX) / o.beatsPerBar));
+    const b1 = Math.min(lastBar, Math.floor(beatAt(W) / o.beatsPerBar));
+    for (let b = b0; b <= b1; b++) {
+      for (const p of engraveBar(line, b, o.beatsPerBar)) {
+        const beat = b * o.beatsPerBar + p.start;
+        if (p.note < 0) rests.push({ beat, p });
+        else {
+          const e = sung[p.note];
+          if (!piecesOf.has(e)) piecesOf.set(e, []);
+          piecesOf.get(e)!.push({ beat, p });
+        }
+      }
+    }
+  }
+  const headRx = Math.min(rowH * 0.92 * 1.3, Math.max(7, (gap * ppb - (small ? 10 : 14)) / 2));
+  const headRy = headRx / 1.3;
+  // how big the music font's glyphs (rests, flags) are drawn: in step with the noteheads, not the staff
+  const inkScale = Math.min(1, (headRy * 0.82 * 2) / space);
+  // Beams: eighths and sixteenths in the same beat are joined, as in printed music.
+  type Beam = { up: boolean; xA: number; xB: number; at: (x: number) => number };
+  const beamOf = new Map<Piece, Beam>();
+  const beams: { beam: Beam; members: { p: Piece; x: number }[] }[] = [];
+  if (melodic) {
+    const all = [...piecesOf.entries()]
+      .flatMap(([e, ps]) => ps.map((q) => ({ ...q, step: staffStep(e.plan.voicing.notes[0].midi, e.plan.voicing.notes[0].name ?? flatName(e.plan.voicing.notes[0].midi)) })))
+      .sort((a, b) => a.beat - b.beat);
+    for (const [i, j] of beamGroups(all)) {
+      {
+        const g = all.slice(i, j);
+        const up = g.reduce((s, q) => s + q.step, 0) / g.length < 34;
+        const stem = Math.min(2.9 * space, headRy * 6.5);
+        const xs = g.map((q) => xOf(q.beat) + headRx + (up ? 1 : -1) * headRx * 0.86);
+        const ys = g.map((q) => yOfRow(q.step - loStep));
+        const slope = Math.max(-space * 0.5, Math.min(space * 0.5, ys[ys.length - 1] - ys[0])) / Math.max(1, xs[xs.length - 1] - xs[0]);
+        // put the beam where every stem is at least a full stem long
+        let off = up ? Infinity : -Infinity;
+        g.forEach((_, k) => {
+          const want = up ? ys[k] - stem : ys[k] + stem;
+          const along = slope * (xs[k] - xs[0]);
+          off = up ? Math.min(off, want - along) : Math.max(off, want - along);
+        });
+        const at = (x: number) => off + slope * (x - xs[0]);
+        const beam: Beam = { up, xA: xs[0], xB: xs[xs.length - 1], at };
+        g.forEach((q) => beamOf.set(q.p, beam));
+        beams.push({ beam, members: g.map((q, k) => ({ p: q.p, x: xs[k] })) });
+      }
+    }
+  }
+  const OPEN: Dur[] = ['w', 'h', 'hd'];
+  const FLAGS: Partial<Record<Dur, number>> = { '8': 1, '8d': 1, '16': 2 };
+  const DOTTED: Dur[] = ['hd', 'qd', '8d'];
+  const glyphPt = 39 * (space / 10);
+  /** One engraved note: head (open for halves and wholes), stem, flags, dot. Returns where the head sits. */
+  const drawValue = (cx: number, y: number, step: number, rx: number, ry: number, dur: Dur, fill: string, alpha: number, glow: string | null, triplet: boolean, beam?: Beam) => {
+    const up = beam ? beam.up : step < 34;
+    const stemX = up ? cx + rx * 0.86 : cx - rx * 0.86;
+    const stem = Math.min(2.9 * space, ry * 6.5);
+    const tip = beam ? beam.at(stemX) : up ? y - stem : y + stem;
+    ctx.save();
+    if (glow) {
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = 16;
+    }
+    ctx.beginPath();
+    if (dur === 'w') ctx.ellipse(cx, y, rx * 1.12, ry * 0.86, 0, 0, Math.PI * 2);
+    else ctx.ellipse(cx, y, rx, ry * 0.82, -0.32, 0, Math.PI * 2);
+    if (OPEN.includes(dur)) {
+      ctx.fillStyle = `rgba(8, 9, 30, ${0.85 * alpha})`;
+      ctx.fill();
+      ctx.lineWidth = Math.max(2.4, ry * 0.42);
+      ctx.strokeStyle = fill;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle = fill;
+    ctx.lineCap = 'round';
+    if (dur !== 'w') {
+      ctx.lineWidth = small ? 1.8 : 2.2;
+      ctx.beginPath();
+      ctx.moveTo(stemX, y + (up ? -ry * 0.2 : ry * 0.2));
+      ctx.lineTo(stemX, tip);
+      ctx.stroke();
+    }
+    if (!beam && FLAGS[dur]) {
+      // a lone eighth or sixteenth gets its flag from the music font
+      try {
+        const vf = new CanvasContext(ctx);
+        ctx.fillStyle = fill;
+        vf.setFillStyle(fill);
+        const code = (FLAGS[dur] === 2 ? 'flag16th' : 'flag8th') + (up ? 'Up' : 'Down');
+        Glyph.renderGlyph(vf, stemX - 1, tip, glyphPt * inkScale, code);
+      } catch {
+        /* no flag */
+      }
+    }
+    if (DOTTED.includes(dur)) {
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.arc(cx + rx * 1.55, STAFF_LINES.includes(step) || step % 2 === 0 ? y - rowH : y, Math.max(2.2, rx * 0.2), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (triplet) {
+      ctx.font = `700 ${small ? 10 : 12}px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = `rgba(230, 226, 255, ${0.8 * alpha})`;
+      ctx.fillText('3', stemX, up ? tip - 4 : tip + 12);
+    }
+    ctx.lineCap = 'butt';
+    return up;
+  };
+  // rests sit on the staff, in light ink; ones already past are dim
+  if (rests.length) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(playX, 0, W - playX, H);
+    ctx.clip();
+    try {
+      const vf = new CanvasContext(ctx);
+      for (const r of rests) {
+        const x = xOf(r.beat) + 2;
+        if (x > W || x < playX - 20) continue;
+        const past = r.beat + DUR_BEATS[r.p.dur] <= now;
+        const ink = `rgba(232, 228, 255, ${past ? 0.3 : 0.9})`;
+        ctx.fillStyle = ink;
+        vf.setFillStyle(ink);
+        const code = { w: 'restWhole', h: 'restHalf', hd: 'restHalf', q: 'restQuarter', qd: 'restQuarter', '8': 'rest8th', '8d': 'rest8th', '16': 'rest16th' }[r.p.dur];
+        // a whole rest hangs from the fourth line, the others sit round the middle line
+        const ry = yOfRow((r.p.dur === 'w' ? 36 : 34) - loStep);
+        Glyph.renderGlyph(vf, x, ry, glyphPt * inkScale * 0.8, code);
+        if (DOTTED.includes(r.p.dur)) {
+          ctx.beginPath();
+          ctx.arc(x + headRx * 2.4, yOfRow(35 - loStep), Math.max(2, headRy * 0.2), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } catch {
+      /* a missing glyph only costs the rest */
+    }
+    ctx.restore();
+  }
   const textOf = (n: RoadNote) => (marks === 'degrees' ? n.degree : marks === 'shapes' || marks === 'none' ? '' : (n.name ?? flatName(n.midi)));
   ctx.save();
   ctx.beginPath();
@@ -320,8 +476,11 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
         // noteheads never touch: the quickest notes of the line set how wide a head can be
         const rx = Math.min(rowH * 0.92 * 1.3, Math.max(7, (gap * ppb - (small ? 10 : 14)) / 2));
         const ry = rx / 1.3;
-        ctx.fillStyle = hsl(hue, 90, 62, 0.22 * alpha);
-        ctx.fillRect(x0, y - ry * 0.32, Math.max(0, x1 - x0), ry * 0.64);
+        const engraved = piecesOf.get(e);
+        if (!engraved) {
+          ctx.fillStyle = hsl(hue, 90, 62, 0.22 * alpha);
+          ctx.fillRect(x0, y - ry * 0.32, Math.max(0, x1 - x0), ry * 0.64);
+        }
         const step = staffStep(n.midi, n.name ?? flatName(n.midi));
         ctx.strokeStyle = 'rgba(240, 237, 255, 0.98)';
         ctx.lineWidth = small ? 1.8 : 2.2;
@@ -334,6 +493,75 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
         };
         for (let st = 28; st >= step; st -= 2) ledger(st);
         for (let st = 40; st <= step; st += 2) ledger(st);
+        if (engraved) {
+          // the same note may be split into tied pieces (across a beat or a bar line)
+          const fill = hsl(hue, 94, root ? 66 : 60, alpha);
+          const glow = playing ? hsl(hue, 100, 65, 0.95) : isNext ? hsl(hue, 100, 65, 0.6) : null;
+          let up = true;
+          engraved.forEach(({ beat, p }, k) => {
+            const cx = xOf(beat) + rx;
+            if (k > 0) {
+              for (let st = 28; st >= step; st -= 2) {
+                const ly = yOfRow(st - loStep);
+                ctx.strokeStyle = 'rgba(240, 237, 255, 0.98)';
+                ctx.lineWidth = small ? 1.8 : 2.2;
+                ctx.beginPath();
+                ctx.moveTo(cx - rx * 1.7, ly);
+                ctx.lineTo(cx + rx * 1.7, ly);
+                ctx.stroke();
+              }
+              for (let st = 40; st <= step; st += 2) {
+                const ly = yOfRow(st - loStep);
+                ctx.beginPath();
+                ctx.moveTo(cx - rx * 1.7, ly);
+                ctx.lineTo(cx + rx * 1.7, ly);
+                ctx.stroke();
+              }
+            }
+            up = drawValue(cx, y, step, rx, ry, p.dur, fill, alpha, glow, !!p.triplet, beamOf.get(p));
+            const nxt = engraved[k + 1];
+            if (p.tie && nxt) {
+              // a tie curves away from the stems, from this head to the next
+              const nx = xOf(nxt.beat) + rx;
+              const dy = (up ? 1 : -1) * (ry + 4);
+              ctx.strokeStyle = fill;
+              ctx.lineWidth = small ? 1.8 : 2.4;
+              ctx.beginPath();
+              ctx.moveTo(cx + rx * 0.7, y + dy);
+              ctx.quadraticCurveTo((cx + nx) / 2, y + dy + (up ? 1 : -1) * space * 0.9, nx - rx * 0.7, y + dy);
+              ctx.stroke();
+            }
+          });
+          if (root) {
+            ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(x0 + rx, y, rx + 2.5, ry * 0.82 + 2.5, -0.32, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          const acc = accOf.get(n) ?? '';
+          if (acc) {
+            ctx.font = `700 ${ry * 1.9}px ${FONT}`;
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+            ctx.fillText(acc, x0 - 2, y);
+            ctx.textBaseline = 'alphabetic';
+          }
+          if (text) {
+            // the letter name goes on the side away from the stem
+            const size = small ? 11 : 13;
+            const ty = up ? y + ry + size + 3 : y - ry - 5;
+            ctx.font = `800 ${size}px ${FONT}`;
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = 'rgba(3, 4, 14, 0.85)';
+            ctx.strokeText(text, x0 + rx, ty);
+            ctx.fillStyle = hsl(hue, 100, 84, alpha);
+            ctx.fillText(text, x0 + rx, ty);
+          }
+          continue;
+        }
         ctx.save();
         if (playing || isNext) {
           ctx.shadowColor = hsl(hue, 100, 65, playing ? 0.95 : 0.6);
@@ -409,6 +637,35 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
         }
       }
     }
+  }
+  // the beams, drawn over the stems they join
+  for (const { beam, members } of beams) {
+    if (beam.xB < playX - 40 || beam.xA > W + 40) continue;
+    const t = small ? 4.5 : 7;
+    const dir = beam.up ? 1 : -1;
+    const bar = (xa: number, xb: number, level: number) => {
+      const o2 = level * dir * (t + (small ? 3 : 4));
+      ctx.beginPath();
+      ctx.moveTo(xa, beam.at(xa) + o2);
+      ctx.lineTo(xb, beam.at(xb) + o2);
+      ctx.lineTo(xb, beam.at(xb) + o2 + dir * t);
+      ctx.lineTo(xa, beam.at(xa) + o2 + dir * t);
+      ctx.closePath();
+      ctx.fill();
+    };
+    ctx.fillStyle = 'rgba(225, 236, 255, 0.92)';
+    bar(beam.xA - 1, beam.xB + 1, 0);
+    // a second beam joins sixteenths; a lone sixteenth gets a short stub towards its neighbour
+    members.forEach((m, k) => {
+      if (m.p.dur !== '16') return;
+      const nb = members[k + 1];
+      if (nb && nb.p.dur === '16') bar(m.x - 1, nb.x + 1, 1);
+      else if (!(k > 0 && members[k - 1].p.dur === '16')) {
+        const stub = Math.min(headRx * 1.3, 18);
+        if (nb) bar(m.x, m.x + stub, 1);
+        else bar(m.x - stub, m.x, 1);
+      }
+    });
   }
   ctx.restore();
 
