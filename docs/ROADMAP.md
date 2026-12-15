@@ -26,7 +26,9 @@ Piano track; instrument-first tabs; Reharm Rush; Night Keys; Bye Bye Blackbird; 
 
 ## The queue (in order)
 
-**Top of the queue: chords from a song, automatically ("the Chordify part").** Drop in an audio file → beat grid and chord chart → straight into Play along and Night Keys. A browser-only first version (chroma-based, triads and 7ths) is feasible; better accuracy needs a small analysis server (see POSSIBILITIES.md). Doing it straight from a YouTube link needs that server to fetch the audio, which YouTube's terms don't allow for a public app.
+**Listen (v0.34, started):** recordings with a chord grid, keys and modulations, falling notes and a melody guess, from an analysis made by `scripts/listen/analyze.py`. Next, in order: (1) the analysis inside the app (Basic Pitch has a browser version; chords and keys are light enough for the browser); (2) play along on any instrument with the recording as the band: turn the analysis into a chart with a beat map so the night views, the Jam Room and Echo follow the recording's clock; (3) fix a chord or note by hand; (4) slash chords and separating the voice before taking the melody; (5) loop a section, transpose the recording.
+
+**Was top of the queue: chords from a song, automatically ("the Chordify part").** Drop in an audio file → beat grid and chord chart → straight into Play along and Night Keys. A browser-only first version (chroma-based, triads and 7ths) is feasible; better accuracy needs a small analysis server (see POSSIBILITIES.md). Doing it straight from a YouTube link needs that server to fetch the audio, which YouTube's terms don't allow for a public app.
 
 Open on the night views: which guitar layout to keep as the default (Tab or Highway); a treble clef and key signature on the clarinet staff; pentatonic and blues as a fourth thing to work on.
 

@@ -1,0 +1,129 @@
+import { parseChord, transposeChordSymbol } from './chords';
+import { romanIn } from './cadence';
+import { Key, Mode, mod12, pcOf, transposeKey } from './keys';
+
+/**
+ * A recording's analysis: where the beats fall, the chords and keys beat by beat, and the
+ * notes heard (polyphonic, from a transcription) with a guess at the melody. Times are in
+ * seconds of the recording; chords and keys are indexed by beat. Made outside the app for
+ * now (scripts/listen/analyze.py); everything here is concert pitch.
+ */
+export interface ListenAnalysis {
+  woodshedListen: 1;
+  title: string;
+  duration: number;
+  tempo: number;
+  beatsPerBar: number;
+  /** Index of the first beat that starts a bar (beats before it are a pickup). */
+  firstDownbeat: number;
+  beats: number[];
+  chords: { symbol: string; startBeat: number; endBeat: number; fit?: number }[];
+  keys: { tonic: string; mode: Mode; startBeat: number; endBeat: number }[];
+  /** [start s, end s, midi, loudness 0–1] */
+  notes: [number, number, number, number][];
+  /** [start s, end s, midi] */
+  melody: [number, number, number][];
+}
+
+/** Check a parsed file really is an analysis (and fill anything optional). */
+export function readAnalysis(raw: unknown): ListenAnalysis | null {
+  const d = raw as Partial<ListenAnalysis> | null;
+  if (!d || d.woodshedListen !== 1 || !Array.isArray(d.beats) || d.beats.length < 2 || !Array.isArray(d.chords)) return null;
+  return {
+    woodshedListen: 1,
+    title: String(d.title ?? 'Untitled'),
+    duration: Number(d.duration) || d.beats[d.beats.length - 1],
+    tempo: Number(d.tempo) || 100,
+    beatsPerBar: d.beatsPerBar && d.beatsPerBar > 1 ? d.beatsPerBar : 4,
+    firstDownbeat: Math.max(0, Math.min(d.firstDownbeat ?? 0, (d.beatsPerBar ?? 4) - 1)),
+    beats: d.beats,
+    chords: d.chords,
+    keys: Array.isArray(d.keys) && d.keys.length ? d.keys : [{ tonic: 'C', mode: 'major', startBeat: 0, endBeat: d.beats.length }],
+    notes: Array.isArray(d.notes) ? d.notes : [],
+    melody: Array.isArray(d.melody) ? d.melody : [],
+  };
+}
+
+/** Where in the beat grid a moment of the recording falls (fractional; before the first beat it is negative). */
+export function beatAt(beats: number[], t: number): number {
+  const n = beats.length;
+  if (t < beats[0]) return -(beats[0] - t) / (beats[1] - beats[0]);
+  if (t >= beats[n - 1]) return n - 1 + (t - beats[n - 1]) / (beats[n - 1] - beats[n - 2]);
+  let lo = 0;
+  let hi = n - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (beats[mid] <= t) lo = mid;
+    else hi = mid;
+  }
+  return lo + (t - beats[lo]) / (beats[hi] - beats[lo]);
+}
+
+/** The moment of the recording at a (fractional) beat. */
+export function timeAt(beats: number[], b: number): number {
+  const n = beats.length;
+  if (b <= 0) return beats[0] + b * (beats[1] - beats[0]);
+  if (b >= n - 1) return beats[n - 1] + (b - (n - 1)) * (beats[n - 1] - beats[n - 2]);
+  const i = Math.floor(b);
+  return beats[i] + (b - i) * (beats[i + 1] - beats[i]);
+}
+
+/** Index of the chord (or key) section sounding at a beat, or -1. */
+export function spanAt<T extends { startBeat: number; endBeat: number }>(spans: T[], beat: number): number {
+  const b = Math.floor(beat);
+  let lo = 0;
+  let hi = spans.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (spans[mid].endBeat <= b) lo = mid + 1;
+    else if (spans[mid].startBeat > b) hi = mid - 1;
+    else return mid;
+  }
+  return -1;
+}
+
+export function keyOf(k: { tonic: string; mode: Mode }): Key {
+  return { tonic: k.tonic, mode: k.mode };
+}
+
+/** The bars of the recording: each a run of beat indexes (the first may be a short pickup). */
+export function barsOf(a: ListenAnalysis): number[][] {
+  const bars: number[][] = [];
+  if (a.firstDownbeat > 0) bars.push(Array.from({ length: a.firstDownbeat }, (_, i) => i));
+  for (let b = a.firstDownbeat; b < a.beats.length; b += a.beatsPerBar) bars.push(Array.from({ length: Math.min(a.beatsPerBar, a.beats.length - b) }, (_, i) => b + i));
+  return bars;
+}
+
+/**
+ * "Simple chords", as Chordify offers: sevenths, sixths and sus chords become the plain triad
+ * (m7b5 and dim become dim). A slash bass is kept.
+ */
+export function simpleChord(symbol: string): string {
+  const c = parseChord(symbol);
+  if (!c) return symbol;
+  const s = c.suffix;
+  const triad = /^(m7b5|dim)/.test(s) ? 'dim' : /^(aug|\+)/.test(s) ? 'aug' : /^(m(?!aj)|min|-)/.test(s) ? 'm' : '';
+  return c.root + triad + (c.bass ? `/${c.bass}` : '');
+}
+
+/** A chord as an instrument reads it (B♭ clarinet +2, E♭ sax +9), spelled for the key it reads in. */
+export function chordFor(symbol: string, transpose: number, key: Key): string {
+  if (symbol === 'N' || !transpose) return symbol;
+  return transposeChordSymbol(symbol, transpose, transposeKey(key, transpose));
+}
+
+/** What job the chord does in the key, as a roman numeral (ii7, V7, ♭VI…), or '' for no chord. */
+export function romanOf(symbol: string, key: Key): string {
+  const c = parseChord(symbol);
+  return c ? romanIn(c, key) : '';
+}
+
+/** Name a key change for a player: "to A minor (up a 4th)" style relation between two keys. */
+export function keyMove(from: Key, to: Key): string {
+  const d = mod12(pcOf(to.tonic) - pcOf(from.tonic));
+  if (d === 0 && from.mode !== to.mode) return to.mode === 'minor' ? 'parallel minor' : 'parallel major';
+  if (from.mode === 'major' && to.mode === 'minor' && d === 9) return 'relative minor';
+  if (from.mode === 'minor' && to.mode === 'major' && d === 3) return 'relative major';
+  const steps = ['', 'up a half step', 'up a whole step', 'up a minor 3rd', 'up a major 3rd', 'up a 4th', 'a tritone away', 'up a 5th', 'down a major 3rd', 'down a minor 3rd', 'down a whole step', 'down a half step'];
+  return steps[d];
+}

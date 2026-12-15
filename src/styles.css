@@ -436,7 +436,7 @@ footer { text-align: center; color: #6f7686; font-size: 12px; padding: 22px 8px 
 .inst-switch small { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
 .inst-switch b { font-size: 16px; }
 .inst-switch:hover { border-color: var(--accent); }
-.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 4px 0 12px; }
+.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 4px 0 12px; }
 .tab { text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; display: grid; gap: 2px; color: var(--muted); }
 .tab b { color: var(--text); font-size: 15px; }
 .tab small { display: none; }
@@ -838,4 +838,52 @@ details.also { background: var(--panel); }
   .jr-fingers { width: 84px; padding: 8px 3px; }
   .jr-fit-rows .jr-f, .jr-fit-rows .pf-violin { flex-direction: column; gap: 2px; align-items: center; }
   .jr-fit-rows .jr-f b { min-width: 0; text-align: center; }
+}
+
+/* ── Listen: recordings with chords, keys and notes ───────────────────── */
+.listen-tab { display: flex; flex-direction: column; gap: 14px; }
+.lt-head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.lt-head h2 { margin: 0 0 4px; }
+.lt-head p { margin: 0; max-width: 62ch; color: var(--muted, #6b6656); line-height: 1.45; }
+.lt-add { flex: none; padding: 10px 18px; border-radius: 999px; border: none; background: var(--accent); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.lt-note { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+.lt-empty { padding: 20px; border-radius: 16px; border: 1px dashed var(--line); background: var(--panel); }
+.lt-empty p { margin: 8px 0 0; line-height: 1.5; max-width: 66ch; }
+.lt-small { font-size: 13px; opacity: 0.75; }
+.lt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.lt-song { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; transition: border-color 120ms, transform 120ms; }
+.lt-song:hover { border-color: var(--accent); transform: translateY(-2px); }
+.lt-song b { font-size: 16px; }
+.lt-song span { font-size: 13px; opacity: 0.75; }
+
+.listen { display: flex; flex-direction: column; }
+.ls-now { flex: none; display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 10px; padding: 10px 14px; background: rgba(9, 11, 32, 0.9); border-bottom: 1px solid rgba(140, 130, 255, 0.18); }
+.ls-now > div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; }
+.ls-label { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #a9a6cc; }
+.ls-key b { font-size: clamp(16px, 2vw, 22px); color: #ffd67a; }
+.ls-mod { font-size: 12px; color: #ffd67a; opacity: 0.9; }
+.ls-mod.soon { color: #e8e6ff; }
+.ls-chord { flex-direction: row !important; flex-wrap: wrap; column-gap: 10px !important; }
+.ls-chord .ls-label { width: 100%; text-align: center; }
+.ls-chord b { font-size: clamp(34px, 5vw, 60px); line-height: 1; font-weight: 900; }
+.ls-chord i { font-style: normal; font-weight: 800; font-size: clamp(15px, 1.8vw, 22px); padding: 2px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #f2f0ff; }
+.ls-next b { font-size: clamp(20px, 2.6vw, 30px); color: #d9d5ff; }
+.ls-next small { font-size: 12px; color: #a9a6cc; }
+.ls-grid { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px 40vh; display: flex; flex-direction: column; gap: 8px; }
+.ls-row { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ls-keychange { position: absolute; top: -9px; right: 0; font-size: 11px; font-weight: 800; color: #ffd67a; background: #03040b; padding: 0 6px; z-index: 1; }
+.ls-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255, 255, 255, 0.035); border-left: 2px solid rgba(255, 255, 255, 0.25); }
+.ls-bar.short { opacity: 0.8; }
+.ls-beat { height: clamp(44px, 6.4vh, 64px); display: flex; align-items: center; justify-content: flex-start; padding: 0 6px; border: none; border-top: 3px solid rgba(255, 255, 255, 0.12); border-radius: 6px; background: rgba(255, 255, 255, 0.03); color: #e8e6ff; font: inherit; font-weight: 900; font-size: clamp(14px, 1.7vw, 22px); white-space: nowrap; overflow: visible; cursor: pointer; }
+.ls-beat span { position: relative; z-index: 1; text-shadow: 0 1px 6px #03040b; }
+.ls-beat.past { opacity: 0.45; }
+.ls-beat.now { outline: 2px solid #fff; outline-offset: -2px; }
+.ls-beat.unsure span { opacity: 0.55; text-decoration: underline dotted; }
+.ls-keys { flex: 1; min-height: 0; position: relative; }
+.ls-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+@media (max-width: 700px) {
+  .ls-now { grid-template-columns: 1fr 1fr; padding: 8px 10px; }
+  .ls-chord { grid-column: 1 / -1; order: -1; }
+  .ls-row { grid-template-columns: repeat(2, 1fr); }
+  .ls-beat { font-size: 15px; padding: 0 3px; }
 }

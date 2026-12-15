@@ -40,6 +40,9 @@ import { LineNote, noteAt } from './theory/melody';
 import { keyLabel, mod12, pretty } from './theory/keys';
 import { buildToneSet, LayerId, LAYERS, Role, ROLE_LABELS } from './theory/layers';
 import { Settings, useSettings, DEFAULT_SETTINGS } from './state/settings';
+import { deleteSong, getSong, ListenSong } from './state/listenStore';
+import { ListenTab } from './components/ListenTab';
+import { ListenPlayer } from './components/ListenPlayer';
 import { ROLE_COLORS } from './theme';
 
 interface Position {
@@ -118,6 +121,8 @@ export function App() {
   // ── Night Keys: the piano voicing highway ─────────────────────────────
   const [night, setNight] = useState(false);
   const [jamRoom, setJamRoom] = useState(false);
+  // a recording open in Listen (full screen)
+  const [listening, setListening] = useState<ListenSong | null>(null);
   // Keyboard players get Night Keys; clarinet, guitar and bass get the jam road.
   const nightKeys = night && lead.view === 'keyboard';
   const nightComp = useRef<CompFn | null>(null);
@@ -431,6 +436,7 @@ export function App() {
     { id: 'practice', label: 'Scales & drills', hint: 'Scales, arpeggios and finger exercises' },
     { id: 'harmony', label: 'Chords & harmony', hint: 'Voicings and chord substitutions' },
     { id: 'jam', label: 'Jam', hint: 'Learn to improvise, alone or with friends' },
+    { id: 'listen', label: 'Listen', hint: 'Your recordings, with chords, keys and notes as they play' },
     { id: 'games', label: 'Games', hint: 'Practice that feels like play' },
   ];
 
@@ -596,6 +602,23 @@ export function App() {
     setJamRoom(false);
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   };
+  if (listening) {
+    return (
+      <div className="app">
+        <ListenPlayer
+          analysis={listening.analysis}
+          audio={listening.audio}
+          readsName={lead.transposingLabel ? `${lead.short} (${lead.transposingLabel})` : lead.short}
+          readsTranspose={lead.transpose}
+          onExit={() => setListening(null)}
+          onDelete={() => {
+            void deleteSong(listening.id).then(() => setListening(null));
+          }}
+        />
+      </div>
+    );
+  }
+
   if (jamRoom) {
     return (
       <div className="app">
@@ -1090,6 +1113,15 @@ export function App() {
             onNight={() => {
               update({ night: { ...settings.night, jam: { ...settings.night.jam, play: 'free', material: 'arpeggio' } } });
               enterNight();
+            }}
+          />
+        )}
+
+        {tab === 'listen' && (
+          <ListenTab
+            onOpen={(id) => {
+              band.stop();
+              void getSong(id).then((s) => s && setListening(s));
             }}
           />
         )}

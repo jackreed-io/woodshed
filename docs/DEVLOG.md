@@ -2,6 +2,30 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.34 — Listen: your own recordings, with chords, keys and every note (15 Dec 2026)
+
+Jack: "basically wanting all the Chordify functionality WITH additional melody capture/playback support AND can play with multiple instruments at the same time… I would also love a view where I give a song that's all piano… the same Night Keys view, where we have the chord being named all the time, plus the key we're playing in if things are modulating… in a jazz solo transcription, WHAT chords & keys you're soloing over as the melody transcription runs."
+
+This is the first step of that: a new **Listen** tab, tried on the seven recordings Jack sent.
+
+- **Add recordings** (Listen tab): choose the audio files together with their `.woodshed.json` analysis files, several at once. They're stored on this device only (nothing is uploaded) and listed with their key(s), tempo and length.
+- **Chord grid, like Chordify:** the real recording plays, and every bar runs past in rows of beats, coloured by chord, with the current beat lit. Tap any beat to jump there. Key changes are marked on the grid.
+- **Always on top:** the **key** (with the change named when it modulates, e.g. "relative minor", or "→ A minor in 4" just before), the **chord now** with **what it does in the key** (I, ii, V7, ♭VI…), and the **next chord** with how many beats away.
+- **Falling notes** (the Night Keys idea for recordings): every note heard falls onto a keyboard, coloured by its job in the chord at that moment (the same colours as Night Keys: root, 3rd, 5th, 7th, colour tones, grey for passing notes). Melody notes are outlined, and **Melody only** dims everything else, for following a solo or a sung line. Chord changes and key changes cross the road with their names and numerals. The keyboard fits itself to where the notes are (3 octaves on a phone, 5 on a wide screen).
+- **Menu:** chord grid or falling notes, every note or melody only, **speed** (50–100%, pitch kept), **simple chords** (triads only, like Chordify's option), and **read in your instrument's key** (B♭ clarinet, E♭ sax… shows every chord and key as your part reads them).
+- Chords the analysis is least sure of are faded and dotted (see below).
+
+**How the analysis is made (for now outside the app):** `scripts/listen/analyze.py` on Claude's side, about 25 seconds a song. Basic Pitch transcribes every note; a beat tracker finds the beats; chords are worked out beat by beat from the harmony and bass with a smoothing pass, and keys over a sliding window so a real modulation shows as a key change. On a test song with known chords it gets the root right 91% of the time, the root plus major/minor 86%, and finds the key change; the usual miss is an extra seventh. On Jack's seven songs, 76–90% of the notes played fall inside the chord shown. The melody is a guess: good on piano and clear leads, rough under a full band.
+
+![Listen: the seven recordings](screenshots/listen-library.png)
+![Chord grid: Waters of March, chord now with its numeral, key, next chord](screenshots/listen-grid.png)
+![Falling notes: every note coloured by its job in the chord, chord changes crossing the road](screenshots/listen-keys.png)
+![The menu: chord grid or falling notes, melody only, speed](screenshots/listen-menu.png)
+![On a phone: falling notes in Summerlude, D minor, Am7 (v)](screenshots/listen-keys-ph.png)
+![On a phone: the chord grid](screenshots/listen-grid-ph.png)
+
+**Not done yet, in order:** working out the analysis **inside the app** (drop an MP3, no Claude needed); **playing along on your instrument** with the recording as the band (the night clarinet, guitar, Jam Room split screen and Echo all reading from it); fixing a chord or melody note by hand; slash chords (B♭/A♭) and a better melody line (separating the voice from the band first); looping a section; transposing the recording itself.
+
 ## v0.33 — Real note values on the scrolling staff (15 Dec 2026)
 
 The biggest sight-reading gap: every note on the scrolling staff was the same filled head with a coloured tail, so rhythm had to be read from spacing. Now it reads like printed music.

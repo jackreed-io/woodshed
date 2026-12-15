@@ -1,0 +1,103 @@
+import { useEffect, useRef, useState } from 'react';
+import { keyLabel } from '../theory/keys';
+import { keyOf, readAnalysis } from '../theory/listen';
+import { baseName, ListenSongInfo, listSongs, saveSong } from '../state/listenStore';
+
+interface Props {
+  onOpen: (id: string) => void;
+}
+
+/**
+ * Listen: your own recordings, with their chords, keys and notes worked out. Add a recording
+ * together with its analysis file (made by Claude for now; in the app itself later).
+ */
+export function ListenTab({ onOpen }: Props) {
+  const [songs, setSongs] = useState<ListenSongInfo[] | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement | null>(null);
+  const refresh = () =>
+    listSongs()
+      .then(setSongs)
+      .catch(() => setSongs([]));
+  useEffect(() => {
+    void refresh();
+  }, []);
+
+  const add = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const list = [...files];
+    const audios = list.filter((f) => /^audio\//.test(f.type) || /\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(f.name));
+    const jsons = list.filter((f) => /\.json$/i.test(f.name));
+    const analyses = await Promise.all(
+      jsons.map(async (f) => {
+        try {
+          return { f, a: readAnalysis(JSON.parse(await f.text())) };
+        } catch {
+          return { f, a: null };
+        }
+      }),
+    );
+    let added = 0;
+    const missing: string[] = [];
+    for (const au of audios) {
+      const key = baseName(au.name);
+      const match = analyses.find((x) => x.a && (baseName(x.f.name) === key || baseName(x.a.title) === key));
+      if (!match?.a) {
+        missing.push(au.name);
+        continue;
+      }
+      await saveSong({ id: key, title: match.a.title, added: Date.now(), fileName: au.name, audio: au, analysis: match.a });
+      added++;
+    }
+    await refresh();
+    const bad = analyses.filter((x) => !x.a).length;
+    setNote(
+      [
+        added ? `Added ${added} recording${added > 1 ? 's' : ''}.` : '',
+        missing.length ? `No analysis file for ${missing.join(', ')}: choose it together with its .woodshed.json.` : '',
+        bad ? `${bad} file${bad > 1 ? 's' : ''} weren't Woodshed analysis files.` : '',
+        !audios.length && jsons.length ? 'Choose the recordings too (the audio files), together with their analysis files.' : '',
+      ]
+        .filter(Boolean)
+        .join(' ') || null,
+    );
+  };
+
+  return (
+    <section className="listen-tab">
+      <div className="lt-head">
+        <div>
+          <h2>Listen</h2>
+          <p>Your own recordings, with the chords, the key and every note running along as they play. Follow the chords like Chordify, or watch the notes fall onto a keyboard with each chord and key change named.</p>
+        </div>
+        <button className="lt-add" onClick={() => input.current?.click()}>
+          + Add recordings
+        </button>
+        <input ref={input} type="file" multiple accept="audio/*,.mp3,.m4a,.wav,.json" hidden onChange={(e) => void add(e.target.files).then(() => (e.target.value = ''))} />
+      </div>
+      {note && <p className="lt-note">{note}</p>}
+      {songs === null ? null : songs.length === 0 ? (
+        <div className="lt-empty">
+          <b>No recordings yet.</b>
+          <p>
+            Tap <i>Add recordings</i> and choose an audio file together with its <code>.woodshed.json</code> analysis (pick both at once; several songs at a time is fine). For now the analysis is made by
+            sending the recording to Claude; working it out inside the app is next.
+          </p>
+          <p className="lt-small">Recordings stay on this device. Nothing is uploaded.</p>
+        </div>
+      ) : (
+        <div className="lt-list">
+          {songs.map((s) => (
+            <button key={s.id} className="lt-song" onClick={() => onOpen(s.id)}>
+              <b>{s.title}</b>
+              <span>
+                {s.analysis.keys.map((k) => keyLabel(keyOf(k))).filter((v, i, arr) => arr.indexOf(v) === i).slice(0, 3).join(' · ')} · {Math.round(s.analysis.tempo)} bpm · {Math.floor(s.analysis.duration / 60)}:
+                {String(Math.round(s.analysis.duration % 60)).padStart(2, '0')}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

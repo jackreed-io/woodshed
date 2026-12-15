@@ -90,7 +90,7 @@ export interface Settings {
   /** Has the player picked their instrument yet (shows the welcome screen until then). */
   chosen: boolean;
   /** Which part of the app is open. */
-  tab: 'play' | 'practice' | 'harmony' | 'jam' | 'games';
+  tab: 'play' | 'practice' | 'harmony' | 'jam' | 'listen' | 'games';
   /** Jam Room: who is playing what, and how much help each gets. */
   jamPlayers: { part: string; help: 'roots' | 'chord' | 'scale'; notes?: 'staff' | 'boxes'; show?: 'fits' | 'tune'; fingers?: boolean }[];
   /** The song chart, kept while a drill is loaded in its place. */
