@@ -25,3 +25,19 @@ How it works:
 - **Melody**: the top note of each onset cluster in a singing range, with isolated jumps removed. A guess: good on piano and clear leads, rough under a full band.
 
 Transcriptions of other people's songs are not committed (see CLAUDE.md on bundled tunes).
+
+## Parts (separated stems), v0.39
+
+```bash
+pip install --break-system-packages torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+pip install --break-system-packages demucs torchcrepe
+python3 -m demucs -n htdemucs_6s -o sep/out song.wav       # vocals, drums, bass, guitar, piano, other (~2 min a song on 2 CPU cores)
+python3 parts.py Song                                       # per-part notes into deliver/Song.woodshed.json
+python3 reslash.py Song                                     # slash chords from the bass part
+```
+
+- **Lead line:** the vocal stem (or, for an instrumental, the busiest of other/piano/guitar) is transcribed three ways (CREPE, pYIN, Basic Pitch) and a moment only counts where at least two agree on the note. On Waters of March the three agree on 90–95% of the moments they all hear singing; the disagreements are mostly about whether there is singing at all.
+- **Bass:** pYIN and Basic Pitch on the bass stem, kept where they agree on the pitch class (96% of the time on Waters of March).
+- **Guitar / keys / other:** Basic Pitch, polyphonic.
+- **Slash chords:** the bass note held through most of a chord, written only as an inversion (a chord tone) or a passing 7th/9th.
+- `stems_eval.py` compares mix-based and stem-based results; `crepe_notes.py` turns a CREPE pitch track into notes.

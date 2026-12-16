@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barsOf, beatAt, chordFor, keyMove, ListenAnalysis, readAnalysis, romanOf, simpleChord, spanAt, timeAt } from '../src/theory/listen';
+import { audibleNotes, barsOf, beatAt, chordFor, keyMove, ListenAnalysis, readAnalysis, romanOf, simpleChord, spanAt, timeAt } from '../src/theory/listen';
 
 const beats = [0.5, 1.0, 1.5, 2.1, 2.7, 3.3];
 
@@ -87,5 +87,28 @@ describe('chords for players', () => {
     expect(keyMove({ tonic: 'C', mode: 'major' }, { tonic: 'A', mode: 'minor' })).toBe('relative minor');
     expect(keyMove({ tonic: 'C', mode: 'major' }, { tonic: 'Eb', mode: 'major' })).toBe('up a minor 3rd');
     expect(keyMove({ tonic: 'D', mode: 'minor' }, { tonic: 'D', mode: 'major' })).toBe('parallel major');
+  });
+});
+
+describe('parts', () => {
+  const base = readAnalysis({ woodshedListen: 1, beats: [0, 1, 2], chords: [], notes: [[0, 1, 60, 0.5], [0.5, 1, 64, 0.5]], melody: [[0.5, 1, 64]] }) as ListenAnalysis;
+  it('without parts, every note heard, the melody marked', () => {
+    expect(audibleNotes(base, () => true)).toEqual([
+      [0, 1, 60, 0.5, false],
+      [0.5, 1, 64, 0.5, true],
+    ]);
+  });
+  const split = { ...base, parts: { vocals: [[1, 2, 72]], bass: [[0, 2, 36]], keys: [[0, 1, 60, 0.4]] } };
+  it('with parts, only the parts that are on; the voice is the melody; keys come from the piano stem', () => {
+    expect(audibleNotes(split, (s) => s !== 'piano')).toEqual([
+      [0, 2, 36, 0.6, false],
+      [1, 2, 72, 0.8, true],
+    ]);
+    expect(audibleNotes(split, (s) => s === 'piano')).toEqual([[0, 1, 60, 0.4, false]]);
+  });
+  it('a lead line from an instrument follows the stem it came from', () => {
+    const lead = { ...base, parts: { lead: [[0, 1, 70]] }, leadStem: 'other' };
+    expect(audibleNotes(lead, (s) => s === 'other')).toHaveLength(1);
+    expect(audibleNotes(lead, (s) => s === 'vocals')).toHaveLength(0);
   });
 });

@@ -2,6 +2,23 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.39 — Each part transcribed on its own; slash chords (15 Dec 2026)
+
+The next step from v0.38: notes for each separated part, not one guess at the whole mix.
+
+- **Melody from the voice by a vote:** the vocal part is transcribed three ways, and a note only counts where at least two agree. When they all hear singing, they agree on the note 90–95% of the time; most disagreement is about whether there's singing at all. For an instrumental (Summerlude), the lead comes from the busiest melodic part (there, the keys).
+- **A real bass line** from the bass part: two methods, kept where they agree on the note (96% of the time on Waters of March).
+- **Guitar, keys and other** each get their own notes.
+- **Falling notes follow the parts strip:** switch a part off and its notes go; double-tap **Bass** and only the bass line falls (the keyboard moves down to fit it). **Hear → Notes alone** plays just the parts that are on, so you can hear the transcribed bass line, or the melody, by itself.
+- **Slash chords** from the bass part, the way a lead sheet writes them: F7/E♭, B♭sus4/F, E♭dim/G♭ in Waters of March (31 of 87 chords). Only inversions and passing 7ths or 9ths in the bass are written; a bass note that doesn't fit leaves the chord plain.
+- In Jack's personal copy for Waters of March and Summerlude. The scripts are in `scripts/listen/` (`parts.py`, `reslash.py`).
+
+![Waters of March, vocals alone: only the melody falls](screenshots/listen-part-vocals.png)
+![Bass alone: the bass line, with F/E♭ named above it](screenshots/listen-part-bass.png)
+![The chord grid with slash chords](screenshots/listen-slash-chords.png)
+
+**Next:** play a part on your instrument in the Jam Room and the night views, following the recording (the melody on clarinet, the bass line on bass, the chords on guitar or keys).
+
 ## v0.38 — Parts: hear each instrument on its own (15 Dec 2026)
 
 Jack: "research better ways to transcribe and splice the song into different component parts that can be played on multiple instruments…" The research is in the project doc `woodshed-transcription-research.md`; this is its first step.

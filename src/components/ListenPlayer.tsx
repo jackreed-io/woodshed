@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { parseChord } from '../theory/chords';
 import { Key, keyLabel, pretty } from '../theory/keys';
-import { barsOf, beatAt, chordFor, keyMove, keyOf, ListenAnalysis, romanOf, simpleChord, spanAt, timeAt } from '../theory/listen';
+import { audibleNotes, barsOf, beatAt, chordFor, keyMove, keyOf, ListenAnalysis, romanOf, simpleChord, spanAt, timeAt } from '../theory/listen';
 import { chordColor } from './highway';
 import { drawListenKeys, KeysMark, KeysNote } from './listenKeys';
 import { MenuGroup, NightMenu } from './NightMenu';
@@ -82,6 +82,11 @@ export function ListenPlayer(p: Props) {
   }, [engine]);
   const togglePart = (i: number) => setPartsOn((old) => old.map((v, k) => (k === i ? !v : v)));
   const soloPart = (i: number) => setPartsOn((old) => old.map((_, k) => k === i));
+  // the notes of the parts that are on (all the notes heard, for a song without parts)
+  const audible = useMemo(() => {
+    const on = new Set(stems ? stems.filter((_, i) => partsOn[i]).map((st) => st.part) : []);
+    return audibleNotes(a, (stem) => !stems || on.has(stem));
+  }, [a, stems, partsOn]);
   useEffect(() => {
     engine.onState = (on, note) => {
       setPlaying(on);
@@ -107,10 +112,10 @@ export function ListenPlayer(p: Props) {
   const hear = prefs.hear ?? 'recording';
   useEffect(() => {
     engine.setMuted(hear === 'notes' || hear === 'melody');
-    const list = hear === 'melody' ? a.melody.map(([t0, t1, midi]) => ({ t0, t1, midi, vel: 0.75 })) : hear === 'recording' ? [] : a.notes.map(([t0, t1, midi, vel]) => ({ t0, t1, midi, vel }));
+    const list = hear === 'melody' ? a.melody.map(([t0, t1, midi]) => ({ t0, t1, midi, vel: 0.75 })) : hear === 'recording' ? [] : audible.map(([t0, t1, midi, vel]) => ({ t0, t1, midi, vel }));
     notePlayer.setNotes(list);
     if (hear !== 'recording') void notePlayer.init();
-  }, [hear, engine, notePlayer, a]);
+  }, [hear, engine, notePlayer, a, audible]);
   useEffect(() => {
     if (!playing || hear === 'recording') {
       notePlayer.reset();
@@ -197,15 +202,14 @@ export function ListenPlayer(p: Props) {
   // ── falling notes ──────────────────────────────────────────────────
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const keysData = useMemo(() => {
-    const melodyStarts = new Set(a.melody.map(([t0, , m]) => `${t0.toFixed(2)}:${m}`));
-    const notes: KeysNote[] = a.notes.map(([t0, t1, midi, vel]) => ({ t0, t1, midi, vel, melody: melodyStarts.has(`${t0.toFixed(2)}:${midi}`) }));
+    const notes: KeysNote[] = audible.map(([t0, t1, midi, vel, melody]) => ({ t0, t1, midi, vel, melody }));
     // where most of the notes are (a stray low or high note shouldn't shrink every key)
     const ms = notes.map((n) => n.midi).sort((x, y) => x - y);
     const low = ms.length ? ms[Math.floor(ms.length * 0.02)] : 48;
     const high = ms.length ? ms[Math.floor(ms.length * 0.98)] : 84;
     const parsed = a.chords.map((c) => (c.symbol === 'N' ? null : parseChord(c.symbol)));
     return { notes, low, high, parsed };
-  }, [a]);
+  }, [a, audible]);
   const marks = useMemo<KeysMark[]>(() => {
     const out: KeysMark[] = [];
     a.chords.forEach((c) => {

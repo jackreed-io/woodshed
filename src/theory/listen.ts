@@ -23,6 +23,36 @@ export interface ListenAnalysis {
   notes: [number, number, number, number][];
   /** [start s, end s, midi] */
   melody: [number, number, number][];
+  /**
+   * Notes per separated part, when the song was split: vocals (or lead), bass, guitar, keys, other.
+   * [start s, end s, midi] or [start s, end s, midi, loudness].
+   */
+  parts?: Record<string, number[][]>;
+  /** Which separated stem the lead line was taken from, when it isn't the voice. */
+  leadStem?: string;
+}
+
+/** The separated stem (audio part) a transcribed part comes from. */
+export function stemOfPart(part: string, a: Pick<ListenAnalysis, 'leadStem'>): string {
+  return part === 'lead' ? (a.leadStem ?? 'other') : part === 'keys' ? 'piano' : part;
+}
+
+/**
+ * The notes to show and play: with parts, only those of the stems that are switched on (the lead
+ * line marked as melody); without, every note heard. [start, end, midi, loudness, melody?]
+ */
+export function audibleNotes(a: ListenAnalysis, stemOn: (stem: string) => boolean): [number, number, number, number, boolean][] {
+  if (!a.parts) {
+    const mel = new Set(a.melody.map(([t0, , m]) => `${t0.toFixed(2)}:${m}`));
+    return a.notes.map(([t0, t1, m, v]) => [t0, t1, m, v, mel.has(`${t0.toFixed(2)}:${m}`)]);
+  }
+  const out: [number, number, number, number, boolean][] = [];
+  for (const [part, notes] of Object.entries(a.parts)) {
+    if (!stemOn(stemOfPart(part, a))) continue;
+    const lead = part === 'vocals' || part === 'lead';
+    for (const n of notes) out.push([n[0], n[1], n[2], n[3] ?? (lead ? 0.8 : 0.6), lead]);
+  }
+  return out.sort((x, y) => x[0] - y[0] || x[2] - y[2]);
 }
 
 /** Check a parsed file really is an analysis (and fill anything optional). */
@@ -41,6 +71,8 @@ export function readAnalysis(raw: unknown): ListenAnalysis | null {
     keys: Array.isArray(d.keys) && d.keys.length ? d.keys : [{ tonic: 'C', mode: 'major', startBeat: 0, endBeat: d.beats.length }],
     notes: Array.isArray(d.notes) ? d.notes : [],
     melody: Array.isArray(d.melody) ? d.melody : [],
+    parts: d.parts && typeof d.parts === 'object' ? d.parts : undefined,
+    leadStem: d.leadStem,
   };
 }
 
