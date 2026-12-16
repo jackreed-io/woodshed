@@ -2,6 +2,28 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.41 — Play along with a recording, on your instrument (16 Dec 2026)
+
+The last step on the Listen path so far: play a part of the real recording on your own instrument.
+
+- **Play along**, a third Listen view (the top-bar button steps Chords → Notes → Play along; also Menu → View). The part comes up on the **scrolling staff in the key your instrument reads**, moved by octaves into its range, with **fingerings** beside it (Now / Next), all following the recording's own clock and bars.
+- **Menu → Play along:**
+  - **Play on:** clarinet (B♭ or read in C), flute, violin, alto or tenor sax, trumpet, keys (right hand). It starts on your instrument.
+  - **Play:** **the melody** (the voted line from the voice, or the lead instrument), **the bass line**, or **chord tones** (each chord's notes, to comp or practise arpeggios).
+  - **Notes:** on a staff or as boxes.
+- The transcribed line is put on the beat grid so it reads as notation: starts and ends snapped to sixteenths, one note at a time, and a gap shorter than half a beat (a singer's breath between consonants) closed so the line reads as phrased. Tested.
+- In Play along the header (key, chord now, next) reads in your instrument's key too, so it matches the staff: Waters of March shows C major for B♭ clarinet.
+- Everything else still works on top: parts on and off (play the melody with the vocal muted to take its place), speed, Hear.
+
+![Waters of March: the melody on B♭ clarinet, fingerings beside it](screenshots/playalong-melody.png)
+![The bass line, moved up into the clarinet's range](screenshots/playalong-bass.png)
+![Chord tones: each chord's notes, with their jobs](screenshots/playalong-chords.png)
+![Summerlude: the lead line on clarinet, one sharp (E minor as written)](screenshots/playalong-summer.png)
+![Menu → Play along](screenshots/playalong-menu.png)
+![On a phone](screenshots/playalong-phone.png)
+
+**Next:** guitar and bass on the fretboard road in Play along; several players at once (the Jam Room following a recording, each on their own part); looping a section to practise it.
+
 ## v0.40 — Song packs: your recordings on the iPad, from the link (15 Dec 2026)
 
 Jack: "can you get a version working on a link for me so I can use my ipad to screencast to my tv later to practice clarinet??"

@@ -112,3 +112,39 @@ describe('parts', () => {
     expect(audibleNotes(lead, (s) => s === 'vocals')).toHaveLength(0);
   });
 });
+
+import { octaveInto, quantizeLine } from '../src/theory/listen';
+
+describe('playing along: a transcribed line on the beat grid', () => {
+  const grid = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4]; // 120 bpm, a beat every half second
+  it('snaps starts and ends to sixteenths', () => {
+    expect(quantizeLine([[0.02, 0.49, 60]], grid)).toEqual([{ start: 0, beats: 1, midi: 60 }]);
+    expect(quantizeLine([[0.13, 0.36, 62]], grid)).toEqual([{ start: 0.25, beats: 0.5, midi: 62 }]);
+  });
+  it('a very short note still lasts a sixteenth', () => {
+    expect(quantizeLine([[1.0, 1.03, 64]], grid)).toEqual([{ start: 2, beats: 0.25, midi: 64 }]);
+  });
+  it('a gap under half a beat is closed; a longer one stays a rest', () => {
+    // 60 ends at beat 1, 62 starts at 1.25 (a breath): joined. 62 ends at 2, 64 starts at 3: a rest
+    expect(quantizeLine([[0, 0.5, 60], [0.62, 1.0, 62], [1.5, 2.0, 64]], grid)).toEqual([
+      { start: 0, beats: 1.25, midi: 60 },
+      { start: 1.25, beats: 0.75, midi: 62 },
+      { start: 3, beats: 1, midi: 64 },
+    ]);
+  });
+  it('one note at a time: a new note cuts the last one short; a second note at the same moment is dropped', () => {
+    expect(quantizeLine([[0, 1.0, 60], [0.5, 1.0, 62], [0.5, 0.9, 67]], grid)).toEqual([
+      { start: 0, beats: 1, midi: 60 },
+      { start: 1, beats: 1, midi: 62 },
+    ]);
+  });
+});
+
+describe('playing along: into the instrument', () => {
+  it('moves a line by octaves to the middle of the range', () => {
+    expect(octaveInto([36, 38, 40, 41, 43], 55, 79)).toBe(24); // a bass line up two octaves for clarinet
+    expect(octaveInto([67, 69, 71], 55, 79)).toBe(0);
+    expect(octaveInto([84, 86, 88], 55, 79)).toBe(-24); // 60–64 sits nearer the middle (67) than 72–76
+    expect(octaveInto([], 55, 79)).toBe(0);
+  });
+});

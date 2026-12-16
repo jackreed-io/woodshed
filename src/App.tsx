@@ -43,6 +43,7 @@ import { Settings, useSettings, DEFAULT_SETTINGS } from './state/settings';
 import { deleteSong, getSong, ListenSong } from './state/listenStore';
 import { ListenTab } from './components/ListenTab';
 import { ListenPlayer } from './components/ListenPlayer';
+import type { PartId } from './instruments/parts';
 import { ROLE_COLORS } from './theme';
 
 interface Position {
@@ -611,6 +612,7 @@ export function App() {
           stems={listening.stems}
           readsName={lead.transposingLabel ? `${lead.short} (${lead.transposingLabel})` : lead.short}
           readsTranspose={lead.transpose}
+          myPart={lead.id === 'clarinet' ? (reads === 'c' ? 'clarinet-c' : 'clarinet') : (['flute', 'violin', 'alto-sax', 'tenor-sax', 'trumpet'] as string[]).includes(lead.id) ? (lead.id as PartId) : 'keys'}
           onExit={() => setListening(null)}
           onDelete={() => {
             void deleteSong(listening.id).then(() => setListening(null));

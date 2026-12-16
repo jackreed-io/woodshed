@@ -5,6 +5,11 @@ import { audibleNotes, barsOf, beatAt, chordFor, keyMove, keyOf, ListenAnalysis,
 import { chordColor } from './highway';
 import { drawListenKeys, KeysMark, KeysNote } from './listenKeys';
 import { MenuGroup, NightMenu } from './NightMenu';
+import { Pick } from './Pick';
+import { lineFor, ListenPlayAlong, PlaySource } from './ListenPlayAlong';
+import { PartId, partOf, PARTS } from '../instruments/parts';
+
+const LINE_PARTS = PARTS.filter((pp) => pp.kind === 'line');
 import { ListenEngine } from './listenEngine';
 import { NotePlayer } from '../audio/notePlayer';
 
@@ -15,6 +20,8 @@ interface Props {
   stems?: { part: string; audio: Blob }[];
   /** The player's instrument, for reading the chords in its key (B♭ clarinet +2, alto sax +9). */
   readsName: string;
+  /** The player's instrument as a Jam Room part (line instruments), for Play along. */
+  myPart: PartId;
   readsTranspose: number;
   onExit: () => void;
   onDelete: () => void;
@@ -31,7 +38,10 @@ const HEAR: { id: Hear; label: string; short: string }[] = [
 
 interface Prefs {
   hear: Hear;
-  view: 'chords' | 'keys';
+  view: 'chords' | 'keys' | 'play';
+  playPart?: PartId;
+  playSource: PlaySource;
+  playNotes: 'staff' | 'boxes';
   simple: boolean;
   mine: boolean;
   show: 'all' | 'melody';
@@ -41,7 +51,7 @@ const PREFS_KEY = 'woodshed.listen.v1';
 const PART_ICONS: Record<string, string> = { vocals: '🎤', guitar: '🎸', piano: '🎹', bass: '♫', drums: '🥁', other: '✨' };
 const partLabel = (p: string) => ({ vocals: 'Vocals', guitar: 'Guitar', piano: 'Keys', bass: 'Bass', drums: 'Drums', other: 'Other' })[p] ?? p;
 const loadPrefs = (): Prefs => {
-  const base: Prefs = { hear: 'recording', view: 'chords', simple: false, mine: false, show: 'all', speed: 1 };
+  const base: Prefs = { hear: 'recording', view: 'chords', playSource: 'melody', playNotes: 'staff', simple: false, mine: false, show: 'all', speed: 1 };
   try {
     return { ...base, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') };
   } catch {
@@ -68,6 +78,9 @@ export function ListenPlayer(p: Props) {
       return next;
     });
   const [menu, setMenu] = useState<string | null>(null);
+  // Play along: which instrument, which part of the song
+  const playPart = partOf(prefs.playPart ?? p.myPart);
+  const playSource: PlaySource = lineFor(a, prefs.playSource) || prefs.playSource === 'chords' ? prefs.playSource : 'chords';
   const [playing, setPlaying] = useState(false);
   const [beat, setBeat] = useState(-1);
   const [alert, setAlert] = useState<string | null>(null);
@@ -103,6 +116,7 @@ export function ListenPlayer(p: Props) {
     },
   };
 
+  const clock = useMemo(() => () => engine.time(), [engine]);
   useEffect(() => {
     engine.setRate(prefs.speed);
   }, [prefs.speed, engine]);
@@ -170,7 +184,8 @@ export function ListenPlayer(p: Props) {
   });
 
   // ── what is sounding ───────────────────────────────────────────────
-  const transpose = prefs.mine ? p.readsTranspose % 12 : 0;
+  // chords and key as the part reads them: in Play along, always the instrument on the staff
+  const transpose = prefs.view === 'play' ? playPart.transpose % 12 : prefs.mine ? p.readsTranspose % 12 : 0;
   const keyIdx = spanAt(a.keys, Math.max(0, beat));
   const keySpan = a.keys[keyIdx] ?? a.keys[0];
   const key: Key = keyOf(keySpan);
@@ -285,6 +300,9 @@ export function ListenPlayer(p: Props) {
             <button className={seg(prefs.view === 'keys')} onClick={() => setPrefs({ view: 'keys' })}>
               Falling notes
             </button>
+            <button className={seg(prefs.view === 'play')} onClick={() => setPrefs({ view: 'play' })}>
+              Play along
+            </button>
           </MenuGroup>
           <MenuGroup label="Notes" hint="Melody only dims everything but the tune on top (outlined), for following a solo or a sung line.">
             <button className={seg(prefs.show === 'all')} onClick={() => setPrefs({ show: 'all' })}>
@@ -329,6 +347,43 @@ export function ListenPlayer(p: Props) {
           },
         ]
       : []),
+    {
+      id: 'play',
+      label: 'Play along',
+      content: (
+        <>
+          <MenuGroup label="Play on" hint="The part comes up on the staff in the key this instrument reads, moved into its range, with fingerings where Woodshed has them.">
+            <Pick value={playPart.id} onChange={(e) => setPrefs({ view: 'play', playPart: e.target.value as PartId })}>
+              {LINE_PARTS.map((pp) => (
+                <option key={pp.id} value={pp.id}>
+                  {pp.name}
+                  {pp.reads ? ` (${pp.reads})` : ''}
+                </option>
+              ))}
+            </Pick>
+          </MenuGroup>
+          <MenuGroup label="Play" hint="The melody (from the voice, or the lead instrument), the bass line, or the notes of each chord to comp with. The melody and bass line come from the song's parts when it was split.">
+            <button className={seg(playSource === 'melody')} disabled={!lineFor(a, 'melody')} onClick={() => setPrefs({ view: 'play', playSource: 'melody' })}>
+              The melody
+            </button>
+            <button className={seg(playSource === 'bass')} disabled={!lineFor(a, 'bass')} onClick={() => setPrefs({ view: 'play', playSource: 'bass' })}>
+              The bass line
+            </button>
+            <button className={seg(playSource === 'chords')} onClick={() => setPrefs({ view: 'play', playSource: 'chords' })}>
+              Chord tones
+            </button>
+          </MenuGroup>
+          <MenuGroup label="Notes">
+            <button className={seg(prefs.playNotes === 'staff')} onClick={() => setPrefs({ playNotes: 'staff' })}>
+              On a staff
+            </button>
+            <button className={seg(prefs.playNotes === 'boxes')} onClick={() => setPrefs({ playNotes: 'boxes' })}>
+              As boxes
+            </button>
+          </MenuGroup>
+        </>
+      ),
+    },
     {
       id: 'chords',
       label: 'Chords',
@@ -384,9 +439,13 @@ export function ListenPlayer(p: Props) {
         <button className="night-stop" onClick={stop} aria-label="Back to the start" title="Back to the start">
           ■
         </button>
-        <button className="night-btn" onClick={() => setPrefs({ view: prefs.view === 'chords' ? 'keys' : 'chords' })} title="Chord grid or falling notes">
-          {prefs.view === 'chords' ? '🎹' : '▦'}
-          <span className="nb-label">{prefs.view === 'chords' ? ' Notes' : ' Chords'}</span>
+        <button
+          className="night-btn"
+          onClick={() => setPrefs({ view: prefs.view === 'chords' ? 'keys' : prefs.view === 'keys' ? 'play' : 'chords' })}
+          title="Chord grid, falling notes, or play along on your instrument"
+        >
+          {prefs.view === 'chords' ? '🎹' : prefs.view === 'keys' ? '🎷' : '▦'}
+          <span className="nb-label">{prefs.view === 'chords' ? ' Notes' : prefs.view === 'keys' ? ' Play along' : ' Chords'}</span>
         </button>
         <button
           className={`night-btn ls-hear${hear !== 'recording' ? ' on' : ''}`}
@@ -495,6 +554,8 @@ export function ListenPlayer(p: Props) {
             );
           })}
         </div>
+      ) : prefs.view === 'play' ? (
+        <ListenPlayAlong analysis={a} time={clock} part={playPart} source={playSource} notation={prefs.playNotes} />
       ) : (
         <div className="ls-keys">
           <canvas ref={canvas} className="ls-canvas" />

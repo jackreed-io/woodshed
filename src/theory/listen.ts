@@ -163,3 +163,49 @@ export function keyMove(from: Key, to: Key): string {
   const steps = ['', 'up a half step', 'up a whole step', 'up a minor 3rd', 'up a major 3rd', 'up a 4th', 'a tritone away', 'up a 5th', 'down a major 3rd', 'down a minor 3rd', 'down a whole step', 'down a half step'];
   return steps[d];
 }
+
+/** A note of a line on the beat grid: start and length in beats. */
+export interface GridNote {
+  start: number;
+  beats: number;
+  midi: number;
+}
+
+/**
+ * A transcribed line (seconds) put on the recording's beat grid, readable as notation: starts and
+ * ends snapped to `step` (sixteenths), at least one step long, one note at a time (a note that
+ * starts before the last one ends cuts it short; two at the same moment keep the first). A gap shorter
+ * than `legato` beats is closed (a singer's breath between consonants), so the line reads as phrased.
+ */
+export function quantizeLine(notes: number[][], beats: number[], step = 0.25, legato = 0.5): GridNote[] {
+  const snap = (b: number) => Math.round(b / step) * step;
+  const raw = notes
+    .map((n) => {
+      const s = snap(beatAt(beats, n[0]));
+      const e = Math.max(s + step, snap(beatAt(beats, n[1])));
+      return { start: s, beats: e - s, midi: n[2] };
+    })
+    .sort((x, y) => x.start - y.start);
+  const out: GridNote[] = [];
+  for (const n of raw) {
+    const prev = out[out.length - 1];
+    if (prev && n.start <= prev.start + 1e-9) continue;
+    if (prev && n.start < prev.start + prev.beats) prev.beats = n.start - prev.start;
+    out.push({ ...n });
+  }
+  const kept = out.filter((n) => n.beats > 1e-9);
+  kept.forEach((n, i) => {
+    const next = kept[i + 1];
+    if (next && next.start - (n.start + n.beats) > 1e-9 && next.start - (n.start + n.beats) < legato - 1e-9) n.beats = next.start - n.start;
+  });
+  return kept;
+}
+
+/** Move a line by whole octaves so its middle sits in the middle of an instrument's range (low..high, written). */
+export function octaveInto(midis: number[], low: number, high: number): number {
+  if (!midis.length) return 0;
+  const sorted = [...midis].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  const k = Math.round(((low + high) / 2 - median) / 12);
+  return k === 0 ? 0 : k * 12;
+}
