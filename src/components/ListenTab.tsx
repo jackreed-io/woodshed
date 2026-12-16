@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { keyLabel } from '../theory/keys';
 import { keyOf, readAnalysis } from '../theory/listen';
 import { baseName, ListenSongInfo, listSongs, saveSong } from '../state/listenStore';
-import { loadBundledRecordings } from '../state/listenBundle';
+import { importSongs, isSongPack, keepLibrary, loadBundledRecordings } from '../state/listenBundle';
 
 interface Props {
   onOpen: (id: string) => void;
@@ -33,6 +33,23 @@ export function ListenTab({ onOpen }: Props) {
   const add = async (files: FileList | null) => {
     if (!files?.length) return;
     const list = [...files];
+    keepLibrary();
+    // song packs (.woodshed): songs with their analysis and parts in one file
+    let fromPacks = 0;
+    for (const f of list.filter((f) => /\.woodshed$/i.test(f.name))) {
+      setNote(`Adding the songs in ${f.name}…`);
+      try {
+        const raw = JSON.parse(await f.text());
+        if (isSongPack(raw)) fromPacks += await importSongs(raw);
+      } catch {
+        /* not a pack */
+      }
+    }
+    if (fromPacks || list.every((f) => /\.woodshed$/i.test(f.name))) {
+      await refresh();
+      setNote(fromPacks ? `Added ${fromPacks} song${fromPacks > 1 ? 's' : ''} from the song pack.` : 'Those songs are already here (or the file wasn’t a Woodshed song pack).');
+      if (list.every((f) => /\.woodshed$/i.test(f.name))) return;
+    }
     const audios = list.filter((f) => /^audio\//.test(f.type) || /\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(f.name));
     const jsons = list.filter((f) => /\.json$/i.test(f.name));
     const analyses = await Promise.all(
@@ -80,14 +97,14 @@ export function ListenTab({ onOpen }: Props) {
         <button className="lt-add" onClick={() => input.current?.click()}>
           + Add recordings
         </button>
-        <input ref={input} type="file" multiple accept="audio/*,.mp3,.m4a,.wav,.json" hidden onChange={(e) => void add(e.target.files).then(() => (e.target.value = ''))} />
+        <input ref={input} type="file" multiple accept="audio/*,.mp3,.m4a,.wav,.json,.woodshed" hidden onChange={(e) => void add(e.target.files).then(() => (e.target.value = ''))} />
       </div>
       {note && <p className="lt-note">{note}</p>}
       {songs === null ? null : songs.length === 0 ? (
         <div className="lt-empty">
           <b>No recordings yet.</b>
           <p>
-            Tap <i>Add recordings</i> and choose an audio file together with its <code>.woodshed.json</code> analysis (pick both at once; several songs at a time is fine). For now the analysis is made by
+            Tap <i>Add recordings</i> and choose a <code>.woodshed</code> song pack, or an audio file together with its <code>.woodshed.json</code> analysis (pick both at once; several songs at a time is fine). For now the analysis is made by
             sending the recording to Claude; working it out inside the app is next.
           </p>
           <p className="lt-small">Recordings stay on this device. Nothing is uploaded.</p>

@@ -81,6 +81,7 @@ export function ListenPlayer(p: Props) {
     (window as unknown as { __listenEngine?: ListenEngine }).__listenEngine = engine; // for checking playback in tests
   }, [engine]);
   const togglePart = (i: number) => setPartsOn((old) => old.map((v, k) => (k === i ? !v : v)));
+  const lastTap = useRef({ part: -1, at: 0 });
   const soloPart = (i: number) => setPartsOn((old) => old.map((_, k) => k === i));
   // the notes of the parts that are on (all the notes heard, for a song without parts)
   const audible = useMemo(() => {
@@ -397,6 +398,19 @@ export function ListenPlayer(p: Props) {
         <button className={`night-btn night-menu-btn${menu ? ' on' : ''}`} onClick={() => setMenu((m) => (m ? null : 'view'))}>
           ☰ Menu
         </button>
+        <button
+          className="night-btn"
+          onClick={() => {
+            const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+            const doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
+            if (document.fullscreenElement || doc.webkitFullscreenElement) void (document.exitFullscreen?.() ?? doc.webkitExitFullscreen?.());
+            else if (el.requestFullscreen) void el.requestFullscreen().catch(() => undefined);
+            else el.webkitRequestFullscreen?.();
+          }}
+          title="Full screen, for the TV"
+        >
+          ⛶<span className="nb-label"> Full screen</span>
+        </button>
         <span className="night-title">
           {a.title}
           {prefs.speed !== 1 ? ` · ${Math.round(prefs.speed * 100)}%` : ''}
@@ -411,7 +425,13 @@ export function ListenPlayer(p: Props) {
         <div className="ls-parts" role="group" aria-label="Parts">
           <span className="ls-label">Parts</span>
           {stems.map((s, i) => (
-            <button key={s.part} className={`ls-part${partsOn[i] ? ' on' : ''}`} onClick={() => togglePart(i)} onDoubleClick={() => soloPart(i)} title={`${partLabel(s.part)}: tap to switch on or off, double-tap to hear it alone`}>
+            <button key={s.part} className={`ls-part${partsOn[i] ? ' on' : ''}`} onClick={() => {
+                // a second tap within a moment = hear this part alone (touch screens don't send double-clicks reliably)
+                const now = performance.now();
+                if (lastTap.current.part === i && now - lastTap.current.at < 380) soloPart(i);
+                else togglePart(i);
+                lastTap.current = { part: i, at: now };
+              }} title={`${partLabel(s.part)}: tap to switch on or off, double-tap to hear it alone`}>
               <span aria-hidden="true">{PART_ICONS[s.part] ?? '•'}</span> {partLabel(s.part)}
             </button>
           ))}

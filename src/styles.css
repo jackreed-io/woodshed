@@ -896,3 +896,4 @@ details.also { background: var(--panel); }
 .ls-part.on { color: #f2f0ff; background: rgba(140, 130, 255, 0.22); border-color: rgba(170, 160, 255, 0.7); text-decoration: none; }
 .ls-part.all { text-decoration: none; color: #ffd67a; border-color: rgba(255, 214, 120, 0.5); }
 @media (max-width: 700px) { .ls-part { padding: 5px 9px; font-size: 13px; } .ls-parts .ls-label { display: none; } }
+.ls-part, .ls-beat, .listen .night-btn, .listen .night-play { touch-action: manipulation; }

@@ -2,6 +2,20 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.40 — Song packs: your recordings on the iPad, from the link (15 Dec 2026)
+
+Jack: "can you get a version working on a link for me so I can use my ipad to screencast to my tv later to practice clarinet??"
+
+- **Song packs:** one `.woodshed` file holding songs with their analysis and parts. In Listen, **Add recordings** and choose the pack (on an iPad, from the Files app): the songs are copied into the app on that device. The hosted link itself stays free of recordings.
+- Jack's pack (`Woodshed-songs.woodshed`, 55 MB): all seven songs; Waters of March and Summerlude with their six parts and per-part notes.
+- The app asks the browser to **keep the library** (Safari can otherwise clear a site's storage after a few weeks unused).
+- **Full screen** button in Listen, for casting to the TV.
+- On touch screens: parts and beat buttons no longer zoom on a double tap, and a **double tap on a part** now reliably plays it alone (touch screens don't send double-clicks reliably, so the app counts the taps itself).
+- Tested at iPad size with touch: the pack adds seven songs, they're still there after a reload, the parts play and solo.
+
+![iPad: Waters of March, vocals and bass on](screenshots/listen-ipad.png)
+![iPad: the library after adding the song pack](screenshots/listen-ipad-library.png)
+
 ## v0.39 — Each part transcribed on its own; slash chords (15 Dec 2026)
 
 The next step from v0.38: notes for each separated part, not one guess at the whole mix.
