@@ -8,9 +8,6 @@ import { Keyboard } from './components/Keyboard';
 import { SheetMusic } from './components/SheetMusic';
 import { VoicingsPanel } from './components/VoicingsPanel';
 import { SubsPanel } from './components/SubsPanel';
-import { TrainerPanel } from './components/TrainerPanel';
-import { ReharmRush } from './components/ReharmRush';
-import { GamesTab } from './components/GamesTab';
 import { JamRoom } from './components/JamRoom';
 import { JamTab } from './components/JamTab';
 import { NightJam } from './components/NightJam';
@@ -26,7 +23,6 @@ import { SubId, reharmoniseSome, reharmLevel } from './theory/subs';
 import { nearestShift, sliceChart, transposeChart } from './theory/arrange';
 import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
-import { YouTubePanel } from './components/YouTubePanel';
 import { PRESETS } from './data/presets';
 import { sightLevels, sightPieceOf, sightReading } from './theory/sightread';
 import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS, registerOf, ClarinetReads, instrumentDef } from './instruments/defs';
@@ -77,7 +73,6 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [pos, setPos] = useState<Position>({ bar: 0, span: 0, beatInBar: 0, countIn: null });
   const [editing, setEditing] = useState(false);
-  const [ytControls, setYtControls] = useState<{ toggle: () => void } | null>(null);
 
   // The scrolling player is written for the first instrument that is switched on.
   const reads: ClarinetReads = settings.clarinetReads === 'c' ? 'c' : 'bb';
@@ -116,7 +111,6 @@ export function App() {
   const [lineIdx, setLineIdx] = useState(-1);
   const lineNote = lineIdx >= 0 && lineIdx < laneLine.length ? laneLine[lineIdx].midi : null;
   const [stage, setStage] = useState(false);
-  const ytBeat = useRef<number | null>(null);
 
   // The audio callbacks read the latest state through this ref.
   // ── Night Keys: the piano voicing highway ─────────────────────────────
@@ -231,10 +225,6 @@ export function App() {
   }, [band]);
 
   const togglePlay = async () => {
-    if (settings.source === 'youtube') {
-      ytControls?.toggle();
-      return;
-    }
     if (playing) {
       band.stop();
       setPlaying(false);
@@ -251,17 +241,13 @@ export function App() {
 
   /** Stop and go back to the top (the play button pauses: it carries on from the bar it stopped in). */
   const stopPlay = () => {
-    if (settings.source === 'youtube') {
-      if (playing) ytControls?.toggle();
-      return;
-    }
     band.stop();
     setPlaying(false);
     setPos({ bar: 0, span: 0, beatInBar: 0, countIn: null });
   };
 
   const selectSpan = (bar: number, span: number) => {
-    if (playing && settings.source === 'band') band.seekBar(bar);
+    if (playing) band.seekBar(bar);
     setPos({ bar, span: playing ? 0 : span, beatInBar: playing ? 0 : chart.bars[bar].spans[span].start, countIn: null });
   };
 
@@ -278,29 +264,11 @@ export function App() {
     selectSpan(bar, span);
   };
 
-  const onYouTubeBeat = useCallback(
-    (beat: number | null, isPlaying: boolean) => {
-      ytBeat.current = beat;
-      setPlaying(isPlaying);
-      if (beat === null) return;
-      if (beat < 0) setPos((p) => (p.bar === 0 && p.span === 0 && p.countIn === null && p.beatInBar === 0 ? p : { bar: 0, span: 0, beatInBar: 0, countIn: null }));
-      else setBeat(Math.floor(beat * 2) / 2);
-    },
-    [setBeat],
-  );
-
-  const switchSource = (source: 'band' | 'youtube') => {
-    band.stop();
-    setPlaying(false);
-    update({ source });
-  };
-
   const safeBar = Math.min(pos.bar, chart.bars.length - 1);
   // Smooth beat position for the scrolling player, whichever clock is running.
   const beatSource = useRef<() => number>(() => 0);
   beatSource.current = () => {
-    if (settings.source === 'youtube' && ytBeat.current !== null) return ytBeat.current;
-    const fromBand = settings.source === 'band' ? band.currentBeat() : null;
+    const fromBand = band.currentBeat();
     return fromBand ?? pos.bar * chart.beatsPerBar + pos.beatInBar;
   };
   const getBeat = useCallback(() => beatSource.current(), []);
@@ -327,7 +295,6 @@ export function App() {
     update({ instruments: INSTRUMENT_ORDER.filter((i) => next.includes(i)) });
   };
   const onHearChord = useCallback((midis: number[]) => void (midis.length === 1 ? band.playNote(midis[0]) : band.playChord(midis)), [band]);
-  const chartSymbols = useMemo(() => [...new Set(chart.bars.flatMap((b) => b.spans.map((s) => s.symbol).filter((s): s is string => !!s)))], [chart]);
   const onPanelScale = useCallback((fingerScale: number) => update({ fingerScale }), [update]);
   const onPlayNote = useCallback((midi: number) => void band.playNote(midi), [band]);
   // Stable callbacks so instrument panels only re-render when their chord changes.
@@ -430,15 +397,13 @@ export function App() {
   );
   const presetId = PRESETS.find((p) => p.text === settings.chartText)?.id ?? sightPieceOf(settings.chartText)?.id ?? '';
   const beatDots = Array.from({ length: chart.beatsPerBar }, (_, i) => i);
-  const ytWaiting = settings.source === 'youtube' && !ytControls;
 
-  const TABS: { id: Settings['tab']; label: string; hint: string }[] = [
-    { id: 'play', label: 'Play along', hint: 'Pick a song, press play, see what to play' },
-    { id: 'practice', label: 'Scales & drills', hint: 'Scales, arpeggios and finger exercises' },
-    { id: 'harmony', label: 'Chords & harmony', hint: 'Voicings and chord substitutions' },
+  const TABS: { id: Settings['tab']; label: string; short?: string; hint: string }[] = [
+    { id: 'play', label: 'Songs', hint: 'Play a song with the band: pick one, press play, see what to play' },
+    { id: 'practice', label: 'Practice', hint: 'Warm-ups, scales, arpeggios and finger exercises' },
     { id: 'jam', label: 'Jam', hint: 'Learn to improvise, alone or with friends' },
-    { id: 'listen', label: 'Listen', hint: 'Your recordings, with chords, keys and notes as they play' },
-    { id: 'games', label: 'Games', hint: 'Practice that feels like play' },
+    { id: 'listen', label: 'Recordings', short: 'Records', hint: 'Real recordings with their chords, key, parts and notes' },
+    { id: 'harmony', label: 'Chords', hint: 'How to voice the chord playing now, and richer chords for the whole song' },
   ];
 
   if (!settings.chosen || picking) {
@@ -717,7 +682,7 @@ export function App() {
   const tab = settings.tab;
   // one-line summaries for the folded sections of Play along
   const songSummary = [keyLabel(shownKey) + (settings.keyShift !== 0 && !settings.isDrill ? ` (moved from ${keyLabel(parsed.chart.key)})` : ''), looping && settings.loop ? `bars ${Math.min(settings.loop[0], settings.loop[1]) + 1}–${Math.max(settings.loop[0], settings.loop[1]) + 1}` : 'whole tune', settings.subs.length ? `reharmonised (${reharm.changes.length})` : null, settings.choruses > 0 ? `${settings.choruses}× round` : null].filter(Boolean).join(' · ');
-  const bandSummary = settings.source === 'youtube' ? 'following a YouTube video' : [style.charAt(0).toUpperCase() + style.slice(1), JAZZ_LEVELS[jazz].label.toLowerCase(), (['drums', 'bass', 'keys'] as const).filter((x) => settings.mix[x]).map((x) => (x === 'keys' ? 'piano' : x)).join(', ') || 'nobody'].join(' · ');
+  const bandSummary = [style.charAt(0).toUpperCase() + style.slice(1), JAZZ_LEVELS[jazz].label.toLowerCase(), (['drums', 'bass', 'keys'] as const).filter((x) => settings.mix[x]).map((x) => (x === 'keys' ? 'piano' : x)).join(', ') || 'nobody'].join(' · ');
   const fitSummary = [LAYERS.filter((l) => settings.layers.includes(l.id)).map((l) => l.label.toLowerCase()).join(', ') || 'nothing', settings.labelMode === 'names' ? 'note names' : 'numbers'].join(' · ');
   const showTransport = tab === 'play' || tab === 'practice';
 
@@ -848,7 +813,10 @@ export function App() {
       <nav className="tabs" aria-label="Sections">
         {TABS.map((t) => (
           <button key={t.id} className={`tab${tab === t.id ? ' on' : ''}`} onClick={() => goTab(t.id)} title={t.hint}>
-            <b>{t.label}</b>
+            <b>
+              <span className="tab-long">{t.label}</span>
+              <span className="tab-short">{t.short ?? t.label}</span>
+            </b>
             <small>{t.hint}</small>
           </button>
         ))}
@@ -856,7 +824,7 @@ export function App() {
 
       {showTransport && (
         <div className="now">
-          <button className={`play${playing ? ' playing' : ''}`} onClick={togglePlay} disabled={ytWaiting} aria-label={playing ? 'Stop' : 'Play'}>
+          <button className={`play${playing ? ' playing' : ''}`} onClick={togglePlay} aria-label={playing ? 'Stop' : 'Play'}>
             {playing ? '■' : '▶'}
           </button>
           <div className="now-chord">
@@ -975,26 +943,7 @@ export function App() {
                     </div>
                   </details>
                 )}
-                <details className="more">
-                  <summary>Use a YouTube video instead</summary>
-                  <label className={`check${settings.source === 'youtube' ? ' on' : ''}`}>
-                    <input type="checkbox" checked={settings.source === 'youtube'} onChange={() => switchSource(settings.source === 'youtube' ? 'band' : 'youtube')} />
-                    Follow a YouTube video (you type its chords into the song)
-                  </label>
-                </details>
               </div>
-              {settings.source === 'youtube' && (
-                <YouTubePanel
-                  url={settings.youtubeUrl}
-                  barOneAt={settings.barOneAt}
-                  tempo={tempo}
-                  onUrl={(youtubeUrl) => update({ youtubeUrl, barOneAt: 0 })}
-                  onBarOneAt={(barOneAt) => update({ barOneAt: Math.max(0, barOneAt) })}
-                  onTempo={(t) => update({ tempo: t })}
-                  onBeat={onYouTubeBeat}
-                  onControls={setYtControls}
-                />
-              )}
               </Fold>
             </section>
 
@@ -1070,8 +1019,34 @@ export function App() {
 
         {tab === 'practice' && (
           <>
+            {lead.id === 'clarinet' && (
+              <div className="quick-start">
+                <button
+                  className="qs-card"
+                  onClick={() => {
+                    enterNight();
+                    startWarmup(settings.sessionLevel);
+                  }}
+                >
+                  <span aria-hidden="true">🌅</span>
+                  <b>Quick warm-up</b>
+                  <small>Four short warm-ups with the band, about three minutes. Opens full screen.</small>
+                </button>
+                <button
+                  className="qs-card"
+                  onClick={() => {
+                    enterNight();
+                    loadSessionStep(settings.sessionLevel, dayNumber(new Date()), 0, true, 'session');
+                  }}
+                >
+                  <span aria-hidden="true">📅</span>
+                  <b>Today’s session</b>
+                  <small>Warm-up, scale of the day, a study, a tune to read and one to riff on. Moves on by itself.</small>
+                </button>
+              </div>
+            )}
             <p className="tab-intro">
-              Pick what to practise and a key, then press play.{lead.view === 'clarinet' ? ' Every note shows its fingering.' : isPiano ? ' Finger numbers are shown for each hand.' : ''}
+              Or build your own drill: pick what to practise and a key, then press play.{lead.view === 'clarinet' ? ' Every note shows its fingering.' : isPiano ? ' Finger numbers are shown for each hand.' : ''}
             </p>
             {laneAndSheet}
           </>
@@ -1079,7 +1054,7 @@ export function App() {
 
         {tab === 'harmony' && (
           <>
-            <p className="tab-intro">Voicings for the chord playing now in “{chart.title}”, and ways to reharmonise the whole song.</p>
+            <p className="tab-intro">How to play the chord sounding now in “{chart.title}” on piano or guitar, and richer chords for the whole song (the band, the chart and every view follow).</p>
             <VoicingsPanel
               symbol={current.symbol}
               tab={settings.voicingTab}
@@ -1129,25 +1104,6 @@ export function App() {
           />
         )}
 
-        {tab === 'games' && (
-          <>
-            <GamesTab
-              nightName={lead.view === 'keyboard' ? 'Night Keys' : `Night ${lead.short.toLowerCase()}`}
-              onNight={enterNight}
-              onWarmup={
-                lead.id === 'clarinet'
-                  ? () => {
-                      enterNight();
-                      startWarmup(settings.sessionLevel);
-                    }
-                  : undefined
-              }
-              render={(id) =>
-                id === 'voicing' ? <TrainerPanel chartSymbols={chartSymbols} onHear={onHearChord} defaultInstrument={lead.id === 'guitar' || lead.id === 'bass' ? 'guitar' : 'piano'} /> : <ReharmRush key={id} mode={id === 'ear' ? 'ear' : 'remix'} />
-              }
-            />
-          </>
-        )}
       </main>
 
       <footer>Woodshed · chords are in concert pitch · tap any note, key or dot to hear it</footer>

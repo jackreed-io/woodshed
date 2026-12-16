@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseChart } from '../src/theory/chart';
 import { reharmonise } from '../src/theory/subs';
-import { grade, makePrompt, randomSymbol } from '../src/theory/trainer';
 
 const chords = (text: string, ids: Parameters<typeof reharmonise>[1]) =>
   reharmonise(parseChart(text).chart, ids).chart.bars.map((b) => b.spans.map((s) => s.symbol).join(' ')).join(' | ');
@@ -41,29 +40,6 @@ describe('substitutions', () => {
 function parseChartChordOk(symbol: string) {
   return parseChart(`| ${symbol} |`).warnings.length === 0;
 }
-
-describe('voicing trainer', () => {
-  it('grades by pitch classes and bottom note, in any octave', () => {
-    const p = makePrompt('G7', 'piano', 'rootless-b')!; // F A B E
-    expect(grade(p.target, p.target).correct).toBe(true);
-    expect(grade(p.target, p.target.map((m) => m + 12)).correct).toBe(true);
-    const wrongBass = grade(p.target, [64, 65, 69, 71]); // E on the bottom
-    expect(wrongBass.correct).toBe(false);
-    expect(wrongBass.bassOk).toBe(false);
-    const missing = grade(p.target, [65, 69, 71]);
-    expect(missing.missing).toEqual([4]);
-    expect(grade(p.target, [65, 69, 71, 76, 61]).wrong).toEqual([61]);
-  });
-  it('makes prompts for piano and guitar from random chords', () => {
-    let seed = 1;
-    const rand = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-    for (let i = 0; i < 40; i++) {
-      const s = randomSymbol(rand);
-      expect(makePrompt(s, 'piano', 'rootless-a'), s).not.toBeNull();
-      expect(makePrompt(s, 'guitar', 'shell6'), s).not.toBeNull();
-    }
-  });
-});
 
 describe('reharm rush helpers', () => {
   it('offers every substitution that changes a bar, and swaps just that bar', async () => {

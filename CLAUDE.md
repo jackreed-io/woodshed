@@ -4,6 +4,8 @@ Jam-along practice aid (see README.md and docs/VISION.md for the why).
 
 ## Ground rules
 
+- **Five tabs:** Songs (id `play`), Practice (`practice`, with the Quick warm-up and Today's session cards for clarinet), Jam, Recordings (`listen`), Chords (`harmony`). The YouTube follow mode and the Games tab were cut in v0.42 (they're in git history); a saved `tab: 'games'` loads as Practice. Keep the app this size: ask before adding a tab.
+
 - **Concert pitch is the source of truth.** Charts and chord symbols are stored in concert pitch. Each instrument translates with `writtenContext()` (`written = concert + transpose`). Never store written-pitch harmony.
 - **The chart text is the song as written.** Playing it in another key or looping some bars happens after parsing (`src/theory/arrange.ts`: `transposeChart`, `sliceChart`), then reharmonisation; nothing rewrites the text.
 - **Theory code stays pure.** `src/theory/`, `src/instruments/` (except components) and `src/audio/patterns.ts` have no DOM or audio imports and are unit-tested. New musical behaviour gets a test.

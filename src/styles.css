@@ -436,8 +436,9 @@ footer { text-align: center; color: #6f7686; font-size: 12px; padding: 22px 8px 
 .inst-switch small { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
 .inst-switch b { font-size: 16px; }
 .inst-switch:hover { border-color: var(--accent); }
-.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 4px 0 12px; }
+.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 4px 0 12px; }
 .tab { text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; display: grid; gap: 2px; color: var(--muted); }
+.tab-short { display: none; }
 .tab b { color: var(--text); font-size: 15px; }
 .tab small { display: none; }
 .tab.on { border-color: var(--accent); background: rgba(242, 184, 75, 0.1); box-shadow: inset 0 -3px 0 var(--accent); }
@@ -473,8 +474,10 @@ details.also { background: var(--panel); }
 .ic-what { color: var(--muted); font-size: 14px; line-height: 1.45; }
 .stage .tabs, .stage .tab-intro { display: none; }
 @media (max-width: 700px) {
-  .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .tab { padding: 8px 4px; font-size: 13px; }
+  .tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .tab { padding: 9px 2px; font-size: 12px; letter-spacing: -0.01em; }
+  .tab-long { display: none; }
+  .tab-short { display: inline; }
   .tab small { display: none; }
   .song-pick select { min-width: 0; flex: 1; }
 }
@@ -897,3 +900,12 @@ details.also { background: var(--panel); }
 .ls-part.all { text-decoration: none; color: #ffd67a; border-color: rgba(255, 214, 120, 0.5); }
 @media (max-width: 700px) { .ls-part { padding: 5px 9px; font-size: 13px; } .ls-parts .ls-label { display: none; } }
 .ls-part, .ls-beat, .listen .night-btn, .listen .night-play { touch-action: manipulation; }
+
+/* Practice: one tap into a ready-made routine */
+.quick-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 4px; }
+.qs-card { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; text-align: left; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; transition: border-color 120ms, transform 120ms; }
+.qs-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.qs-card > span { grid-row: 1 / 3; font-size: 28px; }
+.qs-card b { font-size: 16px; }
+.qs-card small { opacity: 0.75; line-height: 1.35; }
+

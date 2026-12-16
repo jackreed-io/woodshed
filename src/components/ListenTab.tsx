@@ -91,8 +91,8 @@ export function ListenTab({ onOpen }: Props) {
     <section className="listen-tab">
       <div className="lt-head">
         <div>
-          <h2>Listen</h2>
-          <p>Your own recordings, with the chords, the key and every note running along as they play. Follow the chords like Chordify, or watch the notes fall onto a keyboard with each chord and key change named.</p>
+          <h2>Recordings</h2>
+          <p>Real recordings, with the chords and key named as they play. Watch the chords, watch the notes fall onto a keyboard, or play the melody along on your own instrument.</p>
         </div>
         <button className="lt-add" onClick={() => input.current?.click()}>
           + Add recordings

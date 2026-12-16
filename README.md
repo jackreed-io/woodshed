@@ -1,6 +1,6 @@
 # Woodshed
 
-**See what to play, while you play.** A jam-along practice aid: follow a chord chart (with the built-in band or any YouTube video) and, for the instrument in your hands, see the right notes on a staff, colour-coded by their job in the chord, with fingerings.
+**See what to play, while you play.** A jam-along practice aid: follow a chord chart with the built-in band, or a real recording with its chords and notes named and, for the instrument in your hands, see the right notes on a staff, colour-coded by their job in the chord, with fingerings.
 
 ![Woodshed full-screen practice view: a G major drill in 3rds for B♭ clarinet, with lane, fingerings and sheet music](docs/screenshots/stage-clarinet.png)
 
@@ -17,7 +17,7 @@
 - **Night Keys** — full-screen 3D piano highway: voicings roll towards the keys, coloured per chord, shaped per chord tone, with the tune, note names, fingering and the current cadence and its key overlaid. Voicings can shuffle. The keys run up the road as lanes, the keyboard zooms to the tune, note names ride on the notes, and a View panel switches road look, camera height, colour (per chord or per note job), what each note carries, beams and key dimming.
 - **Bye Bye Blackbird** (1926, US public domain) with melody; **Jazz ballad** band feel; recorded drum kit; band volume sliders.
 
-- **Instrument-first layout** — welcome screen, then four tabs: Play along, Scales & drills, Chords & harmony, Games.
+- **Instrument-first layout** — welcome screen, then five tabs: Songs, Practice, Jam, Recordings, Chords.
 - **Reharm Rush** — substitutions as a rhythm game with the band (Remix and Ear modes).
 
 - **Piano track** — finger numbers for every note (both hands), right/left/both-hands modes, grand staff, left-hand chord roots for tunes, five-finger and broken-triad beginner drills.
@@ -46,7 +46,6 @@ See [docs/DEVLOG.md](docs/DEVLOG.md) for what each update added, with pictures.
 
 - **Chord charts in concert pitch** — plain-text format (chords and melody), ten starter charts, live editor with error messages.
 - **Built-in backing band** — drums, bass and keys that follow the chart in four feels (swing, blues shuffle, straight 8ths, bossa), any tempo, count-in, per-part mute, click.
-- **YouTube follow mode** — paste a link, slow it down, tap the tempo, tap "Bar 1 starts now", and the chart follows the video (including when you scrub).
 - **"What to show" checkboxes** — chord tones (arpeggio), guide tones, chord scale (the mode that fits each chord), key scale, major/minor pentatonic, blues scale. Mix freely; chord tones keep their colour inside a scale.
 - **Instruments, several at once**
   - **B♭ clarinet** — everything transposed for you (the band plays A7, you read B7), staff notation, and a fingering diagram under every note, E3–G6, with common alternates.

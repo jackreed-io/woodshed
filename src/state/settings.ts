@@ -51,8 +51,8 @@ export interface Settings {
   labelMode: LabelMode;
   mix: Mix;
   countIn: boolean;
-  source: 'band' | 'youtube';
-  youtubeUrl: string;
+  /** Where the music comes from: the built-in band (a YouTube mode was cut in v0.42; Recordings replaced it). */
+  source: 'band';
   /** Video time (seconds) at which bar 1 of the chart starts. */
   barOneAt: number;
   /** Show the chart in concert pitch or as read by the first transposing instrument. */
@@ -90,7 +90,7 @@ export interface Settings {
   /** Has the player picked their instrument yet (shows the welcome screen until then). */
   chosen: boolean;
   /** Which part of the app is open. */
-  tab: 'play' | 'practice' | 'harmony' | 'jam' | 'listen' | 'games';
+  tab: 'play' | 'practice' | 'harmony' | 'jam' | 'listen';
   /** Jam Room: who is playing what, and how much help each gets. */
   jamPlayers: { part: string; help: 'roots' | 'chord' | 'scale'; notes?: 'staff' | 'boxes'; show?: 'fits' | 'tune'; fingers?: boolean }[];
   /** The song chart, kept while a drill is loaded in its place. */
@@ -124,7 +124,6 @@ export const DEFAULT_SETTINGS: Settings = {
   mix: { drums: true, bass: true, keys: true, click: false, melody: true },
   countIn: true,
   source: 'band',
-  youtubeUrl: '',
   barOneAt: 0,
   chartPitch: 'concert',
   lineKind: 'melody',
@@ -168,7 +167,8 @@ function load(): Settings {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const saved = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...saved, mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) }, drill: { ...DEFAULT_DRILL, ...(saved.drill ?? {}) }, night: { ...DEFAULT_SETTINGS.night, ...(saved.night ?? {}), view: cleanView(saved.night?.view), jam: cleanJam(saved.night?.jam) }, levels: { ...DEFAULT_LEVELS, ...(saved.levels ?? {}) } };
+    const tab = (saved.tab as string) === 'games' ? 'practice' : saved.tab ?? DEFAULT_SETTINGS.tab;
+    return { ...DEFAULT_SETTINGS, ...saved, tab, source: 'band', mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) }, drill: { ...DEFAULT_DRILL, ...(saved.drill ?? {}) }, night: { ...DEFAULT_SETTINGS.night, ...(saved.night ?? {}), view: cleanView(saved.night?.view), jam: cleanJam(saved.night?.jam) }, levels: { ...DEFAULT_LEVELS, ...(saved.levels ?? {}) } };
   } catch {
     // Storage can be unavailable (private mode, sandboxed previews) — just use defaults.
     return DEFAULT_SETTINGS;

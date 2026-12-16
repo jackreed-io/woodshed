@@ -2,7 +2,7 @@
 
 ## v0.1 — the core loop ✅ (Dec 2026)
 
-Chart → follow it with the band or a YouTube video → see notes, notation and fingerings for clarinet, guitar, bass and keys → choose what to show with checkboxes. See the README for the full list.
+Chart → follow it with the band (or follow a real recording in Recordings) → see notes, notation and fingerings for clarinet, guitar, bass and keys → choose what to show with checkboxes. See the README for the full list.
 
 ## v0.2 — the play-along lane ✅ (Dec 2026)
 
@@ -34,7 +34,7 @@ Open on the night views: which guitar layout to keep as the default (Tab or High
 
 **Jam, not yet here (v0.28):** Echo on guitar, bass and piano; Echo or the tune inside a Jam Room panel; phones as per-player screens or a remote; listening through the microphone to say whether a phrase was right; per-player range and neck position; more Jam Room instruments (cello, trombone, voice).
 
-**Navigation, next steps (audit 8 Dec):** a shorter Play along page on phones (two columns on wide screens, "Notes that fit" folded); merge the Chords & harmony substitution list with the Reharmonise levels; (Games tab regrouped in v0.24.)
+**Navigation, next steps (audit 8 Dec):** a shorter Play along page on phones (two columns on wide screens, "Notes that fit" folded); merge the Chords & harmony substitution list with the Reharmonise levels; (v0.42: five tabs, Games and the YouTube follow mode cut.)
 
 **Reading in C and the sheet view, not yet here:** check the little-finger key drawings against a printed chart; the Sheet view for guitar (tab) and Night Keys; more than one bar per line on a phone; a clef on the scrolling staff; alternate fingerings in the night view (the book's "or" fingerings); pieces written for guitar keys (E, A, D, G) so a clarinet read in C can drill the fingerings jams actually use.
 
@@ -67,7 +67,7 @@ Mic listening is parked. Next up: **guitar track** (scale and arpeggio box shape
 1. **It listens (clarinet first).** Microphone pitch detection → tuner, live "you're playing ___" on the lane and fingering chart, right/wrong colouring, then **wait mode** (the lane pauses until you play the note) and a per-chorus score.
 2. **Lane interactions.** Tap the lane to jump there, drag to loop a few bars, tempo trainer (start slow, +5 bpm each pass), swing-aware note positions.
 3. **Direct iReal Pro import.** Paste an `irealb://` link or load a playlist file → the standards library, chords only. (iReal Pro's own MusicXML export already imports today.)
-4. **Chart library.** Save, rename and search your charts; remember tempo and bar-1 offset per YouTube video.
+4. **Chart library.** Save, rename and search your charts; remember tempo and key per chart.
 5. **MIDI keyboard input** for keys — same feedback and wait mode without the mic.
 6. **Falling-notes keyboard view** with the chord name always shown, driven by the same lane data.
 7. **Guide-tone targets** — hit the 3rd/7th on each change, graded (needs #1).
@@ -90,7 +90,6 @@ Make it the app that's open during every practice session.
 - [ ] Loop a range of bars; practice-tempo ramp (start slow, speed up each chorus)
 - [ ] Better band: sampled piano/bass/drums, more styles (funk, ballad, 12/8, latin), volume sliders
 - [ ] More instruments: alto/tenor sax, trumpet, flute, ukulele (each needs a transposition + fingering table)
-- [ ] Per-video memory of tempo and bar-1 position for YouTube tracks
 - [ ] Install as an app / work offline; deploy to a real URL
 
 ## Phase 2 — it listens
@@ -129,4 +128,3 @@ Make it the app that's open during every practice session.
 - No repeats/codas in the chart format (write the form out; the chart loops).
 - One alternate set of clarinet fingerings; no trill or extended-altissimo fingerings.
 - The JS bundle is large (~470 KB gzipped) because notation and audio libraries load up front; split later.
-- YouTube mode was tested in a desktop browser engine, not yet on a phone.

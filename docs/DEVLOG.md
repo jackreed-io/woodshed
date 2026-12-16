@@ -2,6 +2,24 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.42 — Simpler: five tabs, less to wade through (16 Dec 2026)
+
+A clean-out to make the app easier to find your way around.
+
+- **Five tabs, named for what you do there:** **Songs** (play a tune with the band) · **Practice** · **Jam** · **Recordings** · **Chords**. On a phone they sit in one row.
+- **Practice opens with two one-tap starts** (clarinet): **Quick warm-up** (about three minutes) and **Today's session** (warm-up, scale, study, a tune to read, one to riff on). Below them, build your own drill as before.
+- **Cut:**
+  - **Following a YouTube video.** It needed you to type the song's chords in by hand; Recordings does this properly now.
+  - **The Games tab** and its three harmony games (Reharm Rush, Name That Swap, Voicing Builder). The quick warm-up that lived there moved to Practice.
+- **Chords** (was "Chords & harmony") keeps the piano and guitar voicings for the chord sounding now, and the richer-chords options for the whole song.
+- If the app was last left on Games, it now opens on Practice.
+
+![Five tabs: Songs](screenshots/v42-songs.png)
+![Practice: quick warm-up and today's session up top](screenshots/v42-practice.png)
+![Chords](screenshots/v42-chords.png)
+![On a phone: all five tabs in one row](screenshots/v42-tabs-phone.png)
+![Practice on a phone](screenshots/v42-practice-phone.png)
+
 ## v0.41 — Play along with a recording, on your instrument (16 Dec 2026)
 
 The last step on the Listen path so far: play a part of the real recording on your own instrument.

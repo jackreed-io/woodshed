@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { compVoicing, eventsForStep } from '../src/audio/patterns';
-import { beatAtVideoTime, parseYouTubeId, tempoFromTaps } from '../src/audio/youtube';
 import { parseChart } from '../src/theory/chart';
 import { parseChord } from '../src/theory/chords';
 import { PRESETS } from '../src/data/presets';
@@ -90,37 +89,6 @@ describe('a more musical band', () => {
       if (i % 2 === 0) expect(ev.ride).toBeGreaterThan(0);
       expect(Boolean(ev.hatFoot)).toBe(i === 2 || i === 6);
     }
-  });
-});
-
-describe('youtube helpers', () => {
-  it('extracts video ids from the usual URL shapes', () => {
-    const id = 'dQw4w9WgXcQ';
-    for (const url of [
-      id,
-      `https://www.youtube.com/watch?v=${id}`,
-      `https://youtu.be/${id}?t=30`,
-      `https://m.youtube.com/watch?feature=share&v=${id}`,
-      `https://www.youtube.com/embed/${id}`,
-      `https://www.youtube.com/shorts/${id}`,
-      `youtube.com/watch?v=${id}&list=abc`,
-      `https://music.youtube.com/watch?v=${id}`,
-    ]) {
-      expect(parseYouTubeId(url), url).toBe(id);
-    }
-    expect(parseYouTubeId('https://example.com/watch?v=' + id)).toBeNull();
-    expect(parseYouTubeId('not a link')).toBeNull();
-  });
-
-  it('maps video time to beats', () => {
-    expect(beatAtVideoTime(10, 120, 10)).toBe(0);
-    expect(beatAtVideoTime(12, 120, 10)).toBe(4); // one 4/4 bar later at 120 bpm
-    expect(beatAtVideoTime(9, 120, 10)).toBe(-2);
-  });
-
-  it('derives tempo from taps', () => {
-    expect(tempoFromTaps([0, 500, 1000, 1500])).toBe(120);
-    expect(tempoFromTaps([0, 500])).toBeNull();
   });
 });
 
