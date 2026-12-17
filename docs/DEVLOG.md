@@ -2,6 +2,45 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.43 — Loop by dragging, drag the music, wider necks, more to read (17 Dec 2026)
+
+From playing clarinet and piano last night.
+
+**Looping, the easy way**
+- **The whole chart, to drag across.** Under Songs → Key, loop, reharmonise, the bar-number boxes are gone: the song is laid out as bars with their chords. Press on a bar and drag across others to loop them; tap one bar to loop just that bar; *Whole tune* lets go. The bar playing now is outlined.
+- **In the night views (clarinet, guitar, bass, Night Keys): pause and the chart appears** over the top of the road, to drag across the same way. Chords are shown the way you read them (B♭ clarinet sees G where the piano sees F). × folds it down to a small *Loop some bars* button, and it remembers.
+
+**Pause, then drag the music**
+- Paused, **drag the road** (mouse, pen or finger) to slide the music back and forth. The fingerings, note names and chord names follow whatever is under the play line, so you can look up any note in the tune. Let go and play carries on from there.
+- **Tap the road** to pause or play.
+
+**Guitar and bass: more of the neck**
+- Menu → Practice → *Where on the neck* now has **One hand position / 2 positions / 3 positions**. Three positions from the 3rd fret covers frets 3–15. If the span would run off the neck it starts lower.
+- **Roots and 5ths**, a new choice under *Notes*: each chord's root and its 5th above and below. The bass player's home base; works for anyone.
+
+**Sight-reading: more at every level**
+- **New pieces**, made fresh from each level's notes: eight bars, a plain progression, moving mostly by step, ending on the home note. Levels 4 and 5 put the second line over the break. Tested on 600 of them for range and shape.
+- **Next and Back stay in your level.** Next goes through the level's pieces, then on into new ones (the button says *New ▸*). The counter reads *Level 2 · 4 of 9* or *Level 2 · new*.
+- **Swipe up on the music for the next piece, down to go back.**
+- Menu → Pieces has a **✦ A new piece** button at the end of every level.
+
+**Learn it in pieces**
+- **🧩 In pieces** (next to Read it / Riff on it) cuts the tune into pieces, A, B, C, D (two bars each in an eight-bar piece, four in a 16-bar tune), then strings them together: A+B, C+D, the whole tune, then **Riff on it** over the same band.
+- Tap a step and it loops. Mark it **✓ Learned** or **★ Comfortable** (comfortable moves on to the next step). Your marks are kept for each piece on this device.
+- A new piece on the stand while learning starts at its first piece.
+
+![Songs: drag across the bars to loop them](screenshots/v43-songs-loop.png)
+![Night clarinet, paused: the chart to loop, read in B♭](screenshots/v43-night-loop.png)
+![Night Keys, paused: bars 9–12 looped](screenshots/v43-keys-loop.png)
+![Dragging the music while paused](screenshots/v43-drag.png)
+![Guitar: three hand positions, frets 3–15](screenshots/v43-guitar-3pos.png)
+![Bass: roots and 5ths over two positions](screenshots/v43-bass-roots-fifths.png)
+![Learn it in pieces: Ode to Joy, A to D, then joined](screenshots/v43-learn.png)
+![A new level 2 piece](screenshots/v43-new-piece.png)
+![Menu → Pieces: a new piece at every level](screenshots/v43-pieces-menu.png)
+![On a phone](screenshots/v43-learn-phone.png)
+![Loop chart on a phone](screenshots/v43-songs-loop-phone.png)
+
 ## v0.42 — Simpler: five tabs, less to wade through (16 Dec 2026)
 
 A clean-out to make the app easier to find your way around.

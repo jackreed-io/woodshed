@@ -90,3 +90,32 @@ describe('sight-reading pieces', () => {
     expect(parseChart(piece('sr-greensleeves').text).chart.bars).toHaveLength(33);
   });
 });
+
+import { newPiece, newPieceOf, sightById } from '../src/theory/sightread';
+
+describe('new pieces at every level', () => {
+  const bounds: Record<number, [number, number]> = { 1: [60, 67], 2: [52, 67], 3: [52, 70], 4: [52, 79], 5: [52, 91] };
+  it('are clean eight-bar charts inside the notes each level teaches, ending on the home note', () => {
+    for (const level of [1, 2, 3, 4, 5] as const)
+      for (let seed = 1; seed <= 120; seed++) {
+        const x = newPiece(level, seed);
+        const { chart, warnings } = parseChart(x.text);
+        expect(warnings, `${level}/${seed}`).toEqual([]);
+        expect(chart.bars.length, `${level}/${seed}`).toBe(8);
+        const [lo, hi] = range(x.text);
+        expect(lo, `${level}/${seed}\n${x.text}`).toBeGreaterThanOrEqual(bounds[level][0]);
+        expect(hi, `${level}/${seed}\n${x.text}`).toBeLessThanOrEqual(bounds[level][1]);
+        if (level >= 4) expect(hi, `${level}/${seed}`).toBeGreaterThan(70);
+        const last = chart.melody[chart.melody.length - 1];
+        expect(last.start + last.beats).toBe(32);
+        expect((last.midi - Note.chroma(chart.key.tonic)! + 120) % 12, `${level}/${seed}`).toBe(0);
+      }
+  });
+  it('are the same piece every time for the same level and number, and come back from their chart text', () => {
+    expect(newPiece(3, 42).text).toBe(newPiece(3, 42).text);
+    expect(newPiece(3, 42).text).not.toBe(newPiece(3, 43).text);
+    expect(newPieceOf(newPiece(2, 7).text)?.id).toBe('new-2-7');
+    expect(sightById('new-5-9', 'c')?.text).toBe(newPiece(5, 9).text);
+    expect(sightPieceOf(newPiece(1, 3).text)?.id).toBe('new-1-3');
+  });
+});

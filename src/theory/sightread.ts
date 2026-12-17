@@ -27,8 +27,8 @@ export interface SightPiece {
   kind: PieceKind;
 }
 
-export type PieceKind = 'warmup' | 'study' | 'tune' | 'blues';
-export const KIND_LABELS: Record<PieceKind, string> = { warmup: 'warm-up', study: 'study', tune: 'tune', blues: 'blues' };
+export type PieceKind = 'warmup' | 'study' | 'tune' | 'blues' | 'new';
+export const KIND_LABELS: Record<PieceKind, string> = { warmup: 'warm-up', study: 'study', tune: 'tune', blues: 'blues', new: 'new' };
 
 const LEVEL_WORDS: Record<SightPiece['level'], string> = {
   1: 'First notes: left hand ({C} to {G})',
@@ -651,4 +651,167 @@ export const sightLevels = (reads: SightReads): Record<number, string> => Object
 export const SIGHT_LEVELS = sightLevels('bb');
 
 /** The piece this chart text is (in either wording), if it is one of them. */
-export const sightPieceOf = (chartText: string): SightPiece | undefined => LISTS.bb.find((x) => x.text === chartText) ?? LISTS.c.find((x) => x.text === chartText);
+export const sightPieceOf = (chartText: string): SightPiece | undefined => LISTS.bb.find((x) => x.text === chartText) ?? LISTS.c.find((x) => x.text === chartText) ?? newPieceOf(chartText);
+
+// ── New pieces, made fresh at each level ───────────────────────────────
+//
+// Every level has more to read than the pieces written out above: a short
+// piece (two lines of four bars) is made from the level's own notes, with a
+// plain progression under it. The same level and number always make the same
+// piece, so it can be stored in the chart text and come back.
+
+/** Written keys (as the clarinet reads), the stretch of notes, and the tempo for each level. */
+const NEW_LEVELS: Record<SightPiece['level'], { keys: number[]; lines: [number, number][]; tempo: number; cells: string[] }> = {
+  // written MIDI bounds per line; keys as written tonic pitch classes (0 = C, 7 = G, 5 = F, 2 = D)
+  1: { keys: [0], lines: [[60, 67], [60, 67]], tempo: 72, cells: ['h h', 'q q h', 'w', 'q q q q', 'h q q'] },
+  2: { keys: [0, 7], lines: [[52, 67], [55, 67]], tempo: 76, cells: ['h h', 'q q h', 'q q q q', 'h q q', 'dh q', 'q h q'] },
+  3: { keys: [0, 7, 5], lines: [[52, 70], [55, 70]], tempo: 84, cells: ['q q h', 'q q q q', 'h q q', 'dh q', 'e e q h', 'q e e h', 'q q e e q'] },
+  4: { keys: [0, 7, 5], lines: [[55, 72], [69, 79]], tempo: 88, cells: ['q q h', 'q q q q', 'dh q', 'e e q h', 'q e e h', 'q q e e q', 'e e e e h'] },
+  5: { keys: [0, 7, 5, 2], lines: [[55, 79], [67, 86]], tempo: 96, cells: ['q q q q', 'e e q h', 'q e e h', 'q q e e q', 'e e e e h', 'q e e e e q', 'e e q e e q'] },
+};
+
+/** Chord progressions, as [semitones above the tonic, quality] per bar. The second line always comes home. */
+const FIRST_LINES: [number, string][][] = [
+  [[0, ''], [5, ''], [7, '7'], [0, '']],
+  [[0, ''], [9, 'm'], [2, 'm'], [7, '7']],
+  [[0, ''], [0, ''], [5, ''], [7, '7']],
+  [[0, ''], [4, 'm'], [5, ''], [7, '7']],
+];
+const SECOND_LINES: [number, string][][] = [
+  [[0, ''], [5, ''], [7, '7'], [0, '']],
+  [[9, 'm'], [2, 'm'], [7, '7'], [0, '']],
+  [[5, ''], [0, ''], [7, '7'], [0, '']],
+  [[2, 'm'], [7, '7'], [0, ''], [0, '']],
+];
+const QUALITY_TONES: Record<string, number[]> = { '': [0, 4, 7], m: [0, 3, 7], '7': [0, 4, 7, 10] };
+const STYLES = ['straight', 'swing', 'bossa', 'ballad'] as const;
+
+/** A small seeded random number generator (mulberry32), so a level and number always make the same piece. */
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const NEW_TITLE = /^New piece no\. (\d+) \(level ([1-5])\)$/;
+export const NEW_ID = /^new-([1-5])-(\d+)$/;
+export const newPieceId = (level: number, seed: number) => `new-${level}-${seed}`;
+
+/**
+ * A new piece to read at a level: eight bars in one of the level's keys, made
+ * only of the notes that level has taught (as the clarinet reads them), moving
+ * mostly by step with the odd skip to a chord note, and ending on the home note.
+ * Levels 4 and 5 put the second line over the break.
+ */
+export function newPiece(level: SightPiece['level'], seed: number, reads: SightReads = 'bb'): SightPiece {
+  const L = NEW_LEVELS[level];
+  const rnd = seeded(seed * 7919 + level * 104729);
+  const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)];
+  const tonic = pick(L.keys); // written
+  const concertKeyName = tonicFor(tonic - 2, 'major');
+  const concertKey = parseKey(concertKeyName)!;
+  const scale = MAJOR.map((x) => (tonic + x) % 12);
+  const progression = [pick(FIRST_LINES), pick(SECOND_LINES)];
+  const style = level === 1 ? 'ballad' : pick(STYLES);
+
+  const chordName = ([up, q]: [number, string]) => {
+    const pc = (tonic - 2 + up + 120) % 12;
+    return `${spellPcInKey(pc, concertKey)}${q}`;
+  };
+  const noteName = (written: number) => {
+    const concert = written - 2;
+    const name = spellPcInKey(concert, concertKey);
+    return `${name}${octaveForSpelling(concert, name)}`;
+  };
+
+  const rows: string[] = [];
+  let prev = -1;
+  progression.forEach((line, li) => {
+    const [lo, hi] = L.lines[li];
+    const pool: number[] = [];
+    for (let m = lo; m <= hi; m++) if (scale.includes(m % 12)) pool.push(m);
+    const home = pool.filter((m) => m % 12 === tonic);
+    // where this line starts: near the last note, or (over the break) up in the upper register
+    let at: number;
+    if (prev < 0) at = pool.indexOf(home[0]) >= 0 ? pool.indexOf(home[Math.floor(home.length / 2)] ?? home[0]) : Math.floor(pool.length / 2);
+    else if (level >= 4 && li === 1) at = pool.findIndex((m) => m >= (level === 4 ? 72 : 76));
+    else at = pool.reduce((best, m, i) => (Math.abs(m - prev) < Math.abs(pool[best] - prev) ? i : best), 0);
+    if (at < 0) at = 0;
+    const bars: string[] = [];
+    line.forEach((ch, bi) => {
+      const last = li === 1 && bi === 3;
+      const tones = QUALITY_TONES[ch[1]].map((x) => (tonic + ch[0] + x) % 12);
+      const isChordTone = (m: number) => tones.includes(m % 12);
+      const cell = (last ? 'w' : pick(L.cells)).split(' ');
+      const slots: string[] = [];
+      let first = true;
+      const next = (): number => {
+        if (first) {
+          first = false;
+          // land on a chord note near where the line is
+          const near = pool.map((m, i) => ({ m, i })).filter((x) => isChordTone(x.m) && Math.abs(x.i - at) <= 3);
+          if (near.length) at = pick(near).i;
+        } else {
+          const r = rnd();
+          const toCentre = at < pool.length / 3 ? 1 : at > (2 * pool.length) / 3 ? -1 : rnd() < 0.5 ? 1 : -1;
+          if (r < 0.62) at += toCentre;
+          else if (r < 0.82) at += 2 * toCentre;
+          else if (r < 0.9) at += 0;
+          else at -= toCentre;
+        }
+        at = Math.max(0, Math.min(pool.length - 1, at));
+        return pool[at];
+      };
+      for (const c of cell) {
+        if (last) {
+          // home: the tonic nearest the line
+          const h = home.reduce((b, m) => (Math.abs(m - pool[at]) < Math.abs(b - pool[at]) ? m : b), home[0]);
+          slots.push(noteName(h), '.', '.', '.');
+          at = pool.indexOf(h);
+          break;
+        }
+        if (c === 'e') {
+          // two eighths share one slot
+          if (slots.length && slots[slots.length - 1] === '__e') {
+            slots[slots.length - 1] = `[${pendingE} ${noteName(next())}]`;
+          } else {
+            pendingE = noteName(next());
+            slots.push('__e');
+          }
+          continue;
+        }
+        const n = noteName(next());
+        const len = c === 'q' ? 1 : c === 'h' ? 2 : c === 'dh' ? 3 : 4;
+        slots.push(n, ...Array(len - 1).fill('.'));
+      }
+      bars.push(slots.join(' '));
+      prev = pool[at];
+    });
+    rows.push(`| ${line.map(chordName).join(' | ')} |`, `> ${bars.join(' | ')} |`);
+  });
+
+  const title = `New piece no. ${seed} (level ${level})`;
+  const head = [`title: ${title}`, `key: ${concertKeyName}`, `tempo: ${L.tempo}`, `style: ${style}`];
+  const focus = noteWords(`Made fresh from level ${level}'s notes (${LEVEL_WORDS[level].replace(/^[^:]*: /, '').replace(/^./, (c) => c.toLowerCase())}). Read it once through without stopping, then again.`, reads);
+  return { id: newPieceId(level, seed), level, title, focus, text: [...head, ...rows].join('\n'), kind: 'new' };
+}
+let pendingE = '';
+
+/** The new piece this chart text is, if it is one. */
+export function newPieceOf(chartText: string, reads: SightReads = 'bb'): SightPiece | undefined {
+  const t = chartText.match(/^title: (.*)$/m)?.[1];
+  const m = t?.match(NEW_TITLE);
+  return m ? newPiece(Number(m[2]) as SightPiece['level'], Number(m[1]), reads) : undefined;
+}
+
+/** A piece by id: one of the written-out pieces, or a new one. */
+export function sightById(id: string, reads: SightReads): SightPiece | undefined {
+  const m = id.match(NEW_ID);
+  if (m) return newPiece(Number(m[1]) as SightPiece['level'], Number(m[2]), reads);
+  return LISTS[reads].find((x) => x.id === id);
+}

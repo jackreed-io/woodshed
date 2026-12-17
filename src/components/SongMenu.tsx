@@ -1,7 +1,8 @@
 import { Settings } from '../state/settings';
-import { keyChoices } from '../theory/arrange';
+import { keyChoices, transposeChart } from '../theory/arrange';
 import { Chart } from '../theory/chart';
 import { reharmLevel, REHARM_LEVELS } from '../theory/subs';
+import { LoopChart } from './LoopChart';
 import { Pick } from './Pick';
 
 interface Props {
@@ -14,6 +15,12 @@ interface Props {
   songs?: { id: string; title: string; group?: string }[];
   songId?: string;
   onSong?: (id: string) => void;
+  /** Bar playing now (in the whole song), to mark it on the loop chart. */
+  nowBar?: number;
+  /** Show the loop chart's chords this many semitones up (as a transposing instrument reads them). */
+  readShift?: number;
+  /** Dark look, for the night views. */
+  dark?: boolean;
 }
 
 /** The named sections of a chart ([A], [B] …) as bar ranges, for one-tap loops. */
@@ -32,7 +39,7 @@ export function sectionsOf(chart: Chart): { label: string; from: number; to: num
  * reharmonise. Used under the song on the Play tab and, with a song chooser,
  * inside the full-screen night views, so it can all be done from there.
  */
-export function SongMenu({ written, settings, tempo, update, songs, songId, onSong }: Props) {
+export function SongMenu({ written, settings, tempo, update, songs, songId, onSong, nowBar, readShift = 0, dark }: Props) {
   const bars = written.bars.length;
   const loop = settings.loop;
   const looping = loop !== null && !(Math.min(loop[0], loop[1]) <= 0 && Math.max(loop[0], loop[1]) >= bars - 1);
@@ -99,11 +106,8 @@ export function SongMenu({ written, settings, tempo, update, songs, songId, onSo
               {s.label}
             </button>
           ))}
-          <span className="arrange-or">bars</span>
-          <input type="number" min={1} max={bars} value={(loop?.[0] ?? 0) + 1} onChange={(e) => update({ loop: [Math.max(0, Number(e.target.value) - 1), loop?.[1] ?? bars - 1] })} aria-label="First bar of the loop" />
-          <span>to</span>
-          <input type="number" min={1} max={bars} value={(loop?.[1] ?? bars - 1) + 1} onChange={(e) => update({ loop: [loop?.[0] ?? 0, Math.max(0, Number(e.target.value) - 1)] })} aria-label="Last bar of the loop" />
         </div>
+        <LoopChart chart={transposeChart(written, settings.keyShift + readShift)} loop={loop} onLoop={(l) => update({ loop: l })} nowBar={nowBar} dark={dark} />
         <details className="arrange-more" open={settings.choruses > 0 || settings.practice.tempoStep !== 0 || settings.practice.keyStep !== 0 ? true : undefined}>
           <summary>Repeat and build up{settings.choruses > 0 || settings.practice.tempoStep || settings.practice.keyStep ? ' · on' : ''}</summary>
           <div className="arrange-more-body">

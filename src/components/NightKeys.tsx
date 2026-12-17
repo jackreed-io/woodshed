@@ -8,6 +8,8 @@ import { keyboardRange, PlannedChord, planSpan, planVoicings, VOICING_MODES, Voi
 import { chordColor, drawHighway, HighwayEvent, HighwayView, jobColor } from './highway';
 import { MenuGroup, MenuTab, NightMenu } from './NightMenu';
 import { NightViewPanel } from './NightViewPanel';
+import { useRoadDrag } from './roadDrag';
+import { PausedLoop } from './PausedLoop';
 import { Pick } from './Pick';
 import { Player } from './Player';
 import { SheetMusic } from './SheetMusic';
@@ -48,6 +50,10 @@ interface Props {
   onExit: () => void;
   /** Song, key, tempo, loop and reharmonise controls, shown in a panel. */
   songMenu?: ReactNode;
+  /** Paused: the music dragged to a beat (done once let go). */
+  onScrub?: (beat: number, done: boolean) => void;
+  /** The whole song as bars, shown while paused to drag across and loop. */
+  loopChart?: ReactNode;
 }
 
 const piano = INSTRUMENTS.piano;
@@ -71,6 +77,7 @@ const Shape = ({ kind }: { kind: 'root' | 'third' | 'fifth' | 'seventh' | 'ext' 
 export function NightKeys(p: Props) {
   const { chart, line, mode } = p;
   const canvas = useRef<HTMLCanvasElement>(null);
+  useRoadDrag(canvas, { axis: 'y', lookahead: LOOKAHEAD, playing: p.playing, getBeat: p.getBeat, onScrub: p.onScrub, onTap: p.onTogglePlay });
   const total = chart.bars.length * chart.beatsPerBar;
   const [seed, setSeed] = useState(() => 1 + Math.floor(Math.random() * 9999));
   const [hud, setHud] = useState<{
@@ -149,6 +156,8 @@ export function NightKeys(p: Props) {
   useEffect(() => {
     let raf = 0;
     let lastKey = '';
+    let lastCur: unknown = undefined;
+    let lastNext: unknown = undefined;
     let lastNote = -2;
     let lastBar = -1;
     const frame = () => {
@@ -210,9 +219,12 @@ export function NightKeys(p: Props) {
         }
         const cur = [...events].reverse().find((e) => e.start <= now && e.end > now) ?? null;
         const next = events.find((e) => e.start > now) ?? null;
+        // the same position can hold a different chord once the loop or song changes, so compare the chords too
         const key = `${cur?.key}|${next?.key}`;
-        if (key !== lastKey) {
+        if (key !== lastKey || cur?.plan !== lastCur || next?.plan !== lastNext) {
           lastKey = key;
+          lastCur = cur?.plan;
+          lastNext = next?.plan;
           setHud({
             cur: (cur?.plan as PlannedChord | undefined) ?? null,
             next: (next?.plan as PlannedChord | undefined) ?? null,
@@ -393,6 +405,7 @@ export function NightKeys(p: Props) {
 
       <div className="night-stage">
         <canvas ref={canvas} className="night-canvas" />
+        {!p.playing && p.countIn === null && p.loopChart && <PausedLoop>{p.loopChart}</PausedLoop>}
         {menu && <NightMenu tabs={menuTabs} tab={menu} onTab={(t) => setMenu(t)} onClose={() => setMenu(null)} />}
 
         <div className="night-hud night-now">

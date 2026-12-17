@@ -4,7 +4,7 @@ import { CLARINET_HIGH, CLARINET_LOW, clarinetFingerings } from '../instruments/
 import { ClarinetReads, InstrumentDef } from '../instruments/defs';
 import { analyseCadences } from '../theory/cadence';
 import { Chart } from '../theory/chart';
-import { boxPool, fitTones, FitTone, GRIP_STYLES, gripChoices, gripFret, GripStyle, jamChords, JamChord, jobOf, Material, MATERIALS, materialTones, nearestGrip, neckSpots, neckTour, placeOnNeck, triadShapes } from '../theory/jam';
+import { boxPool, fitTones, FitTone, GRIP_STYLES, gripChoices, gripFret, GripStyle, handSpan, jamChords, JamChord, jobOf, Material, MATERIALS, materialTones, nearestGrip, neckSpots, neckTour, placeOnNeck, triadShapes } from '../theory/jam';
 import { Pace, PACES, PatternId, PATTERNS, PracticeChord, practiceLine } from '../theory/practice';
 import { keyLabel, mod12, pretty, transposeKey, keySignature } from '../theory/keys';
 import { LineNote, noteAt } from '../theory/melody';
@@ -17,6 +17,11 @@ import { SessionStep } from '../theory/session';
 import { ECHO_LEVELS, EchoLevel, EchoNote } from '../theory/echo';
 import { KIND_LABELS, PieceKind } from '../theory/sightread';
 import { NightViewPanel } from './NightViewPanel';
+import { useRoadDrag } from './roadDrag';
+import { PausedLoop } from './PausedLoop';
+import { LearnPieces, useLearnMarks } from './LearnPieces';
+import { learnSteps, nextStep, stepOfLoop, LearnStep } from '../theory/learn';
+import { newPieceId } from '../theory/sightread';
 import { Pick } from './Pick';
 import { SheetMusic } from './SheetMusic';
 import { drawSideRoad } from './sideRoad';
@@ -31,6 +36,8 @@ export interface JamSettings {
   where: 'position' | 'neck';
   /** Lowest fret of the position (0 = open position). */
   position: number;
+  /** How many neighbouring hand positions to use from there (1–3): more of the neck to move around in. */
+  hands?: number;
   /** Triads: index of the lowest of the three strings they are played on. */
   stringSet: number;
   /** Which practice pattern a run plays, and how fast its notes go. */
@@ -98,6 +105,10 @@ interface Props {
   onExit: () => void;
   /** Song, key, tempo, loop and reharmonise controls, shown in a panel. */
   songMenu?: ReactNode;
+  /** Paused: the music dragged to a beat (done once let go). */
+  onScrub?: (beat: number, done: boolean) => void;
+  /** The whole song as bars, shown while paused to drag across and loop. */
+  loopChart?: ReactNode;
   /** Clarinet: read B♭ parts, or read concert pitch (fingerings follow). */
   reads?: ClarinetReads;
   onReads?: (reads: ClarinetReads) => void;
@@ -127,6 +138,12 @@ interface Props {
     pieces: { id: string; level: number; title: string; focus: string; kind: PieceKind }[];
     levels: Record<number, string>;
     currentId?: string;
+    /** The piece on the stand (a listed one or a new one). */
+    current?: { id: string; level: number; title: string; focus: string; kind: PieceKind };
+    /** Bars in the whole piece (the chart here may be a loop of it), and the loop. */
+    bars?: number;
+    loop?: [number, number] | null;
+    onLoop?: (loop: [number, number] | null) => void;
     onPick: (id: string) => void;
   };
 }
@@ -152,6 +169,16 @@ export function NightJam(p: Props) {
   const highest = CLARINET_HIGH - shift;
   const strings = useMemo(() => def.strings ?? [], [def]);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [trail, setTrail] = useState<string[]>([]);
+  const [learning, setLearning] = useState(() => {
+    try {
+      return localStorage.getItem('woodshed.learning') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const swipe = useRef<((d: 1 | -1) => void) | null>(null);
+  useRoadDrag(canvas, { axis: fretted ? 'y' : 'x', lookahead: LOOKAHEAD, playing: p.playing, getBeat: p.getBeat, onScrub: p.onScrub, onTap: p.onTogglePlay, onSwipe: p.sight ? (d) => swipe.current?.(d) : undefined });
   const total = chart.bars.length * chart.beatsPerBar;
   // The one menu (null = closed, else the tab showing), and a short message after a switch that changes everything.
   const [menu, setMenu] = useState<string | null>(null);
@@ -207,8 +234,8 @@ export function NightJam(p: Props) {
 
     if (fretted) {
       const whole = jam.where === 'neck';
-      maxFret = whole || (play === 'grips' && jam.grip.startsWith('drop2')) ? 15 : Math.max(12, jam.position + 5);
-      const fixed: [number, number] = [jam.position, jam.position + 4];
+      const fixed = handSpan(jam.position, jam.hands ?? 1);
+      maxFret = whole || (play === 'grips' && jam.grip.startsWith('drop2')) ? 15 : Math.max(12, fixed[1] + 1);
       const tour = neckTour(chords.length);
       // the stretch of neck each chord is played on
       const boxes = chords.map((_, i): [number, number] | null => (!whole ? fixed : play === 'run' ? [tour[i], tour[i] + 4] : null));
@@ -272,7 +299,7 @@ export function NightJam(p: Props) {
         } else if (play === 'free') {
           // The whole map arrives when it is small enough to read as a shape; on the whole neck, just the roots.
           const hard = maps[i].dots.filter((d) => !d.soft);
-          let coming = boxes[i] || material === 'triad' ? hard : hard.filter((d) => d.spec === '1');
+          let coming = boxes[i] || material === 'triad' ? hard : hard.filter((d) => d.spec === '1' || (material === 'rootFifth' && d.spec === '5'));
           // Tab can only show one fret per string at a time, so for triads it suggests a single shape:
           // the one nearest the last, which is how triads are voice-led through changes.
           const shapes = maps[i].shapes;
@@ -445,7 +472,7 @@ export function NightJam(p: Props) {
     }
     return { keys, frets, range, maxFret };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chords, play, material, jam.where, jam.position, jam.layout, jam.pattern, jam.pace, jam.grip, jam.gripMotion, stringSet, register, p.line, p.echo, fretted, strings]);
+  }, [chords, play, material, jam.where, jam.position, jam.hands, jam.layout, jam.pattern, jam.pace, jam.grip, jam.gripMotion, stringSet, register, p.line, p.echo, fretted, strings]);
 
   const tuning = useMemo(() => strings.map((m) => pretty(Note.pitchClass(Note.fromMidi(m)))), [strings]);
   // The line being played, as sheet music needs it (concert pitch): the tune, or the practice pattern.
@@ -645,12 +672,65 @@ export function NightJam(p: Props) {
   // One line saying what the current choice is and why it is worth doing.
   const patternNow = PATTERNS.find((x) => x.id === jam.pattern);
   // Sight-reading: the piece on the stand, and the ones either side of it.
-  const sightAt = p.sight ? p.sight.pieces.findIndex((x) => x.id === p.sight!.currentId) : -1;
-  const sightPiece = p.sight && sightAt >= 0 ? p.sight.pieces[sightAt] : null;
+  const sightPiece = p.sight?.current ?? null;
   const sightNow = play === 'tune' ? sightPiece : null;
-  const sightStep = (d: number) => {
-    const to = p.sight?.pieces[sightAt + d];
-    if (to) p.sight!.onPick(to.id);
+  // Next and Back move within the level: through its written pieces, then on into new ones made for it.
+  const levelPieces = sightPiece && p.sight ? p.sight.pieces.filter((x) => x.level === sightPiece.level) : [];
+  const levelAt = sightPiece ? levelPieces.findIndex((x) => x.id === sightPiece.id) : -1;
+  const sightNext = () => {
+    if (!sightPiece || !p.sight) return;
+    const to = levelAt >= 0 && levelAt < levelPieces.length - 1 ? levelPieces[levelAt + 1].id : newPieceId(sightPiece.level, 1 + Math.floor(Math.random() * 99999));
+    setTrail((t) => [...t, sightPiece.id].slice(-40));
+    p.sight.onPick(to);
+  };
+  const sightBack = () => {
+    if (!sightPiece || !p.sight) return;
+    const prev = trail[trail.length - 1];
+    if (prev) {
+      setTrail((t) => t.slice(0, -1));
+      p.sight.onPick(prev);
+    } else if (levelAt > 0) p.sight.onPick(levelPieces[levelAt - 1].id);
+  };
+  swipe.current = sightPiece ? (d) => (d === 1 ? sightNext() : sightBack()) : null;
+  // Learn it in pieces
+  const pieceBars = p.sight?.bars ?? chart.bars.length;
+  const steps = useMemo(() => learnSteps(pieceBars), [pieceBars]);
+  const { marks, mark } = useLearnMarks(sightPiece?.id);
+  const stepNow = learning && sightPiece ? stepOfLoop(steps, p.sight?.loop ?? null, pieceBars, play !== 'tune') : undefined;
+  const goStep = (st: LearnStep) => {
+    p.sight?.onLoop?.(st.bars);
+    if (st.kind === 'riff') p.onJam({ play: 'free', notation: 'boxes' });
+    else if (play !== 'tune') p.onJam({ play: 'tune', notation: 'staff' });
+  };
+  const startLearning = () => {
+    setLearning(true);
+    try {
+      localStorage.setItem('woodshed.learning', '1');
+    } catch {
+      /* private mode */
+    }
+    const st = nextStep(steps, marks);
+    if (st) goStep(st);
+  };
+  // a new piece on the stand while learning: start it from its first piece
+  const lastPiece = useRef(sightPiece?.id);
+  useEffect(() => {
+    if (sightPiece?.id === lastPiece.current) return;
+    lastPiece.current = sightPiece?.id;
+    if (learning && sightPiece) {
+      const st = nextStep(steps, marks);
+      if (st) goStep(st);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sightPiece?.id]);
+  const stopLearning = () => {
+    setLearning(false);
+    try {
+      localStorage.removeItem('woodshed.learning');
+    } catch {
+      /* private mode */
+    }
+    p.sight?.onLoop?.(null);
   };
   const gripNow = GRIP_STYLES.find((x) => x.id === jam.grip);
   const hint: [string, string] | null =
@@ -661,7 +741,7 @@ export function NightJam(p: Props) {
         : play === 'free'
           ? [`${MATERIALS.find((m) => m.id === material)?.label}.`, MATERIALS.find((m) => m.id === material)?.hint ?? '']
           : sightNow
-            ? [`Level ${sightNow.level} · ${sightNow.title}.`, sightNow.focus]
+            ? [sightNow.kind === 'new' ? `${sightNow.title.replace(/ \(level \d\)$/, '')}.` : `Level ${sightNow.level} · ${sightNow.title}.`, sightNow.focus]
             : null;
   const plays: [JamPlay, string][] = [
     ['free', 'Free jam: show what fits'],
@@ -761,6 +841,15 @@ export function NightJam(p: Props) {
               </option>
             ))}
           </Pick>
+          {jam.where !== 'neck' && (
+            <div className="seg" role="group" aria-label="How much of the neck">
+              {[1, 2, 3].map((n) => (
+                <button key={n} className={seg((jam.hands ?? 1) === n)} onClick={() => p.onJam({ hands: n })} title={`Frets ${handSpan(jam.position, n)[0]}–${handSpan(jam.position, n)[1]}`}>
+                  {n === 1 ? 'One hand position' : `${n} positions`}
+                </button>
+              ))}
+            </div>
+          )}
           {usesMaterial && material === 'triad' && strings.length > 3 && (
             <Pick value={stringSet} onChange={(e) => p.onJam({ stringSet: Number(e.target.value) })} aria-label="Which three strings">
               {Array.from({ length: strings.length - 2 }, (_, k) => strings.length - 3 - k).map((low) => (
@@ -919,6 +1008,18 @@ export function NightJam(p: Props) {
                 <span>{x.focus}</span>
               </button>
             ))}
+          <button
+            className="sight-piece sight-new"
+            onClick={() => {
+              p.sight!.onPick(newPieceId(level, 1 + Math.floor(Math.random() * 99999)));
+              setMenu(null);
+            }}
+          >
+            <b>
+              ✦ A new piece at level {level} <em className="kind kind-new">new</em>
+            </b>
+            <span>Made fresh from this level&rsquo;s notes, a different one every time. Swipe up on the music for another.</span>
+          </button>
         </div>
       ))}
     </>
@@ -1048,18 +1149,37 @@ export function NightJam(p: Props) {
                   Riff on it
                 </button>
               </span>
-              <button onClick={() => sightStep(-1)} disabled={sightAt <= 0} aria-label="Previous piece">
+              <button className={`learn-toggle${learning ? ' on' : ''}`} onClick={() => (learning ? stopLearning() : startLearning())} title="Loop it a piece at a time, then string the pieces together">
+                🧩 In pieces
+              </button>
+              <button onClick={sightBack} disabled={!trail.length && levelAt <= 0} aria-label="Previous piece" title="Back (or swipe down on the music)">
                 ◂ Back
               </button>
-              <i>
-                {sightAt + 1} of {p.sight!.pieces.length}
+              <i title={p.sight!.levels[sightPiece.level]}>
+                Level {sightPiece.level} · {levelAt >= 0 ? `${levelAt + 1} of ${levelPieces.length}` : 'new'}
               </i>
-              <button onClick={() => sightStep(1)} disabled={sightAt >= p.sight!.pieces.length - 1} aria-label="Next piece">
-                Next ▸
+              <button onClick={sightNext} aria-label="Next piece" title={levelAt >= 0 && levelAt < levelPieces.length - 1 ? 'Next piece at this level (or swipe up on the music)' : 'A new piece at this level (or swipe up on the music)'}>
+                {levelAt >= 0 && levelAt < levelPieces.length - 1 ? 'Next ▸' : 'New ▸'}
               </button>
             </span>
           )}
         </div>
+      )}
+      {learning && sightPiece && (
+        <LearnPieces
+          steps={steps}
+          marks={marks}
+          current={stepNow}
+          onStep={goStep}
+          onMark={(st, m) => {
+            mark(st.id, m);
+            if (m === 'comfortable') {
+              const nx = nextStep(steps, { ...marks, [st.id]: 'comfortable' }, st.id);
+              if (nx && nx.id !== st.id) goStep(nx);
+            }
+          }}
+          onClose={stopLearning}
+        />
       )}
       <div className={`night-stage${fretted ? '' : ' jam-stage'}`}>
         {showSide && (
@@ -1147,6 +1267,7 @@ export function NightJam(p: Props) {
         )}
         <div className="jam-road">
           <canvas ref={canvas} className="night-canvas" style={sheet ? { display: 'none' } : undefined} />
+        {!p.playing && p.countIn === null && p.loopChart && <PausedLoop>{p.loopChart}</PausedLoop>}
           {sheet && (
             <div className="night-sheet">
               <SheetMusic chart={chart} line={sheetLine} def={def} names={view.marks === 'names' || view.marks === 'both'} active={sheetAt.note} bar={Math.min(sheetAt.bar, chart.bars.length - 1)} follow="top" lineCursor scale={vw < 700 ? 0.82 : 1.5} onPickBar={p.onPickBar ?? (() => undefined)} />

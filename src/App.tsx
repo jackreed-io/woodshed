@@ -12,6 +12,7 @@ import { JamRoom } from './components/JamRoom';
 import { JamTab } from './components/JamTab';
 import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
+import { LoopChart } from './components/LoopChart';
 import { BandMenu } from './components/BandMenu';
 import { Fold } from './components/Fold';
 import { ScaleWarmup } from './components/ScaleWarmup';
@@ -24,7 +25,7 @@ import { nearestShift, sliceChart, transposeChart } from './theory/arrange';
 import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
 import { PRESETS } from './data/presets';
-import { sightLevels, sightPieceOf, sightReading } from './theory/sightread';
+import { sightById, sightLevels, sightPieceOf, sightReading } from './theory/sightread';
 import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS, registerOf, ClarinetReads, instrumentDef } from './instruments/defs';
 import { writtenContext } from './instruments/transpose';
 import { locate, nextChange, parseChart, StyleId } from './theory/chart';
@@ -265,13 +266,34 @@ export function App() {
   };
 
   const safeBar = Math.min(pos.bar, chart.bars.length - 1);
+  /** The bar playing now, counted in the whole song (the loop starts somewhere inside it). */
+  const songBar = safeBar + (settings.loop ? Math.max(0, Math.min(settings.loop[0], settings.loop[1])) : 0);
   // Smooth beat position for the scrolling player, whichever clock is running.
   const beatSource = useRef<() => number>(() => 0);
+  /** While paused, a drag on a night road moves the music: the beat it has been dragged to. */
+  const scrubBeat = useRef<number | null>(null);
   beatSource.current = () => {
+    if (!playing && scrubBeat.current !== null) return scrubBeat.current;
     const fromBand = band.currentBeat();
     return fromBand ?? pos.bar * chart.beatsPerBar + pos.beatInBar;
   };
   const getBeat = useCallback(() => beatSource.current(), []);
+  /** Paused: drag the music to a beat (wrapped into the song or loop); let go and it stays there. */
+  const scrubTo = (beat: number, done: boolean) => {
+    const total = chart.bars.length * chart.beatsPerBar;
+    const b = ((beat % total) + total) % total;
+    scrubBeat.current = b;
+    if (!done) return;
+    const bar = Math.min(chart.bars.length - 1, Math.floor(b / chart.beatsPerBar + 1e-9));
+    const inBar = b - bar * chart.beatsPerBar;
+    const spans = chart.bars[bar].spans;
+    let span = 0;
+    spans.forEach((sp, i) => {
+      if (sp.start <= inBar + 1e-9) span = i;
+    });
+    scrubBeat.current = null;
+    setPos({ bar, span, beatInBar: inBar, countIn: null });
+  };
   const safeSpan = Math.min(pos.span, chart.bars[safeBar].spans.length - 1);
   const current = chart.bars[safeBar].spans[safeSpan];
   const upcoming = useMemo(() => nextChange(chart, safeBar, safeSpan), [chart, safeBar, safeSpan]);
@@ -527,8 +549,18 @@ export function App() {
           pieces: sightList,
           levels: sightLevels(sightWords),
           currentId: settings.isDrill ? undefined : sightPieceOf(settings.chartText)?.id,
+          current: settings.isDrill ? undefined : (() => {
+            const on = sightPieceOf(settings.chartText);
+            return on ? sightById(on.id, sightWords) : undefined;
+          })(),
+          bars: parsed.chart.bars.length,
+          loop: settings.loop,
+          onLoop: (loop: [number, number] | null) => {
+            update({ loop });
+            if (!playing) setPos({ bar: 0, span: 0, beatInBar: 0, countIn: null });
+          },
           onPick: (id: string) => {
-            const x = sightList.find((s) => s.id === id);
+            const x = sightById(id, sightWords);
             if (x) update({ session: null, choruses: settings.session ? 0 : settings.choruses, chartText: x.text, tempo: null, barOneAt: 0, isDrill: false, keyShift: 0, loop: null, night: { ...settings.night, jam: { ...settings.night.jam, play: 'tune', notation: 'staff' } } });
           },
         }
@@ -536,7 +568,7 @@ export function App() {
   /** Read the clarinet in B♭ or in C. A sight-reading piece on the stand is reworded to match (same music). */
   const setReads = (to: ClarinetReads) => {
     const on = settings.isDrill ? undefined : sightPieceOf(settings.chartText);
-    const text = on ? sightReading(to).find((x) => x.id === on.id)?.text : undefined;
+    const text = on ? sightById(on.id, to)?.text : undefined;
     update({ clarinetReads: to, ...(text && text !== settings.chartText ? { chartText: text } : {}) });
   };
   const nightSong = settings.isDrill ? null : (
@@ -548,7 +580,17 @@ export function App() {
       songs={songs}
       songId={presetId}
       onSong={pickSong}
+      nowBar={songBar}
+      readShift={nightKeys ? 0 : lead.transpose}
+      dark
     />
+  );
+  /** Shown over a night road while paused: the whole song, to drag across and loop. */
+  const nightLoop = settings.isDrill ? null : (
+    <LoopChart chart={transposeChart(parsed.chart, settings.keyShift + (nightKeys ? 0 : lead.transpose))} loop={settings.loop} onLoop={(loop) => {
+      update({ loop });
+      if (!playing) setPos({ bar: 0, span: 0, beatInBar: 0, countIn: null });
+    }} nowBar={songBar} perRow={8} dark />
   );
 
   const nightBand = (
@@ -639,6 +681,8 @@ export function App() {
           reads={reads}
           onReads={lead.id === 'clarinet' ? setReads : undefined}
           onPickBar={(b) => selectSpan(b, 0)}
+          onScrub={scrubTo}
+          loopChart={nightLoop}
         />
       </div>
     );
@@ -674,6 +718,8 @@ export function App() {
           onStop={stopPlay}
           songMenu={nightSong}
           bandMenu={nightBand}
+          onScrub={scrubTo}
+          loopChart={nightLoop}
         />
       </div>
     );
@@ -906,7 +952,7 @@ export function App() {
               )}
               {!settings.isDrill && (
                 <Fold id="song-options" label="Key, loop, reharmonise" summary={songSummary}>
-                  <SongMenu written={parsed.chart} settings={settings} tempo={tempo} update={update} />
+                  <SongMenu written={parsed.chart} settings={settings} tempo={tempo} update={update} nowBar={songBar} readShift={showWritten && transposer ? transposer.transpose : 0} />
                   <button className="btn fold-extra" onClick={() => setEditing(true)}>
                     Edit the chords, or import a song or lead sheet
                   </button>

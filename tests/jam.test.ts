@@ -159,3 +159,46 @@ describe('jam: guitar chord shapes', () => {
     expect(GRIP_STYLES.map((s) => s.level)).toEqual([...GRIP_STYLES.map((s) => s.level)].sort((a, b) => a - b));
   });
 });
+
+import { handSpan } from '../src/theory/jam';
+import { dragBeat } from '../src/components/roadDrag';
+
+describe('more of the neck', () => {
+  it('one position is five frets; two and three add four frets each', () => {
+    expect(handSpan(5, 1)).toEqual([5, 9]);
+    expect(handSpan(5, 2)).toEqual([5, 13]);
+    expect(handSpan(3, 3)).toEqual([3, 15]);
+  });
+  it('slides lower rather than running off the top of the neck', () => {
+    expect(handSpan(10, 3)).toEqual([3, 15]);
+    expect(handSpan(12, 2, 15)).toEqual([7, 15]);
+  });
+});
+
+describe('roots and fifths', () => {
+  it('keeps only the root and the 5th of each chord', () => {
+    const tones = materialTones(parseChord('G7')!, parseKey('C major')!, 'rootFifth');
+    expect(tones.map((t) => t.spec).sort()).toEqual(['1', '5']);
+    expect(tones.map((t) => t.pc).sort((a, b) => a - b)).toEqual([2, 7]);
+  });
+});
+
+describe('dragging the road while paused', () => {
+  it('moves time on when the music is dragged the way it travels, back when dragged against it', () => {
+    expect(dragBeat(8, -100, 0, 'x', 50)).toBe(10);
+    expect(dragBeat(8, 100, 0, 'x', 50)).toBe(6);
+    expect(dragBeat(8, 0, 60, 'y', 30)).toBe(10);
+    expect(dragBeat(1, 0, -300, 'y', 30)).toBe(0);
+  });
+});
+
+import { swipeOf } from '../src/components/roadDrag';
+describe('swiping to the next piece', () => {
+  it('a quick, mostly vertical swipe up is onward and down is back; slow or sideways moves are not swipes', () => {
+    expect(swipeOf(10, -120, 250)).toBe(1);
+    expect(swipeOf(-20, 140, 300)).toBe(-1);
+    expect(swipeOf(100, -120, 250)).toBe(0);
+    expect(swipeOf(0, -40, 200)).toBe(0);
+    expect(swipeOf(0, -200, 1200)).toBe(0);
+  });
+});

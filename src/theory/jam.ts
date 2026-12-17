@@ -161,11 +161,12 @@ export { gripBase };
 // ── what to practise over each chord ────────────────────────────────────
 
 /** Which notes of a chord's sound to work on. */
-export type Material = 'arpeggio' | 'triad' | 'scale';
+export type Material = 'arpeggio' | 'triad' | 'scale' | 'rootFifth';
 export const MATERIALS: { id: Material; label: string; hint: string }[] = [
   { id: 'arpeggio', label: 'Arpeggios', hint: 'The chord tones: root, 3rd, 5th, 7th. The safest notes to land on.' },
   { id: 'triad', label: 'Triads', hint: 'Just root, 3rd and 5th, as three-note shapes.' },
   { id: 'scale', label: 'Scales', hint: 'The scale that goes with each chord; chord tones stay bright, the rest are softer.' },
+  { id: 'rootFifth', label: 'Roots and 5ths', hint: "A bass player's home base: each chord's root, and its 5th above and below." },
 ];
 
 /** The tones of a chord for one kind of material. Scale tones outside the chord are marked soft. */
@@ -173,7 +174,20 @@ export function materialTones(chord: ParsedChord, key: Key, material: Material):
   const all = fitTones(chord, key);
   if (material === 'scale') return all;
   const chordTones = all.filter((t) => !t.soft);
+  if (material === 'rootFifth') return chordTones.filter((t) => t.spec === '1' || t.spec === '5');
   return material === 'triad' ? chordTones.filter((t) => t.spec === '1' || t.spec === '3' || t.spec === '5') : chordTones;
+}
+
+/**
+ * The stretch of neck covered by `hands` neighbouring hand positions starting
+ * at `position` (one position is five frets). Kept on the neck: if it would run
+ * past `top`, it starts lower instead.
+ */
+export function handSpan(position: number, hands: number, top = 15): [number, number] {
+  const n = Math.max(1, Math.min(3, Math.round(hands)));
+  const width = 4 + 4 * (n - 1);
+  const lo = Math.max(0, Math.min(position, top - width));
+  return [lo, Math.min(top, lo + width)];
 }
 
 export interface RunStep {
