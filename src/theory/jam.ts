@@ -161,9 +161,10 @@ export { gripBase };
 // ── what to practise over each chord ────────────────────────────────────
 
 /** Which notes of a chord's sound to work on. */
-export type Material = 'arpeggio' | 'triad' | 'scale' | 'rootFifth';
+export type Material = 'arpeggio' | 'triad' | 'scale' | 'rootFifth' | 'extended';
 export const MATERIALS: { id: Material; label: string; hint: string }[] = [
-  { id: 'arpeggio', label: 'Arpeggios', hint: 'The chord tones: root, 3rd, 5th, 7th. The safest notes to land on.' },
+  { id: 'arpeggio', label: '7th chords', hint: 'The chord tones: root, 3rd, 5th, 7th. The safest notes to land on.' },
+  { id: 'extended', label: 'Extended (9, 11, 13)', hint: 'The chord tones plus the colours that suit the chord: the 9th, the 13th, and the 11th where it doesn\'t clash with a major 3rd.' },
   { id: 'triad', label: 'Triads', hint: 'Just root, 3rd and 5th, as three-note shapes.' },
   { id: 'scale', label: 'Scales', hint: 'The scale that goes with each chord; chord tones stay bright, the rest are softer.' },
   { id: 'rootFifth', label: 'Roots and 5ths', hint: "A bass player's home base: each chord's root, and its 5th above and below." },
@@ -175,6 +176,14 @@ export function materialTones(chord: ParsedChord, key: Key, material: Material):
   if (material === 'scale') return all;
   const chordTones = all.filter((t) => !t.soft);
   if (material === 'rootFifth') return chordTones.filter((t) => t.spec === '1' || t.spec === '5');
+  if (material === 'extended') {
+    // a natural 11 rubs against a major 3rd (it's the "avoid note"); a ♯11 doesn't
+    const major3 = chordTones.some((t) => t.degree === '3');
+    const colours = all.filter((t) => t.soft && (t.spec === '9' || t.spec === '13' || (t.spec === '11' && (!major3 || t.degree.includes('♯')))));
+    // named as the tensions they are over a chord: 2 → 9, 4 → 11, 6 → 13
+    const tension = (d: string) => d.replace(/2$/, '9').replace(/4$/, '11').replace(/6$/, '13');
+    return [...chordTones, ...colours.map((t) => ({ ...t, degree: tension(t.degree), soft: false }))];
+  }
   return material === 'triad' ? chordTones.filter((t) => t.spec === '1' || t.spec === '3' || t.spec === '5') : chordTones;
 }
 

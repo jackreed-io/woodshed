@@ -13,6 +13,7 @@ import { JamTab } from './components/JamTab';
 import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
 import { LoopChart } from './components/LoopChart';
+import { ChangesMenu } from './components/ChangesMenu';
 import { BandMenu } from './components/BandMenu';
 import { Fold } from './components/Fold';
 import { ScaleWarmup } from './components/ScaleWarmup';
@@ -26,6 +27,7 @@ import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
 import { PRESETS } from './data/presets';
 import { sightById, sightLevels, sightPieceOf, sightReading } from './theory/sightread';
+import { changesChart, changesOf } from './theory/changes';
 import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS, registerOf, ClarinetReads, instrumentDef } from './instruments/defs';
 import { writtenContext } from './instruments/transpose';
 import { locate, nextChange, parseChart, StyleId } from './theory/chart';
@@ -168,8 +170,15 @@ export function App() {
     }
     // One eighth-note before the top, so the band's next bar is already in the new key and tempo.
     if ((step + 1) % steps === 0 && !(settings.choruses > 0 && step + 1 === settings.choruses * steps)) {
-      const { tempoStep, keyStep } = settings.practice;
-      if (tempoStep || (keyStep && !settings.isDrill)) update({ ...(tempoStep ? { tempo: Math.min(320, tempo + tempoStep) } : {}), ...(keyStep && !settings.isDrill ? { keyShift: nearestShift(settings.keyShift + keyStep) } : {}) });
+      const { tempoStep, keyStep, nextVersion } = settings.practice;
+      const lab = nextVersion && !settings.isDrill ? changesOf(settings.chartText) : undefined;
+      const nextLab = lab ? lab.progression.variations[(lab.progression.variations.indexOf(lab.variation) + 1) % lab.progression.variations.length] : undefined;
+      if (tempoStep || (keyStep && !settings.isDrill) || nextLab)
+        update({
+          ...(tempoStep ? { tempo: Math.min(320, tempo + tempoStep) } : {}),
+          ...(keyStep && !settings.isDrill ? { keyShift: nearestShift(settings.keyShift + keyStep) } : {}),
+          ...(nextLab && lab ? { chartText: changesChart(lab.progression.id, nextLab.id, 'C', parsed.chart.tempo) } : {}),
+        });
     }
   };
 
@@ -192,8 +201,14 @@ export function App() {
     if (playing && settings.source === 'band') band.applyFeel();
   }, [band, playing, settings.source, tempo, style]);
 
-  // A different chart: stop and go back to the top.
+  // A different chart: stop and go back to the top. (Except one version of a changes-lab progression
+  // swapped for another: same bars, so the band plays straight on into the new chords.)
+  const lastText = useRef(settings.chartText);
   useEffect(() => {
+    const was = changesOf(lastText.current);
+    const now = changesOf(settings.chartText);
+    lastText.current = settings.chartText;
+    if (was && now && was.progression.id === now.progression.id) return;
     band.stop();
     setPlaying(false);
     setPos({ bar: 0, span: 0, beatInBar: 0, countIn: null });
@@ -585,6 +600,24 @@ export function App() {
       dark
     />
   );
+  /** The changes lab (Night Keys and guitar/bass): a progression round and round, its substitutions, and the key. */
+  const changesMenu = (
+    <ChangesMenu
+      chartText={settings.chartText}
+      keyLabel={keyLabel(chart.key)}
+      tonic={chart.key.tonic}
+      tempo={tempo}
+      keyStep={settings.practice.keyStep}
+      nextVersion={!!settings.practice.nextVersion}
+      onLoad={(text) => {
+        const same = changesOf(text)?.progression.id === changesOf(settings.chartText)?.progression.id && !settings.isDrill;
+        update({ chartText: text, isDrill: false, session: null, loop: null, ...(same ? {} : { tempo: null }) });
+      }}
+      onShift={(d) => update({ keyShift: nearestShift(settings.keyShift + d) })}
+      onKeyStep={(n) => update({ practice: { ...settings.practice, keyStep: n } })}
+      onNextVersion={(on) => update({ practice: { ...settings.practice, nextVersion: on } })}
+    />
+  );
   /** Shown over a night road while paused: the whole song, to drag across and loop. */
   const nightLoop = settings.isDrill ? null : (
     <LoopChart chart={transposeChart(parsed.chart, settings.keyShift + (nightKeys ? 0 : lead.transpose))} loop={settings.loop} onLoop={(loop) => {
@@ -683,6 +716,7 @@ export function App() {
           onPickBar={(b) => selectSpan(b, 0)}
           onScrub={scrubTo}
           loopChart={nightLoop}
+          changesMenu={changesMenu}
         />
       </div>
     );
@@ -720,6 +754,7 @@ export function App() {
           bandMenu={nightBand}
           onScrub={scrubTo}
           loopChart={nightLoop}
+          changesMenu={changesMenu}
         />
       </div>
     );

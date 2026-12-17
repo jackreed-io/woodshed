@@ -21,10 +21,12 @@ function cleanJam(saved: Partial<JamSettings> | undefined): JamSettings {
   const j = { ...DEFAULT_JAM, ...(saved ?? {}) };
   return {
     play: ['free', 'run', 'tune', 'grips'].includes(j.play) ? j.play : DEFAULT_JAM.play,
-    material: ['arpeggio', 'triad', 'scale', 'rootFifth'].includes(j.material) ? j.material : DEFAULT_JAM.material,
+    material: ['arpeggio', 'triad', 'scale', 'rootFifth', 'extended'].includes(j.material) ? j.material : DEFAULT_JAM.material,
     where: j.where === 'neck' ? 'neck' : 'position',
     position: Number.isFinite(j.position) ? j.position : DEFAULT_JAM.position,
-    hands: j.hands === 2 || j.hands === 3 ? j.hands : 1,
+    // the long neck was one hand position wide at first; it starts at two now (once), then keeps the choice
+    hands: !j.wideNeck ? 2 : j.hands === 2 || j.hands === 3 ? j.hands : 1,
+    wideNeck: true,
     stringSet: Number.isFinite(j.stringSet) ? j.stringSet : DEFAULT_JAM.stringSet,
     pattern: PATTERNS.some((x) => x.id === j.pattern) ? j.pattern : DEFAULT_JAM.pattern,
     pace: ['quarter', 'eighth', 'triplet'].includes(j.pace) ? j.pace : DEFAULT_JAM.pace,
@@ -85,7 +87,8 @@ export interface Settings {
   /** Stop after this many times round (0 = keep going). */
   choruses: number;
   /** Each time round the tune: speed up by this many bpm, and move the key by this many semitones. */
-  practice: { tempoStep: number; keyStep: number };
+  /** Every time round: tempo up, key moved, and (in the changes lab) on to the next version of the progression. */
+  practice: { tempoStep: number; keyStep: number; nextVersion?: boolean };
   /** Piano: which hand(s) the lane, sheet music and keyboard show. */
   hands: 'right' | 'left' | 'both';
   /** Piano: show finger numbers. */

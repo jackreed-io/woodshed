@@ -50,6 +50,8 @@ export interface JamSettings {
   layout: 'highway' | 'tab' | 'neck';
   /** Set once the shapes-and-neck view has been shown (it became the default in v0.44). */
   neckIntro?: boolean;
+  /** Set once the neck has been widened to two hand positions (v0.45). */
+  wideNeck?: boolean;
   /** Clarinet: show the fingering panel. */
   fingerings: boolean;
   /** Clarinet: notes as bars in lanes, or as noteheads on a staff. */
@@ -75,6 +77,8 @@ export const DEFAULT_JAM: JamSettings = {
   gripMotion: 'smooth',
   layout: 'neck',
   neckIntro: true,
+  hands: 2,
+  wideNeck: true,
   fingerings: true,
   notation: 'boxes',
   hear: true,
@@ -112,6 +116,8 @@ interface Props {
   onScrub?: (beat: number, done: boolean) => void;
   /** The whole song as bars, shown while paused to drag across and loop. */
   loopChart?: ReactNode;
+  /** The changes lab: a progression and its substitutions, and the key. */
+  changesMenu?: ReactNode;
   /** Clarinet: read B♭ parts, or read concert pitch (fingerings follow). */
   reads?: ClarinetReads;
   onReads?: (reads: ClarinetReads) => void;
@@ -1061,6 +1067,7 @@ export function NightJam(p: Props) {
     { id: 'practice', label: 'Practice', content: practice },
     ...(pieces ? [{ id: 'pieces', label: 'Pieces', content: pieces }] : []),
     ...(p.songMenu ? [{ id: 'song', label: 'Song', content: p.songMenu }] : []),
+    ...(p.changesMenu && fretted ? [{ id: 'changes', label: 'Changes', content: p.changesMenu }] : []),
     ...(p.bandMenu ? [{ id: 'band', label: 'Band', content: p.bandMenu }] : []),
     { id: 'look', label: 'Look', content: <NightViewPanel bare view={view} onView={p.onView} onClose={() => setMenu(null)} parts={fretted ? 'notes' : 'all'} /> },
   ];

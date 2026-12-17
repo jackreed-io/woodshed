@@ -212,3 +212,14 @@ describe('the neck view labels each note by its job', () => {
     expect(jobText('13')).toBe('13');
   });
 });
+
+describe('extended chords', () => {
+  it('adds the 9th and 13th, and the 11th only where there is no major 3rd to clash with', () => {
+    const maj = materialTones(parseChord('Cmaj7')!, parseKey('C major')!, 'extended').map((t) => t.degree);
+    expect(maj).toEqual(expect.arrayContaining(['1', '3', '5', '7', '9', '13']));
+    expect(maj).not.toContain('11');
+    const min = materialTones(parseChord('Dm7')!, parseKey('C major')!, 'extended').map((t) => t.degree);
+    expect(min).toEqual(expect.arrayContaining(['9', '11', '13']));
+    expect(materialTones(parseChord('Dm7')!, parseKey('C major')!, 'extended').every((t) => !t.soft)).toBe(true);
+  });
+});

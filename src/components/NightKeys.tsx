@@ -54,6 +54,8 @@ interface Props {
   onScrub?: (beat: number, done: boolean) => void;
   /** The whole song as bars, shown while paused to drag across and loop. */
   loopChart?: ReactNode;
+  /** The changes lab: a progression and its substitutions, and the key. */
+  changesMenu?: ReactNode;
 }
 
 const piano = INSTRUMENTS.piano;
@@ -351,6 +353,7 @@ export function NightKeys(p: Props) {
   const menuTabs: MenuTab[] = [
     { id: 'practice', label: 'Practice', content: practice },
     ...(p.songMenu ? [{ id: 'song', label: 'Song', content: p.songMenu }] : []),
+    ...(p.changesMenu ? [{ id: 'changes', label: 'Changes', content: p.changesMenu }] : []),
     ...(p.bandMenu ? [{ id: 'band', label: 'Band', content: p.bandMenu }] : []),
     { id: 'look', label: 'Look', content: <NightViewPanel bare view={p.view} onView={p.onView} onClose={() => setMenu(null)} /> },
   ];

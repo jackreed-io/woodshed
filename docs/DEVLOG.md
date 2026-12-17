@@ -2,6 +2,31 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.45 — The changes lab, colour by job, extended chords (17 Dec 2026)
+
+From the call about yesterday's piano session.
+
+**The changes lab** (Menu → *Changes*, in Night Keys and on guitar and bass)
+- **A short progression that goes round and round**: I–vi–ii–V, ii–V–I, or iii–vi–ii–V–I.
+- **Its classic substitutions, one tap apart.** I–vi–ii–V has: as written, VI7, tritone sub, passing °7, iii for I, all dominants, tritone both, backdoor. ii–V–I adds ♭9 on the V, minor ii–V, and the tritone ii–V. Each version says in one sentence what changed, with the chord names for the key you're in ("G7 becomes D♭7: same 3rd and 7th, swapped round…").
+- **Move the key**: ↓1, ↓½, ↑½, ↑1 at any time.
+- **Each time round**: stay, up ½ step, up a whole step, or round the 4ths, plus **Next version**, which steps to the next substitution. The band plays straight on into the new key or chords without stopping.
+- Written out for every key with the right spelling (D♭7, not C♯7) and tested in all twelve.
+
+**Colour by note job** (Menu → Look → *By note job*): root red, 3rd and 7th gold (the guide tones that define the chord), 5th green, 9 blue, 11 pink, 13 purple, the same on the chord diagrams, the neck, Night Keys and the clarinet road. There's no international standard for these colours: teaching systems and patents each use their own, so the app keeps one scheme everywhere and puts a small key in the top bar.
+
+**Guitar and bass**
+- **Extended (9, 11, 13)**, a new choice under *Notes*: the chord tones plus the colours that suit each chord. The natural 11 is left out where it would rub against a major 3rd. The other choices are now named *Triads*, *7th chords*, *Scales*, *Roots and 5ths*.
+- **The long neck starts two hand positions wide** (frets 5–13), with one, two or three still in Menu → Practice → *Where on the neck*.
+- The shapes shown on top follow Menu → *Chord shapes*: shells, 9ths and 13ths, drop 3, drop 2 in four inversions, drop 2 with the 9th.
+
+![The changes lab menu: progression, version, key, each time round](screenshots/v45-changes-menu.png)
+![One time round later: the next version, a half step up, still playing](screenshots/v45-changes-playing.png)
+![Guitar, colour by note job: 9th and 13th shapes over extended notes on a ii–V–I](screenshots/v45-guitar-colours.png)
+![Guitar menu: Extended (9, 11, 13) and the chord-shape kinds](screenshots/v45-guitar-menu.png)
+![On an iPad](screenshots/v45-guitar-ipad.png)
+![On a phone](screenshots/v45-guitar-phone.png)
+
 ## v0.44 — Guitar: shapes on top, the whole neck below (17 Dec 2026)
 
 You said the neck at the bottom made more sense than the road above it, so there's now a view without the road.
