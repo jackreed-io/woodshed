@@ -97,3 +97,31 @@ export function changesOf(chartText: string): { progression: Progression; variat
 
 /** The sentence about a version, with the chord names for a key. */
 export const explain = (v: Variation, tonic: string) => v.what((iv) => rootName(tonic, iv));
+
+export interface Rotation {
+  /** Versions in the rotation (ids); empty or missing = all of them. */
+  ids?: string[];
+  /** Pick at random (never the same one twice running) instead of in turn. */
+  shuffle?: boolean;
+  /** Play the plain version between substitutions, to hear each against the original. */
+  plainBetween?: boolean;
+}
+
+/**
+ * The version to play next time round. `last` is the last substitution played
+ * (so after a plain bar in between, the rotation carries on from it).
+ */
+export function nextInRotation(p: Progression, current: string, last: string | undefined, r: Rotation, rand: () => number = Math.random): string {
+  const chosen = r.ids?.length ? p.variations.filter((v) => r.ids!.includes(v.id)).map((v) => v.id) : p.variations.map((v) => v.id);
+  const pool = r.plainBetween ? chosen.filter((id) => id !== 'plain') : chosen;
+  if (!pool.length) return 'plain';
+  if (r.plainBetween && current !== 'plain') return 'plain';
+  const from = current === 'plain' && r.plainBetween ? (last ?? '') : current;
+  if (r.shuffle) {
+    const others = pool.filter((id) => id !== from);
+    const pickFrom = others.length ? others : pool;
+    return pickFrom[Math.floor(rand() * pickFrom.length) % pickFrom.length];
+  }
+  const i = pool.indexOf(from);
+  return pool[(i + 1) % pool.length];
+}

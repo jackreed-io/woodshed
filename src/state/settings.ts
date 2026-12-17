@@ -8,6 +8,7 @@ import { LayerId } from '../theory/layers';
 import { LineKind } from '../theory/exercises';
 import { DEFAULT_DRILL, DrillOptions } from '../theory/drills';
 import { SubId } from '../theory/subs';
+import type { Rotation } from '../theory/changes';
 import { LabelMode } from '../components/labels';
 import { DEFAULT_LEVELS, Levels, Mix } from '../audio/band';
 import { VoicingMode } from '../theory/voicingPlan';
@@ -88,7 +89,7 @@ export interface Settings {
   choruses: number;
   /** Each time round the tune: speed up by this many bpm, and move the key by this many semitones. */
   /** Every time round: tempo up, key moved, and (in the changes lab) on to the next version of the progression. */
-  practice: { tempoStep: number; keyStep: number; nextVersion?: boolean };
+  practice: { tempoStep: number; keyStep: number; nextVersion?: boolean; rotation?: Rotation };
   /** Piano: which hand(s) the lane, sheet music and keyboard show. */
   hands: 'right' | 'left' | 'both';
   /** Piano: show finger numbers. */

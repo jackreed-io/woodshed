@@ -70,7 +70,37 @@ export interface HighwayOptions {
   colour?: ColourMode;
   /** Where chord names go: painted on the middle of the road, beside the notes, or nowhere. */
   chordNames?: NameMode;
+  /** Jobs shown in colour; every other note is a quiet grey (still there, still labelled). Null/undefined = all. */
+  focus?: DegreeSpec[] | null;
+  /** Name the 9th, 11th and 13th as the scale steps 2, 4 and 6. */
+  steps?: boolean;
 }
+
+/** A hue code meaning "not in focus": drawn as a quiet grey wherever a hue is expected. */
+export const QUIET = 1000;
+/** hsla() that understands QUIET. */
+export function hslx(h: number, s: number, l: number, a: number): string {
+  const al = Math.max(0, Math.min(1, a));
+  return h === QUIET ? `hsla(235, 9%, ${Math.min(l, 40) * 0.9 + 6}%, ${al * 0.7})` : `hsla(${h}, ${s}%, ${l}%, ${al})`;
+}
+/** The hue for a note: its job's or its chord's, or QUIET when its job is out of focus. */
+export function noteHue(byJob: boolean, rootPc: number, spec: DegreeSpec, focus?: DegreeSpec[] | null): number {
+  if (focus && !focus.includes(spec)) return QUIET;
+  return byJob ? JOB_HUES[spec] : chordHue(rootPc);
+}
+/** A degree as written (9, ♯11, 13) or, with `steps`, as the scale step (2, ♯4, 6). */
+export const degreeName = (d: string, steps?: boolean) => (steps ? d.replace(/13$/, '6').replace(/11$/, '4').replace(/(^|[^1])9$/, '$12') : d);
+
+/** Ready-made focus choices: which jobs keep their colour. */
+export const FOCUS_PRESETS: { id: string; label: string; specs: DegreeSpec[] | null; hint: string }[] = [
+  { id: 'all', label: 'Everything', specs: null, hint: 'Every job in its own colour.' },
+  { id: 'r3', label: 'Root + 3rd', specs: ['1', '3'], hint: 'Just where the chord is and whether it\'s major or minor.' },
+  { id: 'triad', label: 'Root, 3rd, 5th', specs: ['1', '3', '5'], hint: 'The triad in colour; 7ths and colours go grey.' },
+  { id: 'guide', label: 'Guide tones', specs: ['3', '7'], hint: 'The 3rd and 7th: the two notes that say what the chord is. Voice-lead from one to the next.' },
+  { id: 'chord', label: 'Chord tones', specs: ['1', '3', '5', '7'], hint: 'The 7th chord in colour; 9, 11 and 13 go grey.' },
+  { id: 'colours', label: 'Colours only', specs: ['9', '11', '13'], hint: 'Just the extensions, to hear what each one adds.' },
+];
+export const ALL_JOBS: DegreeSpec[] = ['1', '3', '5', '7', '9', '11', '13'];
 
 export type RoadLook = 'classic' | 'lanes' | 'neon';
 export type Tilt = 'mid' | 'high' | 'top';
@@ -100,8 +130,12 @@ export interface HighwayView {
   marks: MarkMode;
   colour: ColourMode;
   chordNames: NameMode;
+  /** Jobs kept in colour (the rest go grey); null = all. */
+  focus?: DegreeSpec[] | null;
+  /** 9, 11, 13 named as 2, 4, 6. */
+  steps?: boolean;
 }
-export const DEFAULT_VIEW: HighwayView = { look: 'lanes', tilt: 'mid', zoom: true, beams: true, dim: false, marks: 'names', colour: 'chord', chordNames: 'road' };
+export const DEFAULT_VIEW: HighwayView = { look: 'lanes', tilt: 'mid', zoom: true, beams: true, dim: false, marks: 'names', colour: 'chord', chordNames: 'road', focus: null, steps: false };
 
 /** Drop anything a saved view holds that no longer exists (an old look, say). */
 export function cleanView(v: Partial<HighwayView> | undefined): HighwayView {
@@ -111,7 +145,8 @@ export function cleanView(v: Partial<HighwayView> | undefined): HighwayView {
   if (!['names', 'degrees', 'both', 'shapes', 'none'].includes(out.marks)) out.marks = DEFAULT_VIEW.marks;
   if (out.colour !== 'job') out.colour = 'chord';
   if (!['road', 'side', 'off'].includes(out.chordNames)) out.chordNames = DEFAULT_VIEW.chordNames;
-  return { look: out.look, tilt: out.tilt, zoom: !!out.zoom, beams: !!out.beams, dim: !!out.dim, marks: out.marks, colour: out.colour, chordNames: out.chordNames };
+  const focus = Array.isArray(out.focus) ? out.focus.filter((s) => ALL_JOBS.includes(s)) : null;
+  return { look: out.look, tilt: out.tilt, zoom: !!out.zoom, beams: !!out.beams, dim: !!out.dim, marks: out.marks, colour: out.colour, chordNames: out.chordNames, focus: focus && focus.length < ALL_JOBS.length ? focus : null, steps: !!out.steps };
 }
 
 /**
@@ -195,7 +230,8 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
   const marks = o.marks ?? 'names';
   const chordNames = o.chordNames ?? 'road';
   const byJob = o.colour === 'job';
-  const hueOf = (rootPc: number, spec: DegreeSpec) => (byJob ? JOB_HUES[spec] : chordHue(rootPc));
+  const hueOf = (rootPc: number, spec: DegreeSpec) => noteHue(byJob, rootPc, spec, o.focus);
+  const dg = (d: string) => degreeName(d, o.steps);
 
   // ── geometry ──────────────────────────────────────────────────────────
   const whites: number[] = [];
@@ -395,9 +431,9 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     ctx.arcTo(l, t + bh, l, t, r);
     ctx.arcTo(l, t, l + bw, t, r);
     ctx.closePath();
-    ctx.fillStyle = root ? `hsla(${hue}, 96%, 68%, ${al})` : `rgba(5, 6, 26, ${0.9 * al})`;
+    ctx.fillStyle = root ? hslx(hue, 96, 68, al) : `rgba(5, 6, 26, ${0.9 * al})`;
     ctx.fill();
-    ctx.strokeStyle = root ? `rgba(255, 255, 255, ${0.9 * al})` : `hsla(${hue}, 100%, 72%, ${al})`;
+    ctx.strokeStyle = root ? `rgba(255, 255, 255, ${0.9 * al})` : hslx(hue, 100, 72, al);
     ctx.lineWidth = root ? 1.4 : 1.1;
     ctx.stroke();
     ctx.textAlign = 'center';
@@ -415,10 +451,10 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     ctx.textBaseline = 'alphabetic';
     return bh;
   };
-  const markText = (n: Voiced) => (marks === 'degrees' ? n.degree : n.name);
-  const markSub = (n: Voiced) => (marks === 'both' ? n.degree : '');
+  const markText = (n: Voiced) => (marks === 'degrees' ? dg(n.degree) : n.name);
+  const markSub = (n: Voiced) => (marks === 'both' ? dg(n.degree) : '');
 
-  const hsl = (h: number, sat: number, light: number, al: number) => `hsla(${h}, ${sat}%, ${light}%, ${Math.max(0, Math.min(1, al))})`;
+  const hsl = hslx;
   /** Colours for one block: [front face, top near, top far, rim, rim width, badge]. */
   const paint = (black: boolean, h: number, an: number, badge: number): [string, string, string, string, number, string] => {
     const white = `rgba(255,255,255,${badge})`;
@@ -541,7 +577,7 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
 
       ctx.save();
       if (isCurrent || isNext) {
-        ctx.shadowColor = `hsla(${hue}, 100%, 65%, ${isCurrent ? 0.9 : 0.5})`;
+        ctx.shadowColor = hslx(hue, 100, 65, isCurrent ? 0.9 : 0.5);
         ctx.shadowBlur = isCurrent ? 22 : 10;
       }
       ctx.fillStyle = cFront;
@@ -650,7 +686,7 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     const mx = (front(k.l, f) + front(k.r, f)) / 2;
     const r = Math.max(2.5, (k.r - k.l) * (k.black ? 0.24 : 0.17));
     const y = yEnd - r - (k.black ? 4 : fs * 1.25);
-    ctx.fillStyle = `hsla(${n.hue}, 85%, ${k.black ? 66 : 46}%, 0.9)`;
+    ctx.fillStyle = hslx(n.hue, 85, k.black ? 66 : 46, 0.9);
     ctx.beginPath();
     ctx.arc(mx, y, r, 0, Math.PI * 2);
     ctx.fill();
@@ -678,7 +714,7 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     ctx.textAlign = 'center';
     if (ghosted) {
       if (marks !== 'shapes') return;
-      ctx.fillStyle = `hsla(${entry.hue}, 100%, 82%, ${0.5 + ghostAlpha})`;
+      ctx.fillStyle = hslx(entry.hue, 100, 82, 0.5 + ghostAlpha);
       drawShape(ctx, v.spec, mx, yEnd - (k.black ? 12 : fs * 2.4), r * 0.85);
       ctx.fill();
       return;
@@ -693,10 +729,10 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
       ctx.fillStyle = '#fff';
       drawShape(ctx, v.spec, mx, ty, r);
       ctx.fill();
-    } else tag(marks === 'degrees' ? (v.bass ? 'bass' : v.degree) : v.name, mx, ty, size, entry.hue, v.spec === '1', 1);
+    } else tag(marks === 'degrees' ? (v.bass ? 'bass' : dg(v.degree)) : v.name, mx, ty, size, entry.hue, v.spec === '1', 1);
     if (small) {
       ctx.font = `700 ${fs * 0.76}px ${FONT}`;
-      const sub = v.bass ? 'bass' : marks === 'degrees' ? v.name : v.degree;
+      const sub = v.bass ? 'bass' : marks === 'degrees' ? v.name : dg(v.degree);
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = 'rgba(5, 6, 26, 0.75)';
       ctx.strokeText(sub, mx, yEnd - fs * 0.28);
@@ -712,13 +748,13 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     const press = on ? 3 : 0;
     ctx.save();
     if (on) {
-      ctx.shadowColor = `hsla(${on.hue}, 100%, 60%, 0.95)`;
+      ctx.shadowColor = hslx(on.hue, 100, 60, 0.95);
       ctx.shadowBlur = 24;
     }
     const g = ctx.createLinearGradient(0, hitY, 0, topEnd);
     if (on) {
-      g.addColorStop(0, `hsla(${on.hue}, 85%, ${on.v.bass ? 34 : 46}%, 1)`);
-      g.addColorStop(1, `hsla(${on.hue}, 92%, ${on.v.bass ? 46 : 62}%, 1)`);
+      g.addColorStop(0, hslx(on.hue, 85, on.v.bass ? 34 : 46, 1));
+      g.addColorStop(1, hslx(on.hue, 92, on.v.bass ? 46 : 62, 1));
     } else {
       g.addColorStop(0, '#b9b6d6');
       g.addColorStop(0.25, '#e6e3f6');
@@ -732,7 +768,7 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     ctx.lineWidth = 1;
     ctx.stroke();
     // front face
-    ctx.fillStyle = on ? `hsla(${on.hue}, 70%, 30%, 1)` : '#8f8bb0';
+    ctx.fillStyle = on ? hslx(on.hue, 70, 30, 1) : '#8f8bb0';
     ctx.fillRect(front(k.l) + 0.6, topEnd + press, front(k.r) - front(k.l) - 1.2, face - press);
     if (o.dim && !on && !gh) {
       ctx.fillStyle = 'rgba(10, 12, 44, 0.52)';
@@ -740,10 +776,10 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
       ctx.fill();
     }
     if (gh && !on) {
-      ctx.fillStyle = `hsla(${gh.hue}, 94%, 52%, ${ghostAlpha})`;
+      ctx.fillStyle = hslx(gh.hue, 94, 52, ghostAlpha);
       keyPath(k, topEnd, 1);
       ctx.fill();
-      ctx.strokeStyle = `hsla(${gh.hue}, 100%, 34%, 0.95)`;
+      ctx.strokeStyle = hslx(gh.hue, 100, 34, 0.95);
       ctx.lineWidth = 2;
       ctx.setLineDash([5, 3]);
       ctx.stroke();
@@ -774,7 +810,7 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     const gh = ghost.get(m);
     ctx.save();
     if (on) {
-      ctx.shadowColor = `hsla(${on.hue}, 100%, 60%, 0.95)`;
+      ctx.shadowColor = hslx(on.hue, 100, 60, 0.95);
       ctx.shadowBlur = 22;
     } else {
       ctx.shadowColor = 'rgba(0,0,0,0.55)';
@@ -783,8 +819,8 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     }
     const g = ctx.createLinearGradient(0, hitY, 0, blackEnd);
     if (on) {
-      g.addColorStop(0, `hsla(${on.hue}, 85%, 40%, 1)`);
-      g.addColorStop(1, `hsla(${on.hue}, 95%, 58%, 1)`);
+      g.addColorStop(0, hslx(on.hue, 85, 40, 1));
+      g.addColorStop(1, hslx(on.hue, 95, 58, 1));
     } else {
       g.addColorStop(0, '#0b0b18');
       g.addColorStop(0.85, '#26263f');
@@ -794,13 +830,13 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     keyPath(k, blackEnd, 0.62);
     ctx.fill();
     ctx.restore();
-    ctx.fillStyle = on ? `hsla(${on.hue}, 70%, 26%, 1)` : '#04040a';
+    ctx.fillStyle = on ? hslx(on.hue, 70, 26, 1) : '#04040a';
     ctx.fillRect(front(k.l, 0.62) + 0.6, blackEnd, front(k.r, 0.62) - front(k.l, 0.62) - 1.2, face * 0.55);
     if (gh && !on) {
-      ctx.fillStyle = `hsla(${gh.hue}, 96%, 60%, ${ghostAlpha + 0.14})`;
+      ctx.fillStyle = hslx(gh.hue, 96, 60, ghostAlpha + 0.14);
       keyPath(k, blackEnd, 0.62);
       ctx.fill();
-      ctx.strokeStyle = `hsla(${gh.hue}, 100%, 82%, 0.95)`;
+      ctx.strokeStyle = hslx(gh.hue, 100, 82, 0.95);
       ctx.lineWidth = 1.8;
       ctx.setLineDash([4, 3]);
       ctx.stroke();

@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { HighwayView, ROAD_LOOKS, TILTS } from './highway';
+import { FOCUS_PRESETS } from './highway';
 
 interface Props {
   view: HighwayView;
@@ -45,6 +46,27 @@ export function NightViewPanel({ view, onView, onClose, parts = 'all', children,
         </button>
         <button className={view.colour === 'job' ? 'on' : ''} onClick={() => onView({ ...view, colour: 'job' })} title="Root, 3rd and 7th, 5th and each extension always keep the same colour">
           By note job
+        </button>
+      </div>
+      <span className="nv-label">In colour</span>
+      <div className="nv-row">
+        {FOCUS_PRESETS.map((f) => {
+          const same = (f.specs === null && !view.focus) || (!!f.specs && !!view.focus && f.specs.length === view.focus.length && f.specs.every((x) => view.focus!.includes(x)));
+          return (
+            <button key={f.id} className={same ? 'on' : ''} onClick={() => onView({ ...view, colour: f.specs ? 'job' : view.colour, focus: f.specs })} title={f.hint}>
+              {f.label}
+            </button>
+          );
+        })}
+      </div>
+      <p className="nv-hint">The rest go a quiet grey: still there, still labelled. Or tap the colours in the key along the top to choose one by one.</p>
+      <span className="nv-label">9, 11, 13</span>
+      <div className="nv-row">
+        <button className={!view.steps ? 'on' : ''} onClick={() => onView({ ...view, steps: false })} title="Named as extensions over the chord">
+          9 · 11 · 13
+        </button>
+        <button className={view.steps ? 'on' : ''} onClick={() => onView({ ...view, steps: true })} title="Named as plain scale steps">
+          2 · 4 · 6
         </button>
       </div>
       <span className="nv-label">Chord names</span>

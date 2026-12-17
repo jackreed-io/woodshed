@@ -223,3 +223,20 @@ describe('extended chords', () => {
     expect(materialTones(parseChord('Dm7')!, parseKey('C major')!, 'extended').every((t) => !t.soft)).toBe(true);
   });
 });
+
+import { degreeName, noteHue, QUIET } from '../src/components/highway';
+describe('colour focus and naming', () => {
+  it('greys out the jobs that are not in focus', () => {
+    expect(noteHue(true, 0, '5', ['1', '3'])).toBe(QUIET);
+    expect(noteHue(true, 0, '3', ['1', '3'])).not.toBe(QUIET);
+    expect(noteHue(true, 0, '13', null)).not.toBe(QUIET);
+  });
+  it('names 9, 11 and 13 as 2, 4 and 6 when asked, keeping flats and sharps', () => {
+    expect(degreeName('9', true)).toBe('2');
+    expect(degreeName('♭9', true)).toBe('♭2');
+    expect(degreeName('♯11', true)).toBe('♯4');
+    expect(degreeName('13', true)).toBe('6');
+    expect(degreeName('♭7', true)).toBe('♭7');
+    expect(degreeName('13', false)).toBe('13');
+  });
+});

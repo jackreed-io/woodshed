@@ -5,9 +5,10 @@ import { Chart } from '../theory/chart';
 import { keyLabel, mod12, pretty } from '../theory/keys';
 import { LineNote, noteAt } from '../theory/melody';
 import { keyboardRange, PlannedChord, planSpan, planVoicings, VOICING_MODES, VoicingMode } from '../theory/voicingPlan';
-import { chordColor, drawHighway, HighwayEvent, HighwayView, jobColor } from './highway';
+import { chordColor, drawHighway, HighwayEvent, HighwayView } from './highway';
 import { MenuGroup, MenuTab, NightMenu } from './NightMenu';
 import { NightViewPanel } from './NightViewPanel';
+import { JobKey } from './JobKey';
 import { useRoadDrag } from './roadDrag';
 import { PausedLoop } from './PausedLoop';
 import { Pick } from './Pick';
@@ -216,6 +217,8 @@ export function NightKeys(p: Props) {
             dim: v.dim,
             marks: v.marks,
             colour: v.colour,
+            focus: v.focus,
+            steps: v.steps,
             chordNames: v.chordNames,
           });
         }
@@ -469,20 +472,7 @@ export function NightKeys(p: Props) {
 
         {byJob ? (
           <div className="night-hud night-legend night-jobs">
-            {(
-              [
-                ['1', 'root'],
-                ['3', '3rd · 7th'],
-                ['5', '5th'],
-                ['9', '9'],
-                ['11', '11'],
-                ['13', '13'],
-              ] as const
-            ).map(([spec, label]) => (
-              <span key={spec}>
-                <i style={{ background: jobColor(spec) }} /> {label}
-              </span>
-            ))}
+            <JobKey view={p.view} onView={p.onView} />
           </div>
         ) : (
           p.view.marks === 'shapes' && (

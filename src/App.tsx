@@ -27,7 +27,7 @@ import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
 import { PRESETS } from './data/presets';
 import { sightById, sightLevels, sightPieceOf, sightReading } from './theory/sightread';
-import { changesChart, changesOf } from './theory/changes';
+import { changesChart, changesOf, nextInRotation } from './theory/changes';
 import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS, registerOf, ClarinetReads, instrumentDef } from './instruments/defs';
 import { writtenContext } from './instruments/transpose';
 import { locate, nextChange, parseChart, StyleId } from './theory/chart';
@@ -172,7 +172,9 @@ export function App() {
     if ((step + 1) % steps === 0 && !(settings.choruses > 0 && step + 1 === settings.choruses * steps)) {
       const { tempoStep, keyStep, nextVersion } = settings.practice;
       const lab = nextVersion && !settings.isDrill ? changesOf(settings.chartText) : undefined;
-      const nextLab = lab ? lab.progression.variations[(lab.progression.variations.indexOf(lab.variation) + 1) % lab.progression.variations.length] : undefined;
+      const nextId = lab ? nextInRotation(lab.progression, lab.variation.id, lastLabSub.current, settings.practice.rotation ?? {}) : undefined;
+      if (lab && lab.variation.id !== 'plain') lastLabSub.current = lab.variation.id;
+      const nextLab = lab && nextId !== lab.variation.id ? lab.progression.variations.find((v) => v.id === nextId) : undefined;
       if (tempoStep || (keyStep && !settings.isDrill) || nextLab)
         update({
           ...(tempoStep ? { tempo: Math.min(320, tempo + tempoStep) } : {}),
@@ -183,6 +185,8 @@ export function App() {
   };
 
   const sessionNext = useRef<() => void>(() => undefined);
+  /** The changes lab's last substitution played, so a plain round in between doesn't lose the place. */
+  const lastLabSub = useRef<string | undefined>(undefined);
   const bandRef = useRef<Band | null>(null);
   if (!bandRef.current) {
     bandRef.current = new Band(
@@ -616,6 +620,8 @@ export function App() {
       onShift={(d) => update({ keyShift: nearestShift(settings.keyShift + d) })}
       onKeyStep={(n) => update({ practice: { ...settings.practice, keyStep: n } })}
       onNextVersion={(on) => update({ practice: { ...settings.practice, nextVersion: on } })}
+      rotation={settings.practice.rotation ?? {}}
+      onRotation={(rotation) => update({ practice: { ...settings.practice, rotation, nextVersion: true } })}
     />
   );
   /** Shown over a night road while paused: the whole song, to drag across and loop. */

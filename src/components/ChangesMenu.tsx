@@ -1,4 +1,4 @@
-import { changesChart, changesOf, explain, PROGRESSIONS } from '../theory/changes';
+import { changesChart, changesOf, explain, PROGRESSIONS, Rotation } from '../theory/changes';
 import { MenuGroup } from './NightMenu';
 
 interface Props {
@@ -14,6 +14,9 @@ interface Props {
   onShift: (semitones: number) => void;
   onKeyStep: (n: number) => void;
   onNextVersion: (on: boolean) => void;
+  rotation: Rotation;
+  /** Changing the rotation also turns it on. */
+  onRotation: (r: Rotation) => void;
 }
 
 const seg = (on: boolean) => (on ? 'on' : '');
@@ -32,6 +35,9 @@ const KEY_STEPS: { n: number; label: string }[] = [
 export function ChangesMenu(p: Props) {
   const on = changesOf(p.chartText);
   const prog = on?.progression ?? PROGRESSIONS[0];
+  // versions ticked for the rotation, in the progression's order (none ticked = all)
+  const ids = p.rotation.ids?.filter((id) => prog.variations.some((v) => v.id === id)) ?? [];
+  const inRotation = ids.length ? prog.variations.filter((v) => ids.includes(v.id)).map((v) => v.id) : prog.variations.map((v) => v.id);
   const load = (progressionId: string, variationId: string) => p.onLoad(changesChart(progressionId, variationId, 'C', p.tempo));
   if (!on)
     return (
@@ -83,7 +89,47 @@ export function ChangesMenu(p: Props) {
           </button>
         ))}
         <button className={seg(p.nextVersion)} onClick={() => p.onNextVersion(!p.nextVersion)}>
-          {p.nextVersion ? '✓ ' : ''}Next version
+          {p.nextVersion ? '✓ ' : ''}Rotate versions
+        </button>
+      </MenuGroup>
+      <MenuGroup
+        label="The rotation"
+        hint={
+          <span className="changes-what">
+            {p.nextVersion ? `${inRotation.length === prog.variations.length ? 'All' : inRotation.length} version${inRotation.length === 1 ? '' : 's'}, ${p.rotation.shuffle ? 'shuffled' : 'in turn'}${p.rotation.plainBetween ? ', with the plain one in between' : ''}: a new one each time round.` : 'Tap the versions to work on (two, say), then they take turns each time round.'}
+          </span>
+        }
+      >
+        {prog.variations.map((v) => {
+          const inIt = inRotation.includes(v.id);
+          return (
+            <button
+              key={v.id}
+              className={`tick${inIt && ids.length ? ' on' : ''}`}
+              onClick={() => {
+                // with everything in, the first tap starts a fresh pick (just this one); after that, taps add and remove
+                const next = !ids.length ? [v.id] : inIt ? inRotation.filter((id) => id !== v.id) : [...inRotation, v.id];
+                p.onRotation({ ...p.rotation, ids: next.length === prog.variations.length ? [] : next });
+              }}
+              aria-pressed={inIt}
+            >
+              {inIt && ids.length ? '☑' : '☐'} {v.label}
+            </button>
+          );
+        })}
+        <button className={seg(!ids.length)} onClick={() => p.onRotation({ ...p.rotation, ids: [] })}>
+          All
+        </button>
+      </MenuGroup>
+      <MenuGroup label="Order">
+        <button className={seg(!p.rotation.shuffle)} onClick={() => p.onRotation({ ...p.rotation, shuffle: false })}>
+          In turn
+        </button>
+        <button className={seg(!!p.rotation.shuffle)} onClick={() => p.onRotation({ ...p.rotation, shuffle: true })}>
+          Shuffle
+        </button>
+        <button className={seg(!!p.rotation.plainBetween)} onClick={() => p.onRotation({ ...p.rotation, plainBetween: !p.rotation.plainBetween })} title="Hear each substitution against the original">
+          {p.rotation.plainBetween ? '✓ ' : ''}Plain in between
         </button>
       </MenuGroup>
     </div>

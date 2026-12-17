@@ -1,6 +1,6 @@
 import { pretty } from '../theory/keys';
 import { DegreeSpec } from '../theory/voicings';
-import { chordHue, ColourMode, FONT, JOB_HUES, MarkMode, NameMode, nameSprite } from './highway';
+import { chordHue, ColourMode, degreeName, FONT, hslx, MarkMode, NameMode, nameSprite, noteHue } from './highway';
 
 /**
  * The night road for fretted instruments, laid out the way the real-guitar
@@ -66,6 +66,10 @@ export interface FretRoadOptions {
    * drawn as a small chord diagram, its notes labelled by their job.
    */
   shapeTrack?: ShapeSlot[];
+  /** Jobs kept in colour (the rest a quiet grey); null = all. */
+  focus?: DegreeSpec[] | null;
+  /** Name 9, 11, 13 as 2, 4, 6. */
+  steps?: boolean;
 }
 
 export interface ShapeGrip {
@@ -96,8 +100,9 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   const maxFret = o.maxFret ?? 12;
   const marks = o.marks ?? 'names';
   const byJob = o.colour === 'job';
-  const hueOf = (rootPc: number, spec: DegreeSpec) => (byJob ? JOB_HUES[spec] : chordHue(rootPc));
-  const hsl = (h: number, s: number, l: number, a: number) => `hsla(${h}, ${s}%, ${l}%, ${Math.max(0, Math.min(1, a))})`;
+  const hueOf = (rootPc: number, spec: DegreeSpec) => noteHue(byJob, rootPc, spec, o.focus);
+  const hsl = hslx;
+  const dg = (d: string) => degreeName(d, o.steps);
 
   // ── geometry ──────────────────────────────────────────────────────────
   const neckW = W * 0.93;
@@ -244,7 +249,7 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     }
     // notes: a tile on its string with the fret number; the note name or degree in small print above it
     const h = Math.min(gT * 0.8, 34);
-    const sub = (v: FretNote) => (marks === 'names' ? v.name : marks === 'degrees' ? v.degree : marks === 'both' ? `${v.name} ${v.degree}` : '');
+    const sub = (v: FretNote) => (marks === 'names' ? v.name : marks === 'degrees' ? dg(v.degree) : marks === 'both' ? `${v.name} ${dg(v.degree)}` : '');
     ctx.save();
     ctx.beginPath();
     ctx.rect(playX, 0, W - playX, tabBot + 2);
@@ -513,7 +518,7 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
       for (const v of g.notes) {
         const x = fx(v.fret);
         const y = sy(v.string);
-        const hue = byJob ? JOB_HUES[v.spec] : chordHue(slot.rootPc);
+        const hue = hueOf(slot.rootPc, v.spec);
         const root = v.spec === '1';
         ctx.beginPath();
         ctx.arc(x, y, rd, 0, Math.PI * 2);
@@ -522,7 +527,7 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
         ctx.strokeStyle = root ? '#fff' : 'rgba(5, 6, 26, 0.5)';
         ctx.lineWidth = root ? 2.2 : 1;
         ctx.stroke();
-        const t = jobText(v.degree);
+        const t = jobText(dg(v.degree));
         ctx.font = `800 ${Math.min(rd * (t.length > 2 ? 0.82 : 1.05), 18)}px ${FONT}`;
         ctx.textBaseline = 'middle';
         ctx.fillStyle = 'rgba(5, 6, 26, 0.95)';
@@ -636,7 +641,7 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     }
 
     // ── notes flying in, each at the height of its string ─────────────────
-    const gemText = (v: FretNote) => (marks === 'degrees' ? v.degree : marks === 'shapes' || marks === 'none' ? '' : v.name);
+    const gemText = (v: FretNote) => (marks === 'degrees' ? dg(v.degree) : marks === 'shapes' || marks === 'none' ? '' : v.name);
     for (const e of visible) {
       if (!e.notes.length) continue;
       const d0 = e.start - now;
@@ -778,7 +783,7 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
 
   const R = Math.max(6.5, Math.min(fw * 0.4, gap * 0.42));
   // on the neck-only view the dots say their job (R, 3, 5, ♭7, 9, 13); the note's name sits beside it when there's room
-  const dotText = (v: FretNote) => (marks === 'shapes' || marks === 'none' ? '' : neckOnly ? jobText(v.degree) : marks === 'degrees' ? v.degree : v.name);
+  const dotText = (v: FretNote) => (marks === 'shapes' || marks === 'none' ? '' : neckOnly ? jobText(dg(v.degree)) : marks === 'degrees' ? dg(v.degree) : v.name);
   const dot = (v: FretNote, hue: number, mode: 'on' | 'soft' | 'ghost', al = 1) => {
     if (v.fret > maxFret) return;
     const x = cellMid(v.fret);
@@ -826,7 +831,7 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     } else if (marks === 'both' && mode === 'on' && gap > 30) {
       ctx.font = `700 ${Math.min(10.5, r * 0.62)}px ${FONT}`;
       ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.fillText(v.degree, x + r + 1, y - r * 0.55);
+      ctx.fillText(dg(v.degree), x + r + 1, y - r * 0.55);
     }
   };
   // triad shapes: each one joined up, so three dots read as one grip

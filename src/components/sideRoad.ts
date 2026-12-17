@@ -3,7 +3,7 @@ import { CanvasContext, Glyph } from 'vexflow';
 import { beamGroups, Dur, DUR_BEATS, engraveBar, Piece } from '../theory/engrave';
 import { mod12, pretty, signatureAlter } from '../theory/keys';
 import { DegreeSpec } from '../theory/voicings';
-import { chordHue, ColourMode, FONT, HighwayEvent, JOB_HUES, MarkMode, NameMode, RoadNote } from './highway';
+import { chordHue, ColourMode, degreeName, FONT, HighwayEvent, hslx, MarkMode, NameMode, noteHue, RoadNote } from './highway';
 
 /**
  * The night road turned on its side, for instruments that play one note at a
@@ -33,6 +33,10 @@ export interface SideRoadOptions {
   ahead?: number;
   marks?: MarkMode;
   colour?: ColourMode;
+  /** Jobs kept in colour (the rest a quiet grey); null = all. */
+  focus?: DegreeSpec[] | null;
+  /** Name 9, 11, 13 as 2, 4, 6. */
+  steps?: boolean;
   chordNames?: NameMode;
   /** Key signature on the staff: sharps positive, flats negative (see keySignature). Notes then only show a sharp, flat or natural when they leave the key, as in printed music. */
   keySig?: number;
@@ -88,8 +92,9 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   const staff = o.notation === 'staff';
   const marks = o.marks ?? 'names';
   const byJob = o.colour === 'job';
-  const hueOf = (rootPc: number, spec: DegreeSpec) => (byJob ? JOB_HUES[spec] : chordHue(rootPc));
-  const hsl = (h: number, s: number, l: number, a: number) => `hsla(${h}, ${s}%, ${l}%, ${Math.max(0, Math.min(1, a))})`;
+  const hueOf = (rootPc: number, spec: DegreeSpec) => noteHue(byJob, rootPc, spec, o.focus);
+  const hsl = hslx;
+  const dg = (d: string) => degreeName(d, o.steps);
   const small = W < 700;
   const page = o.motion === 'page';
 
@@ -427,7 +432,7 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     }
     ctx.restore();
   }
-  const textOf = (n: RoadNote) => (marks === 'degrees' ? n.degree : marks === 'shapes' || marks === 'none' ? '' : (n.name ?? flatName(n.midi)));
+  const textOf = (n: RoadNote) => (marks === 'degrees' ? dg(n.degree) : marks === 'shapes' || marks === 'none' ? '' : (n.name ?? flatName(n.midi)));
   ctx.save();
   ctx.beginPath();
   ctx.rect(playX, 0, W - playX, H);
@@ -723,7 +728,7 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     if (on && marks !== 'none' && w > 54) {
       ctx.font = `700 ${nameSize * 0.78}px ${FONT}`;
       ctx.textAlign = 'right';
-      ctx.fillText(on.n.degree, x + w - 5, y + 0.5);
+      ctx.fillText(dg(on.n.degree), x + w - 5, y + 0.5);
     }
     if (sf && !on && !gh) {
       ctx.fillStyle = hsl(sf.hue, 88, 62, 0.95);

@@ -17,6 +17,7 @@ import { SessionStep } from '../theory/session';
 import { ECHO_LEVELS, EchoLevel, EchoNote } from '../theory/echo';
 import { KIND_LABELS, PieceKind } from '../theory/sightread';
 import { NightViewPanel } from './NightViewPanel';
+import { JobKey } from './JobKey';
 import { useRoadDrag } from './roadDrag';
 import { PausedLoop } from './PausedLoop';
 import { LearnPieces, useLearnMarks } from './LearnPieces';
@@ -602,6 +603,8 @@ export function NightJam(p: Props) {
               lookahead: LOOKAHEAD,
               marks: v.marks,
               colour: v.colour,
+              focus: v.focus,
+              steps: v.steps,
               chordNames: v.chordNames,
               layout: s.layout,
               shapeTrack: s.built.shapeTrack && repeatTrack(s.built.shapeTrack, s.total, now),
@@ -627,6 +630,8 @@ export function NightJam(p: Props) {
               notation: s.notation,
               marks: v.marks,
               colour: v.colour,
+              focus: v.focus,
+              steps: v.steps,
               chordNames: v.chordNames,
               keySig: s.chords[0] ? keySignature(s.chords[0].key) : 0,
               marker: { above: 70 - s.shift, label: 'the break' },
@@ -1101,20 +1106,7 @@ export function NightJam(p: Props) {
         )}
         {byJob && fretted && !cards && (
           <span className="night-key">
-            {(
-              [
-                ['1', 'root'],
-                ['3', '3rd · 7th'],
-                ['5', '5th'],
-                ['9', '9'],
-                ['11', '11'],
-                ['13', '13'],
-              ] as const
-            ).map(([spec, label]) => (
-              <span key={spec}>
-                <i style={{ background: jobColor(spec) }} /> {label}
-              </span>
-            ))}
+            <JobKey view={p.view} onView={p.onView} />
           </span>
         )}
         <span className="night-title">
@@ -1287,20 +1279,7 @@ export function NightJam(p: Props) {
             )}
             {byJob && (
               <div className="jam-key">
-                {(
-                  [
-                    ['1', 'root'],
-                    ['3', '3rd · 7th'],
-                    ['5', '5th'],
-                    ['9', '9'],
-                    ['11', '11'],
-                    ['13', '13'],
-                  ] as const
-                ).map(([spec, label]) => (
-                  <span key={spec}>
-                    <i style={{ background: jobColor(spec) }} /> {label}
-                  </span>
-                ))}
+                <JobKey view={p.view} onView={p.onView} />
               </div>
             )}
           </div>
@@ -1385,20 +1364,7 @@ export function NightJam(p: Props) {
 
           {byJob && cards && (
             <div className="night-hud night-legend night-jobs">
-              {(
-                [
-                  ['1', 'root'],
-                  ['3', '3rd · 7th'],
-                  ['5', '5th'],
-                  ['9', '9'],
-                  ['11', '11'],
-                  ['13', '13'],
-                ] as const
-              ).map(([spec, label]) => (
-                <span key={spec}>
-                  <i style={{ background: jobColor(spec) }} /> {label}
-                </span>
-              ))}
+              <JobKey view={p.view} onView={p.onView} />
             </div>
           )}
         </div>

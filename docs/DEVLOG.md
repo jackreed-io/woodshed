@@ -2,6 +2,25 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.46 — Fewer colours when you want them, and a rotation of substitutions (17 Dec 2026)
+
+**Colour focus** (all night views: Night Keys, guitar, bass, clarinet)
+- Menu → Look → **In colour**: *Everything*, *Root + 3rd*, *Root, 3rd, 5th*, *Guide tones* (3rd and 7th), *Chord tones*, or *Colours only* (9, 11, 13). Everything else goes a quiet grey: still on the neck or keys, still labelled, just not shouting.
+- **Or pick one by one**: the colour key along the top bar is now a row of switches. Tap *5th* to grey it out, tap again to bring it back. The 3rd and 7th have their own switches now (they share gold).
+- **9 · 11 · 13 or 2 · 4 · 6**: name the tensions as extensions or as plain scale steps (♭9 becomes ♭2, ♯11 becomes ♯4).
+
+**The changes lab: a rotation**
+- **The rotation**: tap the versions you want to work on (the first tap starts a fresh pick; *All* puts everything back).
+- **Order**: *In turn* or *Shuffle* (never the same one twice running).
+- **Plain in between**: hear the original between each substitution (as written → tritone sub → as written → passing °7 …).
+- Turn on *Rotate versions* and it changes each time round, without stopping the band; it works alongside moving the key (up ½ step, a whole step, or round the 4ths).
+
+![Guitar: only root, 3rd and 5th in colour, tensions named 2, 4, 6](screenshots/v46-guitar-triad-focus.png)
+![The colour key as switches: 7th, 2, 4 and 6 greyed out](screenshots/v46-guitar-chips.png)
+![Changes lab: tritone sub and passing °7 in turn, with the plain version between](screenshots/v46-rotation-menu.png)
+![Menu → Look: the In colour presets and 9·11·13 / 2·4·6](screenshots/v46-look.png)
+![Night Keys with Root + 3rd in focus, rotating](screenshots/v46-keys-focus.png)
+
 ## v0.45 — The changes lab, colour by job, extended chords (17 Dec 2026)
 
 From the call about yesterday's piano session.

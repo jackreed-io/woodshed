@@ -27,3 +27,28 @@ describe('the changes lab', () => {
     expect(changesOf('title: Something else')).toBeUndefined();
   });
 });
+
+import { nextInRotation } from '../src/theory/changes';
+describe('rotating through substitutions', () => {
+  const p = PROGRESSIONS[0];
+  it('goes through all versions in turn, or just the chosen ones', () => {
+    expect(nextInRotation(p, 'plain', undefined, {})).toBe('six7');
+    expect(nextInRotation(p, 'backdoor', undefined, {})).toBe('plain');
+    expect(nextInRotation(p, 'tritone', undefined, { ids: ['tritone', 'dim'] })).toBe('dim');
+    expect(nextInRotation(p, 'dim', undefined, { ids: ['tritone', 'dim'] })).toBe('tritone');
+    expect(nextInRotation(p, 'plain', undefined, { ids: ['tritone', 'dim'] })).toBe('tritone');
+  });
+  it('can put the plain version between each substitution, and carries on from the last one', () => {
+    const r = { ids: ['tritone', 'dim', 'backdoor'], plainBetween: true };
+    expect(nextInRotation(p, 'tritone', 'tritone', r)).toBe('plain');
+    expect(nextInRotation(p, 'plain', 'tritone', r)).toBe('dim');
+    expect(nextInRotation(p, 'plain', 'backdoor', r)).toBe('tritone');
+  });
+  it('shuffles without playing the same one twice running', () => {
+    const r = { ids: ['tritone', 'dim'], shuffle: true };
+    for (let k = 0; k < 20; k++) expect(nextInRotation(p, 'tritone', undefined, r, () => k / 20)).toBe('dim');
+    const seen = new Set(Array.from({ length: 40 }, (_, k) => nextInRotation(p, 'plain', undefined, { shuffle: true }, () => (k * 0.137) % 1)));
+    expect(seen.size).toBeGreaterThan(4);
+    expect(seen.has('plain')).toBe(false);
+  });
+});

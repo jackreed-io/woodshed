@@ -968,3 +968,11 @@ details.also { background: var(--panel); }
 .learn-toggle.on { background: rgba(139, 125, 255, 0.35) !important; border-color: #b3a9ff !important; }
 .sight-new { border-style: dashed !important; }
 @media (max-width: 700px) { .learn { padding: 6px 10px; } .learn-title { display: none; } .learn-step { padding: 3px 8px; font-size: 12px; } }
+
+/* The colour key: each job is a toggle (grey it out, or bring its colour back) */
+.job-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 6px; margin: -2px -2px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.job-chip:hover { background: rgba(255, 255, 255, 0.08); }
+.job-chip i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.job-chip.off { opacity: 0.45; text-decoration: line-through; }
+.nv-hint { margin: -2px 0 6px; font-size: 12px; line-height: 1.4; color: #9c98c9; }
+.changes-menu button.tick { font-weight: 600; } .changes-menu button.tick:not(.on) { opacity: 0.6; }
