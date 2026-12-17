@@ -10,7 +10,7 @@ import { keyLabel, mod12, pretty, transposeKey, keySignature } from '../theory/k
 import { LineNote, noteAt } from '../theory/melody';
 import { spellVoiced } from '../theory/voicings';
 import { ClarinetDiagram } from './ClarinetDiagram';
-import { drawFretRoad, FretEvent, FretNote } from './fretRoad';
+import { drawFretRoad, FretEvent, FretNote, ShapeSlot } from './fretRoad';
 import { chordColor, HighwayEvent, HighwayView, jobColor, RoadNote } from './highway';
 import { MenuGroup, MenuTab, NightMenu } from './NightMenu';
 import { SessionStep } from '../theory/session';
@@ -46,8 +46,10 @@ export interface JamSettings {
   /** Guitar: which family of chord shapes the grips use, and how they move. */
   grip: GripStyle;
   gripMotion: 'smooth' | 'climb';
-  /** Guitar and bass: notes fly towards the neck, or scroll sideways as tab. */
-  layout: 'highway' | 'tab';
+  /** Guitar and bass: chord shapes over a long neck, notes flying towards the neck, or scrolling sideways as tab. */
+  layout: 'highway' | 'tab' | 'neck';
+  /** Set once the shapes-and-neck view has been shown (it became the default in v0.44). */
+  neckIntro?: boolean;
   /** Clarinet: show the fingering panel. */
   fingerings: boolean;
   /** Clarinet: notes as bars in lanes, or as noteheads on a staff. */
@@ -71,7 +73,8 @@ export const DEFAULT_JAM: JamSettings = {
   pace: 'eighth',
   grip: 'shells',
   gripMotion: 'smooth',
-  layout: 'tab',
+  layout: 'neck',
+  neckIntro: true,
   fingerings: true,
   notation: 'boxes',
   hear: true,
@@ -160,6 +163,12 @@ const INVERSIONS = ['root position', '1st inversion', '2nd inversion'];
  * ("free jam"), a run up and down through them, the tune, or (guitar) chord
  * grips. Everything is in the pitch the player reads.
  */
+/** The shape track again for each time round the song, so the shapes keep coming when it repeats. */
+function repeatTrack(track: ShapeSlot[], total: number, now: number): ShapeSlot[] {
+  const pass = Math.floor(Math.max(0, now) / total);
+  return [pass, pass + 1].flatMap((k) => track.map((t) => ({ ...t, start: t.start + k * total, end: t.end + k * total })));
+}
+
 export function NightJam(p: Props) {
   const { chart, def, view, jam } = p;
   const fretted = def.view === 'fretboard';
@@ -224,6 +233,7 @@ export function NightJam(p: Props) {
     const frets: FretEvent[] = [];
     let range = { low: register.low, high: register.high };
     let maxFret = 12;
+    let shapeTrack: ShapeSlot[] | undefined;
     if (!chords.length) return { keys, frets, range, maxFret };
     const chordAt = (beat: number) => chords.findIndex((c) => beat >= c.start - 1e-6 && beat < c.start + c.beats - 1e-6);
     const id = (c: JamChord) => `${c.bar}:${c.span}`;
@@ -235,7 +245,26 @@ export function NightJam(p: Props) {
     if (fretted) {
       const whole = jam.where === 'neck';
       const fixed = handSpan(jam.position, jam.hands ?? 1);
-      maxFret = whole || (play === 'grips' && jam.grip.startsWith('drop2')) ? 15 : Math.max(12, fixed[1] + 1);
+      maxFret = whole || jam.layout === 'neck' || (play === 'grips' && jam.grip.startsWith('drop2')) ? 15 : Math.max(12, fixed[1] + 1);
+      // the shapes-and-neck view: a guitar's chord shapes for each chord, the one nearest the hand marked
+      if (jam.layout === 'neck' && strings.length >= 6) {
+        const hand = (fixed[0] + fixed[1]) / 2;
+        shapeTrack = chords.map((c) => {
+          const grips = gripChoices(c.chord, jam.grip, strings, 15);
+          const best = nearestGrip(grips, hand);
+          return {
+            start: c.start,
+            end: c.start + c.beats,
+            rootPc: c.chord.rootPc,
+            symbol: c.symbol,
+            grips: grips.map((g) => ({
+              title: g.label ? `${g.label[0].toUpperCase()}${g.label.slice(1)}` : 'Shape',
+              best: g === best,
+              notes: g.notes.map((v) => ({ string: v.string, fret: v.fret, spec: v.spec, degree: v.degree, name: jobOf(c.chord, c.key, v.midi).name })),
+            })),
+          };
+        });
+      }
       const tour = neckTour(chords.length);
       // the stretch of neck each chord is played on
       const boxes = chords.map((_, i): [number, number] | null => (!whole ? fixed : play === 'run' ? [tour[i], tour[i] + 4] : null));
@@ -470,7 +499,7 @@ export function NightJam(p: Props) {
         }
       }
     }
-    return { keys, frets, range, maxFret };
+    return { keys, frets, range, maxFret, shapeTrack };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chords, play, material, jam.where, jam.position, jam.hands, jam.layout, jam.pattern, jam.pace, jam.grip, jam.gripMotion, stringSet, register, p.line, p.echo, fretted, strings]);
 
@@ -569,6 +598,7 @@ export function NightJam(p: Props) {
               colour: v.colour,
               chordNames: v.chordNames,
               layout: s.layout,
+              shapeTrack: s.built.shapeTrack && repeatTrack(s.built.shapeTrack, s.total, now),
             });
           } else {
             const events: HighwayEvent[] = [];
@@ -667,7 +697,7 @@ export function NightJam(p: Props) {
   if (!fretted && cur && !single) for (let m = built.range.low; m <= built.range.high; m++) for (const t of tones) if (t.pc === mod12(m)) chordNotes.push([m, t]);
   const showSide = !fretted && jam.fingerings;
   // The floating Now / Next cards only suit the highway; the sideways layouts carry chord names along their top edge.
-  const cards = fretted && jam.layout !== 'tab';
+  const cards = fretted && jam.layout === 'highway';
   const usesMaterial = play === 'free' || play === 'run';
   // One line saying what the current choice is and why it is worth doing.
   const patternNow = PATTERNS.find((x) => x.id === jam.pattern);
@@ -809,7 +839,7 @@ export function NightJam(p: Props) {
             ))}
         </MenuGroup>
       )}
-      {play === 'grips' && (
+      {(play === 'grips' || (jam.layout === 'neck' && strings.length >= 6)) && (
         <MenuGroup label="Chord shapes" hint={gripNow?.about}>
           <Pick value={jam.grip} onChange={(e) => p.onJam({ grip: e.target.value as GripStyle })} aria-label="Kind of chord shape">
             {GRIP_STYLES.map((x) => (
@@ -862,7 +892,10 @@ export function NightJam(p: Props) {
         </MenuGroup>
       )}
       {fretted && (
-        <MenuGroup label="Layout">
+        <MenuGroup label="Layout" hint={jam.layout === 'neck' ? (strings.length >= 6 ? 'Chord shapes on top, the whole neck below with every note labelled by its job. Rings close in on what comes next.' : 'The whole neck, every note labelled by its job. Rings close in on what comes next.') : undefined}>
+          <button className={seg(jam.layout === 'neck')} onClick={() => p.onJam({ layout: 'neck' })}>
+            {strings.length >= 6 ? 'Shapes + neck' : 'Neck'}
+          </button>
           <button className={seg(jam.layout === 'tab')} onClick={() => p.onJam({ layout: 'tab' })}>
             Tab
           </button>

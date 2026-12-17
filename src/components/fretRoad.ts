@@ -56,9 +56,35 @@ export interface FretRoadOptions {
    * 'highway': frets are lanes and notes fly towards the neck.
    * 'tab': the strings run sideways above the neck and notes scroll along them
    * carrying fret numbers, with a bouncing ball for the timing.
+   * 'neck': no road. The neck fills the screen (as long as `maxFret`), a thin
+   * lane of chords runs along the top, and what's coming appears on the neck
+   * itself as rings that close in on their spot as the note gets near.
    */
-  layout?: 'highway' | 'tab';
+  layout?: 'highway' | 'tab' | 'neck';
+  /**
+   * Neck layout: chord shapes to show above the neck, per chord. Each grip is
+   * drawn as a small chord diagram, its notes labelled by their job.
+   */
+  shapeTrack?: ShapeSlot[];
 }
+
+export interface ShapeGrip {
+  /** "Drop 2 · 1st inversion", "Shell, root on 6th string" … */
+  title: string;
+  notes: FretNote[];
+  /** The shape nearest the hand: drawn brightest. */
+  best?: boolean;
+}
+export interface ShapeSlot {
+  start: number;
+  end: number;
+  rootPc: number;
+  symbol: string;
+  grips: ShapeGrip[];
+}
+
+/** How a chord degree is shown on the neck: the root as R, the rest as written (3, ♭7, 9, 13 …). */
+export const jobText = (degree: string) => (degree === '1' ? 'R' : degree.replace('b', '♭').replace('#', '♯'));
 
 const frac = (v: number) => v - Math.floor(v);
 const INLAYS = [3, 5, 7, 9, 12, 15];
@@ -82,9 +108,24 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   const cellR = (f: number) => (f <= 0 ? x0 + openW : cellL(f) + fw);
   const cellMid = (f: number) => (cellL(f) + cellR(f)) / 2;
   const right = cellR(maxFret);
-  const gap = Math.max(17, Math.min(44, (H * 0.34) / n)); // distance between strings
+  const neckOnly = o.layout === 'neck';
+  const squat = H < 300; // a Jam Room panel shares the screen
+  const numH = W > 700 && !squat ? 30 : 22; // fret numbers under the neck
+  const laneH = neckOnly ? (squat ? 30 : W < 700 ? 44 : 56) : 0; // the chord lane along the top
+  // chord shapes between the lane and the neck, when there's room for them
+  // (on a tall screen the neck can't use the height, so the shapes take what's left, as two rows of cards)
+  // (with nothing above it, a four-string neck can stand taller)
+  const gapMax = (W < 700 ? 52 : 66) * (neckOnly && !o.shapeTrack?.length && n <= 4 ? 1.45 : 1);
+  const shapesH =
+    neckOnly && o.shapeTrack?.length && H >= 380
+      ? Math.round(Math.min(W < 700 ? 360 : 400, Math.max(120, Math.min(W < 700 ? 150 : 210, H * 0.34), H - laneH - numH - n * gapMax - 30)))
+      : 0;
+  const gap = neckOnly
+    ? Math.max(12, Math.min(gapMax, (H - laneH - shapesH - numH - 12) / n))
+    : Math.max(17, Math.min(44, (H * 0.34) / n)); // distance between strings
   const boardH = n * gap;
-  const baseY = H - (W > 700 ? 30 : 24); // where the road meets the foot of the neck
+  // where the road meets the foot of the neck (with no road: the neck sits in the middle of what's left)
+  const baseY = neckOnly ? laneH + shapesH + 6 + (H - laneH - shapesH - 6 - numH - boardH) / 2 + boardH : H - (W > 700 ? 30 : 24);
   const cx = W / 2;
   const D0 = 7;
   const tFar = L / (L + D0);
@@ -309,7 +350,199 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     ctx.restore();
   };
 
+  // ── neck only: a lane of chords along the top, scrolling like a lead sheet ──
+  const drawLane = () => {
+    if ((o.chordNames ?? 'road') === 'off') return;
+    const ahead = W < 700 ? 6 : squat ? 8 : 10;
+    const l = x0;
+    const r = W - (W >= 700 && !squat ? 150 : 6); // leave the corner to the cadence card
+    const ppb = (r - l) / ahead;
+    const xOf = (beat: number) => l + (beat - now) * ppb;
+    const y = 6;
+    const h = laneH - 10;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(l, 0, r - l, laneH);
+    ctx.clip();
+    // beats, and the bar lines a little stronger
+    for (let b = Math.ceil(now); b < now + ahead + 1; b++) {
+      const bar = ((b % o.beatsPerBar) + o.beatsPerBar) % o.beatsPerBar === 0;
+      ctx.fillStyle = `rgba(190, 200, 255, ${bar ? 0.4 : 0.14})`;
+      ctx.fillRect(xOf(b) - (bar ? 1 : 0.5), y + h + 1, bar ? 2 : 1, bar ? 4 : 3);
+    }
+    const named = o.events.filter((e) => e.label !== null && e.end > now && e.start < now + ahead).sort((a, b) => a.start - b.start);
+    for (const e of named) {
+      const playing = e.start <= now;
+      const a = Math.max(l, xOf(e.start)) + 2;
+      const b = xOf(e.end) - 2;
+      if (b - a < 6) continue;
+      const hue = chordHue(e.rootPc);
+      round(a, y, b - a, h, Math.min(10, h / 2));
+      ctx.fillStyle = byJob ? `rgba(236, 234, 255, ${playing ? 0.12 : 0.05})` : hsl(hue, 80, 40, playing ? 0.3 : 0.14);
+      ctx.fill();
+      if (playing) {
+        // fills as the chord's beats go by
+        const t = Math.max(0, Math.min(1, (now - e.start) / Math.max(0.01, e.end - e.start)));
+        ctx.save();
+        round(a, y, b - a, h, Math.min(10, h / 2));
+        ctx.clip();
+        ctx.fillStyle = byJob ? 'rgba(236, 234, 255, 0.16)' : hsl(hue, 90, 60, 0.3);
+        ctx.fillRect(xOf(e.start), y, (xOf(e.end) - xOf(e.start)) * t, h);
+        ctx.restore();
+      }
+      round(a, y, b - a, h, Math.min(10, h / 2));
+      ctx.strokeStyle = byJob ? `rgba(236, 234, 255, ${playing ? 0.7 : 0.3})` : hsl(hue, 100, 72, playing ? 0.9 : 0.4);
+      ctx.lineWidth = playing ? 2 : 1;
+      ctx.stroke();
+      const size = Math.min(h * 0.62, playing ? 26 : 20);
+      ctx.font = `800 ${size}px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = byJob ? `rgba(236, 234, 255, ${playing ? 1 : 0.7})` : hsl(hue, 100, 82, playing ? 1 : 0.7);
+      const text = pretty(e.label!);
+      if (ctx.measureText(text).width < b - a - 12) ctx.fillText(text, a + 10, y + h / 2 + 1);
+      ctx.textBaseline = 'alphabetic';
+    }
+    ctx.restore();
+  };
+
+  // ── neck layout: the chord's shapes, as chord diagrams, above the neck ──
+  const drawShapes = () => {
+    const track = o.shapeTrack!;
+    const at = track.find((t) => now >= t.start - 1e-6 && now < t.end - 1e-6) ?? track.find((t) => t.start > now);
+    if (!at) return;
+    const after = track.find((t) => t.start >= at.end - 1e-6 && t.symbol !== at.symbol);
+    // in the last beat of a chord, the next chord's shapes take over
+    const soon = after && after.start - now < 1 && after.start > now;
+    const slot = soon ? after! : at;
+    const top0 = laneH + 4;
+    const small = W < 700;
+    const head = small ? 18 : 22;
+    ctx.font = `800 ${small ? 13 : 15}px ${FONT}`;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = soon ? 'rgba(255, 224, 150, 0.95)' : 'rgba(236, 234, 255, 0.9)';
+    ctx.fillText(soon ? `Get ready: ${pretty(slot.symbol)}` : `Shapes for ${pretty(slot.symbol)}`, x0, top0 + head - 6);
+    const grips = slot.grips;
+    if (!grips.length) {
+      ctx.font = `600 ${small ? 12 : 13}px ${FONT}`;
+      ctx.fillStyle = 'rgba(200, 196, 240, 0.6)';
+      ctx.fillText('No shape of this kind fits this chord: try another kind in Menu.', x0, top0 + head + 22);
+      return;
+    }
+    const gapX = small ? 8 : 12;
+    const cols = small ? 2 : W < 1000 ? 3 : 4;
+    const rows = Math.min(shapesH - head - 10 >= 2 * 130 ? 2 : 1, Math.ceil(grips.length / cols));
+    const cardH = (shapesH - head - 10 - (rows - 1) * gapX) / rows;
+    const count = Math.min(cols * rows, grips.length);
+    // keep the best shape in view, with its neighbours either side
+    const bi = Math.max(0, grips.findIndex((g) => g.best));
+    const from = Math.max(0, Math.min(grips.length - count, bi - Math.floor((count - 1) / 2)));
+    const shown = grips.slice(from, from + count);
+    const perRow = Math.min(cols, count);
+    const cardW = Math.min(cardH * 1.5, 360, (right - x0 - gapX * (perRow - 1)) / perRow);
+    shown.forEach((g, i) => {
+      const cx0 = x0 + (i % perRow) * (cardW + gapX);
+      const cy0 = top0 + head + Math.floor(i / perRow) * (cardH + gapX);
+      const best = !!g.best;
+      round(cx0, cy0, cardW, cardH, 12);
+      ctx.fillStyle = best ? 'rgba(124, 110, 255, 0.2)' : 'rgba(255, 255, 255, 0.04)';
+      ctx.fill();
+      ctx.strokeStyle = best ? 'rgba(190, 180, 255, 0.85)' : 'rgba(190, 180, 255, 0.22)';
+      ctx.lineWidth = best ? 2 : 1;
+      ctx.stroke();
+      // title
+      const ts = small ? 10.5 : 12;
+      ctx.font = `700 ${ts}px ${FONT}`;
+      ctx.fillStyle = best ? 'rgba(236, 234, 255, 0.95)' : 'rgba(210, 206, 245, 0.7)';
+      ctx.textAlign = 'left';
+      let title = g.title;
+      while (ctx.measureText(title).width > cardW - 16 && title.length > 4) title = title.slice(0, -2);
+      if (title !== g.title) title = title.trimEnd() + '…';
+      ctx.fillText(title, cx0 + 8, cy0 + ts + 6);
+      // a little neck: five frets from the shape's lowest fret, strings as on the big neck (lowest at the bottom)
+      const frets = g.notes.map((v) => v.fret);
+      const fretted = frets.filter((f) => f > 0);
+      const lo = fretted.length ? Math.max(1, Math.min(...fretted)) : 1;
+      const span = Math.max(4, (fretted.length ? Math.max(...fretted) : 1) - lo + 1);
+      const gx0 = cx0 + (small ? 26 : 32);
+      const gx1 = cx0 + cardW - 10;
+      let gy0 = cy0 + ts + 22;
+      let gy1 = cy0 + cardH - 14;
+      const fwm = (gx1 - gx0) / span;
+      // don't let a tall card stretch the strings apart: centre a diagram of sensible proportions
+      const sg = Math.min((gy1 - gy0) / Math.max(1, n - 1), fwm * 0.62);
+      const spare = gy1 - gy0 - sg * (n - 1);
+      gy0 += spare / 2;
+      gy1 -= spare / 2;
+      const sy = (st: number) => gy1 - st * sg;
+      const fx = (f: number) => (f <= 0 ? gx0 - fwm * 0.32 : gx0 + (f - lo + 0.5) * fwm);
+      ctx.strokeStyle = 'rgba(206, 200, 244, 0.35)';
+      ctx.lineWidth = 1;
+      for (let k = 0; k <= span; k++) {
+        ctx.beginPath();
+        ctx.moveTo(gx0 + k * fwm, gy0);
+        ctx.lineTo(gx0 + k * fwm, gy1);
+        ctx.stroke();
+      }
+      if (lo === 1) {
+        ctx.fillStyle = 'rgba(233, 230, 255, 0.85)';
+        ctx.fillRect(gx0 - 2, gy0, 3, gy1 - gy0);
+      }
+      for (let st = 0; st < n; st++) {
+        ctx.strokeStyle = 'rgba(232, 228, 255, 0.5)';
+        ctx.lineWidth = 0.8 + (n - 1 - st) * 0.3;
+        ctx.beginPath();
+        ctx.moveTo(gx0, sy(st));
+        ctx.lineTo(gx1, sy(st));
+        ctx.stroke();
+      }
+      // which fret the diagram starts at
+      ctx.font = `700 ${small ? 10 : 11}px ${FONT}`;
+      ctx.fillStyle = 'rgba(200, 196, 240, 0.75)';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${lo}fr`, gx0 - (lo === 1 ? 6 : 4), gy1 + 1);
+      // muted strings
+      const used = new Set(g.notes.map((v) => v.string));
+      ctx.textAlign = 'center';
+      ctx.font = `700 ${small ? 10 : 11}px ${FONT}`;
+      for (let st = 0; st < n; st++) if (!used.has(st)) {
+        ctx.fillStyle = 'rgba(200, 196, 240, 0.4)';
+        ctx.fillText('×', gx0 - fwm * 0.32, sy(st) + 4);
+      }
+      const rd = Math.max(7, Math.min(sg * 0.46, fwm * 0.36, 21));
+      for (const v of g.notes) {
+        const x = fx(v.fret);
+        const y = sy(v.string);
+        const hue = byJob ? JOB_HUES[v.spec] : chordHue(slot.rootPc);
+        const root = v.spec === '1';
+        ctx.beginPath();
+        ctx.arc(x, y, rd, 0, Math.PI * 2);
+        ctx.fillStyle = hsl(hue, 92, best ? 62 : 52, best ? 1 : 0.8);
+        ctx.fill();
+        ctx.strokeStyle = root ? '#fff' : 'rgba(5, 6, 26, 0.5)';
+        ctx.lineWidth = root ? 2.2 : 1;
+        ctx.stroke();
+        const t = jobText(v.degree);
+        ctx.font = `800 ${Math.min(rd * (t.length > 2 ? 0.82 : 1.05), 18)}px ${FONT}`;
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(5, 6, 26, 0.95)';
+        ctx.fillText(t, x, y + 0.5);
+        ctx.textBaseline = 'alphabetic';
+      }
+    });
+    if (grips.length > count) {
+      ctx.font = `600 ${small ? 10.5 : 12}px ${FONT}`;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(200, 196, 240, 0.6)';
+      ctx.fillText(`${count} of ${grips.length} shapes · nearest your hand`, right, top0 + head - 6);
+    }
+  };
+
   if (o.layout === 'tab') drawTab();
+  else if (neckOnly) {
+    drawLane();
+    if (shapesH) drawShapes();
+  }
   else {
     // ── the road: one lane per fret ───────────────────────────────────────
     const fadeUp = (a: string, b: string) => {
@@ -544,7 +777,8 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   ctx.restore();
 
   const R = Math.max(6.5, Math.min(fw * 0.4, gap * 0.42));
-  const dotText = (v: FretNote) => (marks === 'degrees' ? v.degree : marks === 'shapes' || marks === 'none' ? '' : v.name);
+  // on the neck-only view the dots say their job (R, 3, 5, ♭7, 9, 13); the note's name sits beside it when there's room
+  const dotText = (v: FretNote) => (marks === 'shapes' || marks === 'none' ? '' : neckOnly ? jobText(v.degree) : marks === 'degrees' ? v.degree : v.name);
   const dot = (v: FretNote, hue: number, mode: 'on' | 'soft' | 'ghost', al = 1) => {
     if (v.fret > maxFret) return;
     const x = cellMid(v.fret);
@@ -583,7 +817,13 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
       ctx.fillText(text, x, y + size * 0.05);
       ctx.textBaseline = 'alphabetic';
     }
-    if (marks === 'both' && mode === 'on' && gap > 30) {
+    if (neckOnly && mode === 'on' && gap > 30 && marks !== 'none' && marks !== 'shapes') {
+      ctx.font = `700 ${Math.min(11, r * 0.6)}px ${FONT}`;
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.textAlign = 'left';
+      ctx.fillText(v.name, x + r * 0.78, y - r * 0.72);
+      ctx.textAlign = 'center';
+    } else if (marks === 'both' && mode === 'on' && gap > 30) {
       ctx.font = `700 ${Math.min(10.5, r * 0.62)}px ${FONT}`;
       ctx.fillStyle = 'rgba(255,255,255,0.9)';
       ctx.fillText(v.degree, x + r + 1, y - r * 0.55);
@@ -618,5 +858,79 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     const soon = Math.max(0, Math.min(1, 1 - (next.start - now) / 4));
     for (const v of next.dots ?? next.notes) if (!v.soft && !lit.has(`${v.string}:${v.fret}`)) dot(v, hueOf(next.rootPc, v.spec), 'ghost', soon);
   }
+  if (neckOnly) approach();
   for (const e of current) for (const v of e.dots ?? e.notes) if (!v.soft) dot(v, hueOf(e.rootPc, v.spec), 'on');
+
+  /**
+   * With no road, timing lives on the neck: the next notes get a ring that
+   * closes in on its spot as the note gets near (it touches the dot on the
+   * beat), and a line of single notes shows the way the hand goes, 1, 2, 3.
+   */
+  function approach() {
+    const coming = o.events
+      .filter((e) => e.start > now + 1e-6 && e.start - now < 4 && e.notes.length > 0)
+      .sort((a, b) => a.start - b.start)
+      .slice(0, 4);
+    if (!coming.length) return;
+    const line = coming.every((e) => e.notes.length === 1);
+    if (line) {
+      // the path from what's sounding now through the next few notes
+      const from = current.find((e) => e.notes.length === 1)?.notes[0];
+      const pts = [...(from ? [from] : []), ...coming.map((e) => e.notes[0])].filter((v) => v.fret <= maxFret).map((v) => ({ x: cellMid(v.fret), y: stringY(v.string) }));
+      if (pts.length > 1) {
+        ctx.save();
+        ctx.setLineDash([5, 6]);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(236, 234, 255, 0.4)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        pts.forEach((p, i) => ctx[i === 0 ? 'moveTo' : 'lineTo'](p.x, p.y));
+        ctx.stroke();
+        ctx.restore();
+      }
+      coming.forEach((e, i) => {
+        const v = e.notes[0];
+        if (v.fret > maxFret || lit.has(`${v.string}:${v.fret}`)) return;
+        if (i > 0) {
+          // further along: a small numbered marker
+          const x = cellMid(v.fret);
+          const y = stringY(v.string);
+          const rr = R * 0.62;
+          ctx.beginPath();
+          ctx.arc(x, y, rr, 0, Math.PI * 2);
+          ctx.fillStyle = hsl(hueOf(e.rootPc, v.spec), 60, 30, 0.85);
+          ctx.fill();
+          ctx.strokeStyle = hsl(hueOf(e.rootPc, v.spec), 100, 75, 0.7);
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.font = `800 ${Math.min(rr * 1.1, 12)}px ${FONT}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          ctx.fillText(String(i + 1), x, y + 1);
+          ctx.textBaseline = 'alphabetic';
+        }
+      });
+    }
+    // the ring closing in on the very next thing to play
+    const first = coming[0];
+    const t = Math.max(0, Math.min(1, (first.start - now) / 2)); // starts two beats out
+    if (t >= 1) return;
+    for (const v of first.dots && !line ? first.dots.filter((d) => !d.soft) : first.notes) {
+      if (v.fret > maxFret) continue;
+      const x = cellMid(v.fret);
+      const y = stringY(v.string);
+      const hue = hueOf(first.rootPc, v.spec);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, R * (1 + 1.8 * t) + 2, 0, Math.PI * 2);
+      ctx.strokeStyle = hsl(hue, 100, 80, 0.35 + 0.6 * (1 - t));
+      ctx.lineWidth = 2 + 2 * (1 - t);
+      ctx.shadowColor = hsl(hue, 100, 70, 0.8);
+      ctx.shadowBlur = 8 * (1 - t);
+      ctx.stroke();
+      ctx.restore();
+      if (line && !lit.has(`${v.string}:${v.fret}`)) dot(v, hue, 'ghost', 1 - t);
+    }
+  }
 }

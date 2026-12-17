@@ -202,3 +202,13 @@ describe('swiping to the next piece', () => {
     expect(swipeOf(0, -200, 1200)).toBe(0);
   });
 });
+
+import { jobText } from '../src/components/fretRoad';
+describe('the neck view labels each note by its job', () => {
+  it('calls the root R and writes flats and sharps as signs', () => {
+    expect(jobText('1')).toBe('R');
+    expect(jobText('b7')).toBe('♭7');
+    expect(jobText('#11')).toBe('♯11');
+    expect(jobText('13')).toBe('13');
+  });
+});

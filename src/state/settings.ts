@@ -21,15 +21,18 @@ function cleanJam(saved: Partial<JamSettings> | undefined): JamSettings {
   const j = { ...DEFAULT_JAM, ...(saved ?? {}) };
   return {
     play: ['free', 'run', 'tune', 'grips'].includes(j.play) ? j.play : DEFAULT_JAM.play,
-    material: ['arpeggio', 'triad', 'scale'].includes(j.material) ? j.material : DEFAULT_JAM.material,
+    material: ['arpeggio', 'triad', 'scale', 'rootFifth'].includes(j.material) ? j.material : DEFAULT_JAM.material,
     where: j.where === 'neck' ? 'neck' : 'position',
     position: Number.isFinite(j.position) ? j.position : DEFAULT_JAM.position,
+    hands: j.hands === 2 || j.hands === 3 ? j.hands : 1,
     stringSet: Number.isFinite(j.stringSet) ? j.stringSet : DEFAULT_JAM.stringSet,
     pattern: PATTERNS.some((x) => x.id === j.pattern) ? j.pattern : DEFAULT_JAM.pattern,
     pace: ['quarter', 'eighth', 'triplet'].includes(j.pace) ? j.pace : DEFAULT_JAM.pace,
     grip: GRIP_STYLES.some((x) => x.id === j.grip) ? j.grip : DEFAULT_JAM.grip,
     gripMotion: j.gripMotion === 'climb' ? 'climb' : 'smooth',
-    layout: j.layout === 'highway' ? 'highway' : 'tab',
+    // v0.44 brought in the shapes-and-neck view: everyone sees it once, then their own choice is kept
+    layout: !j.neckIntro ? 'neck' : j.layout === 'highway' || j.layout === 'tab' ? j.layout : 'neck',
+    neckIntro: true,
     fingerings: j.fingerings !== false,
     notation: j.notation === 'staff' ? 'staff' : 'boxes',
     hear: j.hear !== false,
@@ -92,7 +95,7 @@ export interface Settings {
   /** Which part of the app is open. */
   tab: 'play' | 'practice' | 'harmony' | 'jam' | 'listen';
   /** Jam Room: who is playing what, and how much help each gets. */
-  jamPlayers: { part: string; help: 'roots' | 'chord' | 'scale'; notes?: 'staff' | 'boxes'; show?: 'fits' | 'tune'; fingers?: boolean }[];
+  jamPlayers: { part: string; help: 'roots' | 'fifths' | 'chord' | 'scale'; notes?: 'staff' | 'boxes'; show?: 'fits' | 'tune'; fingers?: boolean }[];
   /** The song chart, kept while a drill is loaded in its place. */
   songText: string;
   /** Night Keys (piano voicing highway) choices. */
@@ -149,7 +152,7 @@ export const DEFAULT_SETTINGS: Settings = {
     { part: 'clarinet', help: 'chord' },
     { part: 'guitar', help: 'chord' },
     { part: 'flute', help: 'chord' },
-    { part: 'bass', help: 'roots' },
+    { part: 'bass', help: 'fifths' },
   ],
   songText: PRESETS[0].text,
   night: { mode: 'lush', melody: 'bars', hear: true, bass: true, view: DEFAULT_VIEW, jam: DEFAULT_JAM },

@@ -46,9 +46,10 @@ export function partDef(p: JamPart): InstrumentDef {
 }
 
 /** How much each player is shown: just the root, the chord tones, or the whole scale that fits. */
-export type Help = 'roots' | 'chord' | 'scale';
+export type Help = 'roots' | 'fifths' | 'chord' | 'scale';
 export const HELPS: { id: Help; label: string; hint: string }[] = [
   { id: 'roots', label: 'Roots', hint: 'Just the root of each chord. Start here: one safe note per chord.' },
+  { id: 'fifths', label: 'Roots and 5ths', hint: "The root and its 5th above and below: a bass player's home base." },
   { id: 'chord', label: 'Chord tones', hint: 'Root, 3rd, 5th and 7th. Every one of them sounds right.' },
   { id: 'scale', label: 'Scale', hint: 'Chord tones plus the scale notes between them, for running lines.' },
 ];

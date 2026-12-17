@@ -74,7 +74,7 @@ function buildRoad(chart: Chart, part: JamPart, help: Help, show: 'fits' | 'tune
     return { chords, keys, frets, tuning, low: Math.min(part.low, Math.min(...ms) - 2), high: Math.max(part.high, Math.max(...ms) + 2) };
   }
   chords.forEach((c, i) => {
-    const tones = fitTones(c.chord, c.key).filter((t) => (help === 'roots' ? t.spec === '1' && !t.soft : help === 'chord' ? !t.soft : true));
+    const tones = fitTones(c.chord, c.key).filter((t) => (help === 'roots' ? t.spec === '1' && !t.soft : help === 'fifths' ? (t.spec === '1' || t.spec === '5') && !t.soft : help === 'chord' ? !t.soft : true));
     const key = `${i}`;
     if (part.kind === 'fret') {
       // open position: frets 0–4, where a classically trained player is likeliest to start
@@ -143,7 +143,7 @@ export function JamRoom(p: Props) {
         if (r.part.kind === 'fret') {
           const events: FretEvent[] = [];
           for (let k = pass; k * s.total < beat + LOOKAHEAD; k++) for (const e of r.frets) events.push({ ...e, key: `${k}:${e.key}`, start: e.start + k * s.total, end: e.end + k * s.total });
-          drawFretRoad(ctx, W, H, { now: beat, events, beatsPerBar: s.bpb, tuning: r.tuning, maxFret: 7, lookahead: LOOKAHEAD, marks: 'names', colour: 'job', chordNames: 'road', layout: 'highway' });
+          drawFretRoad(ctx, W, H, { now: beat, events, beatsPerBar: s.bpb, tuning: r.tuning, maxFret: 12, lookahead: LOOKAHEAD, marks: 'names', colour: 'job', chordNames: 'road', layout: 'neck' });
         } else {
           const events: HighwayEvent[] = [];
           for (let k = pass; k * s.total < beat + LOOKAHEAD; k++) for (const e of r.keys) events.push({ ...e, key: `${k}:${e.key}`, start: e.start + k * s.total, end: e.end + k * s.total });

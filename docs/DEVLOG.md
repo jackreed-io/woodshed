@@ -2,6 +2,27 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.44 — Guitar: shapes on top, the whole neck below (17 Dec 2026)
+
+You said the neck at the bottom made more sense than the road above it, so there's now a view without the road.
+
+- **Shapes + neck** (guitar; now the starting layout, and in Menu → Practice → Layout next to Tab and Highway):
+  - **On top: the chord's shapes, drawn as chord diagrams.** Every dot says its job: R, 3, 5, 7, 9, 13. Choose the kind in Menu → *Chord shapes*: shells, 9ths and 13ths, drop 3, drop 2 in all four inversions, or drop 2 with the 9th. The shape nearest your hand is lit; in the last beat of a chord the next chord's shapes take over ("Get ready: Gm7").
+  - **Below: the neck from the nut to the 15th fret**, with the scale or arpeggio for the chord. Each dot carries its job inside and its note name beside it. The position box still shows where your hand is; the next chord's notes wait as dashed rings.
+  - **Timing lives on the neck now:** a ring closes in on whatever comes next and touches it on the beat. In lines of single notes, a dotted path with 1, 2, 3 shows where your hand goes next.
+  - **A lane of chords along the top** fills up as each chord's beats go by, with the next ones queued after it.
+  - On an iPad or phone held upright, the shapes take the spare height as a grid (all four drop 2 inversions fit on a phone).
+- **Bass gets the same long neck** (no shapes; a taller neck, since four strings have room to breathe).
+- **The Jam Room's guitar and bass panels use it too**, nut to 12th fret, fitting their short panels. Bass there now starts on **Roots and 5ths** (a new help level next to Roots, Chord tones and Scale).
+- Fixed: *Roots and 5ths* and the 2–3 hand positions weren't kept after the app reloaded.
+
+![Guitar: shells on top, the neck below](screenshots/v44-guitar.png)
+![Drop 2 in four inversions, nearest the hand lit](screenshots/v44-guitar-drop2.png)
+![On an iPad, upright](screenshots/v44-guitar-ipad.png)
+![On a phone](screenshots/v44-guitar-phone.png)
+![Bass: the long neck](screenshots/v44-bass.png)
+![Jam Room: guitar and bass on the long neck](screenshots/v44-jam-room.png)
+
 ## v0.43 — Loop by dragging, drag the music, wider necks, more to read (17 Dec 2026)
 
 From playing clarinet and piano last night.
