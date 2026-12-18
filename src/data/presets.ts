@@ -47,6 +47,50 @@ style: swing
 > r [Bb3 C4] [D4 F4] [D4 Bb3] | [C4 Bb3] [G3 E3] . r | F3 . r [A3 C4] | [D4 Bb3] [G3 .] [E3 G3] [Bb3 .] |`,
   },
   {
+    // "Fazon" — Sopwith Camel (1973). Changes only (no melody, per the bundled-tunes rule),
+    // typed in from the Chordify chord sheet Jack exported (♩ = 86). Chordify works the chords
+    // out by ear from the recording, so the odd one-bar chord (the B's, C7, Emaj7) may be its
+    // guess rather than what the band plays. The one-beat pickup and the last beat of silence
+    // are left off. The key is written as G because the Am7–D groove is A Dorian: that way the
+    // app gives A Dorian and D Mixolydian over it, the same seven notes. Section names are ours.
+    id: 'fazon',
+    text: `title: Fazon (Sopwith Camel)
+key: G
+tempo: 86
+style: straight
+[Intro] | Am7 . . Gmaj7 | Dmaj7 Bm7 | Am7 | D Bm7 . . |
+| Am7 Dmaj7 | B |
+[Groove] | Am7 | D | Am7 | D . . Am7 |
+| Em7 | B | Am7 | D |
+| Am7 | C | Am7 | D |
+| Am7 | B7 | Am7 | D |
+| Am7 C7 | D | Am7 | D |
+| Am7 | D | Am7 A | D |
+[E part] | E | E | A | G |
+| E | E |
+[Groove] | Am7 | D | Am7 | D |
+| Am7 | D . . B7 | Am7 | D |
+| Am7 | Bm7 | Am7 C | D |
+| Am7 | D | Am7 C | D |
+| Am7 | D | Am7 | D |
+[E part] | E | E | A | G |
+| E | E Em7 |
+[Groove] | Am7 | D | Am | Bm |
+| Am7 | D . . Em | Am7 | D |
+| Am7 | D | Am7 | D |
+| Am7 | D . . Em | Am7 | D |
+| Am7 | D | Am7 | D |
+| Am7 | D | Am7 | D |
+| Am . . A | D |
+[E part] | E | E | Am | D |
+| E | E | A | G |
+| E | E | Am7 | D |
+| E | Emaj7 | E |
+[Ending] | Asus4 A | A | D G | G |
+| A E | Emaj7 E | E | E |
+| E N.C. . . |`,
+  },
+  {
     id: 'blues-a',
     text: `title: 12-bar blues in A
 key: A

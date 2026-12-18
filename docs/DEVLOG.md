@@ -2,6 +2,22 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.47 — Fazon is in Songs (17 Dec 2026)
+
+Jack: "Put this in woodshed for me I wanna practice playing scales c clarinet" (with the Chordify chord sheet for Sopwith Camel's Fazon).
+
+- **Fazon (Sopwith Camel)** is in the Songs list: all 112 bars from the Chordify sheet, at 86 bpm. Chords only, no melody (it isn't a pre-1929 tune, so the changes are all the app carries).
+- **Written in G, on purpose.** The Am7–D groove is A Dorian, which is the notes of G major starting from A. Written that way, the app gives one set of notes for the whole groove: A B C D E F♯ G (A Dorian over Am7, D Mixolydian over D). Over the E part it gives E Mixolydian: E F♯ G♯ A B C♯ D.
+- **Parts you can loop**: Intro, Groove, E part, Ending. The names are ours, not Chordify's. Drag across the Groove bars in the chart to go round just those.
+- **For scales on clarinet in C**: ☾ Night clarinet, set the *Reads* pill to C, then Menu → Practice → *Run the scales up and down* with Notes on *Scales*.
+- **To know**: Chordify works chords out by machine, so the odd one-bar chord (the B and B7, the C7, the Emaj7) may be its guess, not what the band plays. The one-beat pickup before bar 1 is left off.
+
+![Fazon in the Songs tab: 112 bars, with the Groove and E part named](screenshots/v47-fazon-songs.png)
+![Clarinet read in C, running the scales over the Am7–D groove](screenshots/v47-fazon-scales.png)
+![The E part: E Mixolydian, then A Mixolydian](screenshots/v47-fazon-e-part.png)
+![On a phone: the chart](screenshots/v47-fazon-songs-phone.png)
+![On a phone: the scales](screenshots/v47-fazon-scales-phone.png)
+
 ## v0.46 — Fewer colours when you want them, and a rotation of substitutions (17 Dec 2026)
 
 **Colour focus** (all night views: Night Keys, guitar, bass, clarinet)

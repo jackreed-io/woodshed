@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { locate, nextChange, parseChart, totalBeats } from '../src/theory/chart';
 import { PRESETS } from '../src/data/presets';
+import { parseChord } from '../src/theory/chords';
+import { chordScaleFor } from '../src/theory/scales';
 
 describe('chart parser', () => {
   it('reads headers and bars', () => {
@@ -85,5 +87,27 @@ describe('presets', () => {
       expect(warnings, p.id).toEqual([]);
       expect(chart.bars.length, p.id).toBeGreaterThanOrEqual(4);
     }
+  });
+
+  it('Fazon: the 112 bars of the chord sheet, and one scale for the whole Am7–D groove', () => {
+    const { chart, warnings } = parseChart(PRESETS.find((p) => p.id === 'fazon')!.text);
+    expect(warnings).toEqual([]);
+    expect(chart.bars).toHaveLength(112);
+    expect(chart.tempo).toBe(86);
+    expect(chart.melody).toEqual([]);
+    const bar = (n: number) => chart.bars[n - 1].spans.map((s) => `${s.symbol ?? 'N.C.'}:${s.beats}`).join(' ');
+    expect(bar(1)).toBe('Am7:3 Gmaj7:1');
+    expect(bar(4)).toBe('D:1 Bm7:3');
+    expect(bar(31)).toBe('E:4');
+    expect(bar(87)).toBe('Am:3 A:1');
+    expect(bar(104)).toBe('Asus4:2 A:2');
+    expect(bar(112)).toBe('E:1 N.C.:3');
+    expect(chart.bars.filter((b) => b.section).map((b) => b.section)).toEqual(['Intro', 'Groove', 'E part', 'Groove', 'E part', 'Groove', 'E part', 'Ending']);
+    // written in G so that the groove is A Dorian / D Mixolydian: seven notes, the same for both chords
+    const scale = (symbol: string) => chordScaleFor(parseChord(symbol)!, chart.key);
+    expect(scale('Am7').label).toBe('A Dorian');
+    expect(scale('D').label).toBe('D Mixolydian');
+    expect([...scale('D').notes].sort()).toEqual([...scale('Am7').notes].sort());
+    expect(scale('E').label).toBe('E Mixolydian');
   });
 });
