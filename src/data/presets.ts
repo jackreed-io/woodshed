@@ -90,6 +90,85 @@ style: straight
 | A E | Emaj7 E | E | E |
 | E N.C. . . |`,
   },
+  // Five standards, changes only: their melodies are still in copyright, so they are not written
+  // out here (see the bundled-tunes rule). Common fake-book changes in the usual jam-session keys;
+  // players' versions differ in the details. A player can load their own lead sheet with the importer.
+  {
+    id: 'autumn-leaves',
+    text: `title: Autumn Leaves
+key: Gm
+tempo: 120
+style: swing
+[A] | Cm7 | F7 | Bbmaj7 | Ebmaj7 |
+| Am7b5 | D7b9 | Gm6 | Gm6 |
+[A2] | Cm7 | F7 | Bbmaj7 | Ebmaj7 |
+| Am7b5 | D7b9 | Gm6 | Gm6 |
+[B] | Am7b5 | D7b9 | Gm6 | Gm6 |
+| Cm7 | F7 | Bbmaj7 | Ebmaj7 |
+[C] | Am7b5 | D7b9 | Gm7 C7 | Fm7 Bb7 |
+| Ebmaj7 | Am7b5 D7b9 | Gm6 | Gm6 |`,
+  },
+  {
+    id: 'all-the-things',
+    text: `title: All The Things You Are
+key: Ab
+tempo: 132
+style: swing
+[A] | Fm7 | Bbm7 | Eb7 | Abmaj7 |
+| Dbmaj7 | Dm7 G7 | Cmaj7 | Cmaj7 |
+[A2] | Cm7 | Fm7 | Bb7 | Ebmaj7 |
+| Abmaj7 | Am7 D7 | Gmaj7 | Gmaj7 |
+[B] | Am7 | D7 | Gmaj7 | Gmaj7 |
+| F#m7 | B7 | Emaj7 | C7#5 |
+[A3] | Fm7 | Bbm7 | Eb7 | Abmaj7 |
+| Dbmaj7 | Dbm7 | Cm7 | Bdim7 |
+| Bbm7 | Eb7 | Abmaj7 | Gm7b5 C7b9 |`,
+  },
+  {
+    id: 'laura',
+    text: `title: Laura
+key: C
+tempo: 84
+style: ballad
+[A] | Am7 | D7b9 | Gmaj7 | Gmaj7 |
+| Gm7 | C7b9 | Fmaj7 | Fmaj7 |
+[B] | Fm7 | Bb7 | Ebmaj7 | Ebmaj7 |
+| Am7b5 | D7 | Bm7 | E7b9 |
+[A2] | Am7 | D7b9 | Gmaj7 | Gmaj7 |
+| Gm7 | C7b9 | Fmaj7 | Fmaj7 |
+[C] | Dm7b5 | G7b9 | Cmaj7 | Am7 |
+| D7 | Dm7 G7 | C6 | C6 |`,
+  },
+  {
+    id: 'misty',
+    text: `title: Misty
+key: Eb
+tempo: 66
+style: ballad
+[A] | Ebmaj7 | Bbm7 Eb7 | Abmaj7 | Abm7 Db7 |
+| Ebmaj7 Cm7 | Fm7 Bb7 | Gm7 C7 | Fm7 Bb7 |
+[A2] | Ebmaj7 | Bbm7 Eb7 | Abmaj7 | Abm7 Db7 |
+| Ebmaj7 Cm7 | Fm7 Bb7 | Eb6 | Eb6 |
+[B] | Bbm7 | Eb7b9 | Abmaj7 | Abmaj7 |
+| Am7 | D7 F7 | Gm7 C7b9 | Fm7 Bb7 |
+[A3] | Ebmaj7 | Bbm7 Eb7 | Abmaj7 | Abm7 Db7 |
+| Ebmaj7 Cm7 | Fm7 Bb7 | Eb6 | Fm7 Bb7 |`,
+  },
+  {
+    id: 'rhythm-changes',
+    text: `title: Rhythm changes in B♭
+key: Bb
+tempo: 150
+style: swing
+[A] | Bbmaj7 G7 | Cm7 F7 | Dm7 G7 | Cm7 F7 |
+| Fm7 Bb7 | Ebmaj7 Edim7 | Dm7 G7 | Cm7 F7 |
+[A2] | Bbmaj7 G7 | Cm7 F7 | Dm7 G7 | Cm7 F7 |
+| Fm7 Bb7 | Ebmaj7 Edim7 | Cm7 F7 | Bb6 |
+[B] | D7 | D7 | G7 | G7 |
+| C7 | C7 | F7 | F7 |
+[A3] | Bbmaj7 G7 | Cm7 F7 | Dm7 G7 | Cm7 F7 |
+| Fm7 Bb7 | Ebmaj7 Edim7 | Cm7 F7 | Bb6 |`,
+  },
   {
     id: 'blues-a',
     text: `title: 12-bar blues in A

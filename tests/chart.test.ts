@@ -89,6 +89,25 @@ describe('presets', () => {
     }
   });
 
+  it('the five standards (v0.48) are changes only, in their usual keys and lengths', () => {
+    const facts: Record<string, [string, number, string]> = {
+      'autumn-leaves': ['Gm', 32, 'A A2 B C'],
+      'all-the-things': ['Ab', 36, 'A A2 B A3'],
+      laura: ['C', 32, 'A B A2 C'],
+      misty: ['Eb', 32, 'A A2 B A3'],
+      'rhythm-changes': ['Bb', 32, 'A A2 B A3'],
+    };
+    for (const [id, [tonic, bars, form]] of Object.entries(facts)) {
+      const { chart, warnings } = parseChart(PRESETS.find((p) => p.id === id)!.text);
+      expect(warnings, id).toEqual([]);
+      expect(`${chart.key.tonic}${chart.key.mode === 'minor' ? 'm' : ''}`, id).toBe(tonic);
+      expect(chart.bars, id).toHaveLength(bars);
+      expect(chart.bars.filter((b) => b.section).map((b) => b.section).join(' '), id).toBe(form);
+      expect(chart.melody, id).toEqual([]);
+      for (const b of chart.bars) for (const s of b.spans) expect(parseChord(s.symbol!)?.known, `${id} ${s.symbol}`).toBe(true);
+    }
+  });
+
   it('Fazon: the 112 bars of the chord sheet, and one scale for the whole Am7–D groove', () => {
     const { chart, warnings } = parseChart(PRESETS.find((p) => p.id === 'fazon')!.text);
     expect(warnings).toEqual([]);

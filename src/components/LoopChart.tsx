@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Chart } from '../theory/chart';
+import { KeyCentres } from '../theory/keycentres';
 import { pretty } from '../theory/keys';
 
 interface Props {
@@ -13,6 +14,8 @@ interface Props {
   /** Bars per row (default: 4, as charts are written). */
   perRow?: number;
   dark?: boolean;
+  /** Key centres of the same song (bar for bar): each chord is underlined in its key's colour. */
+  keys?: KeyCentres | null;
 }
 
 const prettySym = (s: string | null) => (s ? pretty(s) : '—');
@@ -22,7 +25,7 @@ const prettySym = (s: string | null) => (s ? pretty(s) : '—');
  * loop them; tap one bar to loop just that bar; "Whole tune" clears it. Works
  * the same with a mouse, a pen or a finger.
  */
-export function LoopChart({ chart, loop, onLoop, nowBar, perRow = 4, dark }: Props) {
+export function LoopChart({ chart, loop, onLoop, nowBar, perRow = 4, dark, keys }: Props) {
   const n = chart.bars.length;
   const grid = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<[number, number] | null>(null);
@@ -100,9 +103,15 @@ export function LoopChart({ chart, loop, onLoop, nowBar, perRow = 4, dark }: Pro
               {bar.section ? <em>{bar.section}</em> : null}
             </span>
             <span className="lc-chords">
-              {bar.spans.map((s, j) => (
-                <span key={j}>{prettySym(s.symbol)}</span>
-              ))}
+              {bar.spans.map((s, j) => {
+                const c = keys?.bars[i]?.[j]?.centre;
+                const slot = c === null || c === undefined ? null : keys!.centres[c].slot;
+                return (
+                  <span key={j} className={slot === null ? undefined : 'in-key'} style={slot === null ? undefined : { ['--kc' as string]: `var(--kc-${slot % 7})` }}>
+                    {prettySym(s.symbol)}
+                  </span>
+                );
+              })}
             </span>
           </div>
         ))}

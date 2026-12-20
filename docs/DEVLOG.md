@@ -2,6 +2,28 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.48 — Five standards, and key colours on the chart (20 Dec 2026)
+
+Jack: "i want these tunes in the app for me to practice" (Autumn Leaves, All The Things You Are, Laura, Rhythm changes, "and MISTY"). "For these jazz tunes, it would be great to color code certain keys. There's a 2, 5, 1 … and then we have a modulation. It'd be great to have those be seen on the tune overview." He also asked for the melodies.
+
+- **Five tunes in Songs**, chords only: Autumn Leaves (G minor), All The Things You Are (A♭), Laura (C), Misty (E♭) and Rhythm changes in B♭. These are common fake-book changes in the usual jam-session keys; another key is one tap away under *Key, loop, reharmonise*. Each tune's sections (A, A2, B…) are loop buttons there.
+- **Key colours on the chart.** A new line above the chart, *Keys in this tune*, lists the keys the tune goes through, one colour each. Every chord carries its key's colour, and under it its number in that key (ii, V, I), with the key's name where the tune moves into it. It works on every song, including ones you type in or import.
+- **How a tune is read.** A ii–V–I takes the key it lands in. A ii–V that doesn't land still points at its key. "V/ii" is the V of the ii chord (bar 1 of rhythm changes). The rhythm bridge is III7–VI7–II7–V. A blues stays in its home key (I7, IV7). A chord with no colour fits no key here (the E part of Fazon).
+- **On the loop chart too**: the chords are underlined in the same colours in the song menu and over a paused night view.
+- **To turn it off**: open *Keys in this tune* and switch off the colours, or only the numbers.
+- **Melodies are not in this update.** These five tunes are still in copyright, so the app carries their chords only. Your own lead sheet can go in on your device: *Key, loop, reharmonise* → *Edit the chords, or import a song or lead sheet* takes a MusicXML file (Songscription and MuseScore export one).
+- **To know**: Laura and Misty go round in several versions, so a bar here may differ from your book.
+
+![All The Things You Are: five keys, each with its ii–V–I](screenshots/v48-all-the-things.png)
+![Autumn Leaves: B♭ major and G minor taking turns](screenshots/v48-autumn-leaves.png)
+![Laura: G, F, E♭, and home to C at the end](screenshots/v48-laura.png)
+![Misty](screenshots/v48-misty.png)
+![Rhythm changes: the bridge as III7–VI7–II7–V](screenshots/v48-rhythm-changes.png)
+![The Keys in this tune line, opened](screenshots/v48-keys-fold-open.png)
+![The loop chart with the keys underlined](screenshots/v48-loop-chart.png)
+![On a phone: All The Things You Are](screenshots/v48-all-the-things-phone.png)
+![On a phone: Autumn Leaves](screenshots/v48-autumn-leaves-phone.png)
+
 ## v0.47 — Fazon is in Songs (17 Dec 2026)
 
 Jack: "Put this in woodshed for me I wanna practice playing scales c clarinet" (with the Chordify chord sheet for Sopwith Camel's Fazon).

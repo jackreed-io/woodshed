@@ -1,6 +1,8 @@
+import { useMemo } from 'react';
 import { Settings } from '../state/settings';
 import { keyChoices, transposeChart } from '../theory/arrange';
 import { Chart } from '../theory/chart';
+import { keyCentres } from '../theory/keycentres';
 import { reharmLevel, REHARM_LEVELS } from '../theory/subs';
 import { LoopChart } from './LoopChart';
 import { Pick } from './Pick';
@@ -41,6 +43,7 @@ export function sectionsOf(chart: Chart): { label: string; from: number; to: num
  */
 export function SongMenu({ written, settings, tempo, update, songs, songId, onSong, nowBar, readShift = 0, dark }: Props) {
   const bars = written.bars.length;
+  const songKeys = useMemo(() => (settings.keyColours ? keyCentres(written) : null), [written, settings.keyColours]);
   const loop = settings.loop;
   const looping = loop !== null && !(Math.min(loop[0], loop[1]) <= 0 && Math.max(loop[0], loop[1]) >= bars - 1);
   const sections = sectionsOf(written);
@@ -107,7 +110,7 @@ export function SongMenu({ written, settings, tempo, update, songs, songId, onSo
             </button>
           ))}
         </div>
-        <LoopChart chart={transposeChart(written, settings.keyShift + readShift)} loop={loop} onLoop={(l) => update({ loop: l })} nowBar={nowBar} dark={dark} />
+        <LoopChart chart={transposeChart(written, settings.keyShift + readShift)} loop={loop} onLoop={(l) => update({ loop: l })} nowBar={nowBar} dark={dark} keys={songKeys} />
         <details className="arrange-more" open={settings.choruses > 0 || settings.practice.tempoStep !== 0 || settings.practice.keyStep !== 0 ? true : undefined}>
           <summary>Repeat and build up{settings.choruses > 0 || settings.practice.tempoStep || settings.practice.keyStep ? ' · on' : ''}</summary>
           <div className="arrange-more-body">

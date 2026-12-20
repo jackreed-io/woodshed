@@ -36,7 +36,8 @@ import { parseChord } from './theory/chords';
 import { buildDrill } from './theory/drills';
 import { pianoFingering } from './theory/fingering';
 import { LineNote, noteAt } from './theory/melody';
-import { keyLabel, mod12, pretty } from './theory/keys';
+import { Key, keyLabel, keyShort, mod12, pretty, transposeKey } from './theory/keys';
+import { keyCentres } from './theory/keycentres';
 import { buildToneSet, LayerId, LAYERS, Role, ROLE_LABELS } from './theory/layers';
 import { Settings, useSettings, DEFAULT_SETTINGS } from './state/settings';
 import { deleteSong, getSong, ListenSong } from './state/listenStore';
@@ -70,6 +71,9 @@ export function App() {
   const jazzed = useMemo(() => (settings.isDrill ? arranged : jazzUp(arranged, jazz)), [arranged, jazz, settings.isDrill]);
   const reharm = useMemo(() => reharmoniseSome(jazzed, settings.subs, settings.reharmEvery), [jazzed, settings.subs, settings.reharmEvery]);
   const chart = reharm.chart;
+  // Key centres (ii–V–I's, key changes): of the chart as played, for the Songs chart, and of the whole song, for the loop charts.
+  const chartKeys = useMemo(() => (settings.keyColours && !settings.isDrill ? keyCentres(chart) : null), [chart, settings.keyColours, settings.isDrill]);
+  const songKeys = useMemo(() => (settings.keyColours && !settings.isDrill ? keyCentres(parsed.chart) : null), [parsed.chart, settings.keyColours, settings.isDrill]);
   const tempo = settings.tempo ?? chart.tempo;
   const style: StyleId = settings.style ?? chart.style;
 
@@ -629,7 +633,7 @@ export function App() {
     <LoopChart chart={transposeChart(parsed.chart, settings.keyShift + (nightKeys ? 0 : lead.transpose))} loop={settings.loop} onLoop={(loop) => {
       update({ loop });
       if (!playing) setPos({ bar: 0, span: 0, beatInBar: 0, countIn: null });
-    }} nowBar={songBar} perRow={8} dark />
+    }} nowBar={songBar} perRow={8} dark keys={songKeys} />
   );
 
   const nightBand = (
@@ -769,6 +773,22 @@ export function App() {
   const tab = settings.tab;
   // one-line summaries for the folded sections of Play along
   const songSummary = [keyLabel(shownKey) + (settings.keyShift !== 0 && !settings.isDrill ? ` (moved from ${keyLabel(parsed.chart.key)})` : ''), looping && settings.loop ? `bars ${Math.min(settings.loop[0], settings.loop[1]) + 1}–${Math.max(settings.loop[0], settings.loop[1]) + 1}` : 'whole tune', settings.subs.length ? `reharmonised (${reharm.changes.length})` : null, settings.choruses > 0 ? `${settings.choruses}× round` : null].filter(Boolean).join(' · ');
+  /** A key as the chart on screen names it (moved into the instrument's reading when the chart shows written chords). */
+  const shownKeyOf = (key: Key) => (showWritten && transposer ? transposeKey(key, transposer.transpose) : key);
+  const keysSummary = !settings.keyColours ? (
+    'colours off'
+  ) : chartKeys && chartKeys.centres.length ? (
+    <span className="kc-legend">
+      {chartKeys.centres.map((c) => (
+        <span key={c.slot} className="kc-chip" style={{ ['--kc' as string]: `var(--kc-${c.slot % 7})` }}>
+          {keyLabel(shownKeyOf(c.key))}
+          {c.home && chartKeys.centres.length > 1 ? ' (home)' : ''}
+        </span>
+      ))}
+    </span>
+  ) : (
+    'none found'
+  );
   const bandSummary = [style.charAt(0).toUpperCase() + style.slice(1), JAZZ_LEVELS[jazz].label.toLowerCase(), (['drums', 'bass', 'keys'] as const).filter((x) => settings.mix[x]).map((x) => (x === 'keys' ? 'piano' : x)).join(', ') || 'nobody'].join(' · ');
   const fitSummary = [LAYERS.filter((l) => settings.layers.includes(l.id)).map((l) => l.label.toLowerCase()).join(', ') || 'nothing', settings.labelMode === 'names' ? 'note names' : 'numbers'].join(' · ');
   const showTransport = tab === 'play' || tab === 'practice';
@@ -1000,7 +1020,33 @@ export function App() {
                 </Fold>
               )}
               {parsed.warnings.length > 0 && <p className="warn">{parsed.warnings[0]}</p>}
-              <ChartGrid chart={chart} display={display} bar={safeBar} span={safeSpan} beatInBar={pos.beatInBar} playing={playing && pos.countIn === null} onSelect={selectSpan} />
+              {!settings.isDrill && (
+                <Fold id="key-centres" label="Keys in this tune" summary={keysSummary}>
+                  <div className="kc-options">
+                    <div className="seg" role="group" aria-label="Key colours on the chart">
+                      <button className={settings.keyColours ? 'on' : ''} onClick={() => update({ keyColours: true })}>
+                        Key colours
+                      </button>
+                      <button className={!settings.keyColours ? 'on' : ''} onClick={() => update({ keyColours: false })}>
+                        Off
+                      </button>
+                    </div>
+                    <div className="seg" role="group" aria-label="2–5–1 numbers under the chords">
+                      <button className={settings.keyNumerals ? 'on' : ''} disabled={!settings.keyColours} onClick={() => update({ keyNumerals: true })}>
+                        2–5–1 numbers
+                      </button>
+                      <button className={!settings.keyNumerals ? 'on' : ''} disabled={!settings.keyColours} onClick={() => update({ keyNumerals: false })}>
+                        Off
+                      </button>
+                    </div>
+                  </div>
+                  <p className="muted small">
+                    One colour per key. A ii–V–I takes the colour of the key it lands in, and the key's name is printed where the tune moves into it. "V/ii" is the V of the ii chord; III7, VI7 and II7 are
+                    dominants walking home by fifths. A chord with no colour belongs to no key here.
+                  </p>
+                </Fold>
+              )}
+              <ChartGrid chart={chart} display={display} bar={safeBar} span={safeSpan} beatInBar={pos.beatInBar} playing={playing && pos.countIn === null} onSelect={selectSpan} keys={chartKeys} numerals={settings.keyNumerals} keyName={(k) => keyShort(shownKeyOf(k))} />
 
               <Fold id="band" label="Band" summary={bandSummary}>
               {settings.source === 'band' && <div className="main-band">{nightBand}</div>}

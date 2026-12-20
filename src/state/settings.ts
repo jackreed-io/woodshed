@@ -63,6 +63,9 @@ export interface Settings {
   barOneAt: number;
   /** Show the chart in concert pitch or as read by the first transposing instrument. */
   chartPitch: 'concert' | 'written';
+  /** Colour the chart by key centre (ii–V–I's and key changes), and print the roman numerals under the chords. */
+  keyColours: boolean;
+  keyNumerals: boolean;
   /** What the scrolling player shows: the tune, or an exercise generated from the chords. */
   lineKind: LineKind;
   /** Show faded concert-pitch chords and notes in the lane (transposing instruments only). */
@@ -133,6 +136,8 @@ export const DEFAULT_SETTINGS: Settings = {
   source: 'band',
   barOneAt: 0,
   chartPitch: 'concert',
+  keyColours: true,
+  keyNumerals: true,
   lineKind: 'melody',
   concertGhost: true,
   drill: DEFAULT_DRILL,
