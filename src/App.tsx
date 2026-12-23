@@ -1,3 +1,4 @@
+import { rememberRemoved } from './state/listenBundle';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Band, BandState, LeadVoice } from './audio/band';
 import { preload } from './audio/samples';
@@ -732,6 +733,7 @@ export function App() {
           myPart={lead.id === 'clarinet' ? (reads === 'c' ? 'clarinet-c' : 'clarinet') : (['flute', 'violin', 'alto-sax', 'tenor-sax', 'trumpet'] as string[]).includes(lead.id) ? (lead.id as PartId) : 'keys'}
           onExit={() => setListening(null)}
           onDelete={() => {
+            rememberRemoved(listening.id);
             void deleteSong(listening.id).then(() => setListening(null));
           }}
         />

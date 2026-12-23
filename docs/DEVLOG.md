@@ -2,6 +2,24 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.55 — Pictures for the last wordy screens (22 Dec 2026)
+
+Jack: "We need icons. We need it to be like more image driven."
+
+- **Jam Room, Players.** The band is a row of instruments. Tap one to set it up, tap **+** to add a player. What each player sees is a picture: roots, root + 5th, chord tones, scale, or the tune.
+- **Practice drills.** The pattern, note length, range, keys and rests are drawings instead of five drop-downs. The pattern drawings show the shape your line will take.
+- **Songs, under More.** Each time round: the same, faster, or a new key. Richer chords is five pictures, with more of the row changing colour as it gets wilder.
+- **Recordings.** Two long paragraphs became three pictures. A recording's menu is pictures too, with one tab fewer.
+- **Fixed: removing a recording.** The button did nothing inside the Claude link, and the copy with recordings built in would have put them straight back. It now asks in the menu, and removed stays removed.
+- **Fixed:** the bar being played no longer slides over the play bar when you scroll the loop chart.
+
+![Jam Room: the band as pictures](screenshots/v55-players.png)
+![Drills, on a phone](screenshots/v55-drill.png)
+![Drills, on a wide screen](screenshots/v55-drill-wide.png)
+![Each time round, and richer chords](screenshots/v55-song.png)
+![Recordings, before you add any](screenshots/v55-recordings.png)
+![A recording's menu](screenshots/v55-listen-menu.png)
+
 ## v0.54 — Full screen for reading music (22 Dec 2026)
 
 Jack: full screen for a sideways iPad, more of the music coming at the line, fingerings only under the notes, and "we ultimately want to get people looking into reading music".

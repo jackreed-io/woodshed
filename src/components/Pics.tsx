@@ -224,6 +224,7 @@ const PICS = {
   // which notes
   'm-arpeggio': beads(['1', '3', '5', '7']),
   'm-triad': beads(['1', '3', '5']),
+  'm-root': beads(['1', '3', '5'], ['1']),
   'm-rootFifth': beads(['1', '5']),
   'm-extended': beads(['1', '3', '5', '7', '9', '11', '13']),
   'm-scale': [0, 1, 2, 3, 4, 5, 6].map((i) => dot(6 + i * 8.7, 33 - i * 4.4, 4, [jobColor('1'), F, jobColor('3'), F, jobColor('5'), F, jobColor('7')][i], i, i % 2 ? 0.4 : 1)),
@@ -418,6 +419,141 @@ const PICS = {
       ))}
     </>
   ),
+  // drills
+  'dp-updown': contour([0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0], [0, 7, 14]),
+  'dp-thirds': contour([0, 2, 1, 3, 2, 4, 3, 5], [0, 2, 4, 6]),
+  'dp-groups4': contour([0, 1, 2, 3, 1, 2, 3, 4, 2, 3, 4, 5], [0, 4, 8]),
+  'dp-cells1235': contour([0, 1, 2, 4, 1, 2, 3, 5], [0, 4]),
+  'dp-triads': contour([0, 2, 4, 1, 3, 5, 2, 4, 6], [0, 3, 6]),
+  'dp-returning': contour([0, 1, 0, 1, 2, 1, 2, 3, 2], [0, 3, 6]),
+  'kp-one': (
+    <>
+      <circle cx={32} cy={20} r={15} {...S} opacity={0.35} />
+      {dot(32, 5, 4.5, AMBER)}
+    </>
+  ),
+  'kp-fourths': (
+    <>
+      <circle cx={32} cy={20} r={15} {...S} opacity={0.35} />
+      {Array.from({ length: 12 }, (_, i) => dot(32 + 15 * Math.sin((i * Math.PI) / 6), 20 - 15 * Math.cos((i * Math.PI) / 6), i ? 2.6 : 4, i ? F : AMBER, i))}
+      <path d="M27 20a5 5 0 1 0 5-5" {...S} />
+      <path d="m30 12.5 2.5 2.5-2.5 2.5" {...S} strokeWidth={1.5} />
+    </>
+  ),
+  'kp-halfsteps': Array.from({ length: 12 }, (_, i) => dot(6 + i * 4.7, 34 - i * 2.5, i ? 2.2 : 3.6, i ? F : AMBER, i)),
+  's-1': contour([0, 2, 4, 6], [0, 3]),
+  's-2': contour([0, 1.7, 3.3, 5, 6.7, 8.3, 10], [0, 3, 6]),
+  's-register': (
+    <>
+      {[34, 20, 6].map((y) => (
+        <path key={y} d={`M12 ${y}H52`} {...S} opacity={0.4} />
+      ))}
+      <path d="M32 31V9M27 14l5-5 5 5M27 26l5 5 5-5" {...S} stroke={AMBER} />
+    </>
+  ),
+  's-full': (
+    <>
+      <path d="M32 3V37M25 10l7-7 7 7M25 30l7 7 7-7" {...S} stroke={AMBER} strokeWidth={2.6} />
+      <path d="M10 3h8M46 3h8M10 37h8M46 37h8" {...S} />
+    </>
+  ),
+  'd-12': (
+    <>
+      {[14, 31, 48].map((x) => (
+        <ellipse key={x} cx={x} cy={31} rx={5} ry={3.9} fill={F} />
+      ))}
+      <path d="M18.6 30V14M35.6 30V14M52.6 30V14" {...S} />
+      <path d="M17.6 15H53.6" stroke={F} strokeWidth={4} />
+      {label(35.6, 9.5, '3', 10)}
+    </>
+  ),
+  'd-16': (
+    <>
+      {[9, 24, 39, 54].map((x) => (
+        <ellipse key={x} cx={x - 2} cy={32} rx={4.4} ry={3.4} fill={F} />
+      ))}
+      <path d="M11 31V8M26 31V8M41 31V8M56 31V8" {...S} />
+      <path d="M10 9H57M10 15.500H57" stroke={F} strokeWidth={3.6} />
+    </>
+  ),
+  'rp-none': [8, 20, 32, 44, 56].map((x) => dot(x, 20, 4)),
+  'rp-each': [8, 32, 56].map((x) => dot(x, 20, 4)),
+  'rp-end': [8, 18, 28].map((x) => dot(x, 20, 4)),
+  // richer chords: more of the row swapped each step
+  ...(Object.fromEntries(
+    [0, 1, 2, 4, 6].map((n, l) => [
+      `rh-${l}`,
+      [0, 1, 2, 3, 4, 5].map((i) => <rect key={i} x={6 + (i % 3) * 18} y={5 + Math.floor(i / 3) * 16} width={16} height={14} rx={3} fill={[5, 2, 4, 0, 1, 3].indexOf(i) < n ? [AMBER, PINK, TEAL, VIOLET, AMBER, PINK][i] : F} opacity={[5, 2, 4, 0, 1, 3].indexOf(i) < n ? 1 : 0.25} />),
+    ]),
+  ) as unknown as Record<'rh-0' | 'rh-1' | 'rh-2' | 'rh-3' | 'rh-4', ReactNode>),
+  // each time round
+  'tr-same': (
+    <>
+      <path d="M16 13a19 12 0 0 1 33-1M48 27a19 12 0 0 1-33 1" {...S} strokeWidth={2.6} />
+      <path d="M50 4v9h-9M14 36v-9h9" {...S} strokeWidth={2.6} />
+    </>
+  ),
+  'tr-faster': (
+    <>
+      <path d="M10 32a22 22 0 0 1 44 0" {...S} strokeWidth={3} opacity={0.4} />
+      <path d="M43 13a22 22 0 0 1 11 19" {...S} stroke={PINK} strokeWidth={3} />
+      <path d="M32 32 45 18" {...S} stroke={AMBER} strokeWidth={3} />
+      {dot(32, 32, 3.6)}
+    </>
+  ),
+  'tr-key': (
+    <>
+      {label(12, 35, 'C', 13)}
+      {label(32, 26, 'D♭', 13)}
+      {label(53, 16, 'D', 13, AMBER)}
+      <path d="M16 20 30 11M36 9l12-6" {...S} strokeWidth={1.6} opacity={0.5} />
+    </>
+  ),
+  share: (
+    <>
+      <path d="M20 20 44 9M20 20l24 11" {...S} strokeWidth={2.6} />
+      {dot(18, 20, 5.5, AMBER)}
+      {dot(46, 8, 5)}
+      {dot(46, 32, 5)}
+    </>
+  ),
+  edit: <path d="M18 34l2-9L43 3l7 7-23 22zM38 8l7 7" {...S} strokeWidth={2.6} />,
+  // recordings
+  'h-both': (
+    <>
+      {[4, 10, 7, 12].map((h, i) => (
+        <path key={i} d={`M${6 + i * 6} ${20 - h}V${20 + h}`} stroke={F} strokeWidth={3} strokeLinecap="round" />
+      ))}
+      {note(42, 26, AMBER)}
+      {note(55, 21, AMBER)}
+    </>
+  ),
+  'h-notes': (
+    <>
+      {note(12, 33)}
+      {note(12, 26, F, 'c')}
+      {note(30, 29)}
+      {note(30, 21, F, 'd')}
+      {note(48, 25)}
+      {note(48, 17, F, 'e')}
+    </>
+  ),
+  'l-fall': (
+    <>
+      <rect x={10} y={3} width={7} height={13} rx={2} fill={TEAL} />
+      <rect x={27} y={9} width={7} height={13} rx={2} fill={AMBER} />
+      <rect x={45} y={1} width={7} height={17} rx={2} fill={PINK} />
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+        <rect key={i} x={4 + i * 8} y={26} width={7.4} height={11} rx={1} fill="#efeaff" opacity={0.85} />
+      ))}
+    </>
+  ),
+  pack: (
+    <>
+      <path d="M10 12h16l5 5h23v19H10z" {...S} strokeWidth={2.6} />
+      <path d="M32 22v9M27.5 26.500h9" {...S} stroke={AMBER} strokeWidth={2.6} />
+    </>
+  ),
   hidden: (
     <>
       <g opacity={0.35}>{staff()}{note(24, 22.5)}{note(40, 20)}</g>
@@ -558,6 +694,32 @@ const PICS = {
     </>
   ),
   // instruments
+  sax: (
+    <>
+      <path d="M20 4c6 0 8 3 8 8v14c0 6 8 6 9 0l3-10 8 2-4 12c-3 10-22 11-22-3V12c0-3-1-4-4-4z" fill={AMBER} />
+      {[14, 19, 24].map((y) => dot(25, y, 1.5, '#7a4b06', y))}
+    </>
+  ),
+  flute: (
+    <g transform="rotate(-14 32 20)">
+      <rect x={4} y={17} width={56} height={6} rx={3} fill={F} />
+      {dot(13, 20, 2.2, '#14122e')}
+      {[28, 34, 40, 47, 53].map((x) => dot(x, 20, 1.7, '#14122e'))}
+    </g>
+  ),
+  violin: (
+    <g transform="rotate(38 32 20)">
+      <path d="M32 13c-6 0-7 4-5 8-4 1-4 4-1 5-4 5-3 13 6 13s10-8 6-13c3-1 3-4-1-5 2-4 1-8-5-8z" fill={AMBER} />
+      <path d="M32 -6V30" stroke={F} strokeWidth={2.4} />
+      <path d="M44 -4V38" stroke={F} strokeWidth={1.4} />
+    </g>
+  ),
+  trumpet: (
+    <>
+      <path d="M4 17h36c6 0 8-5 16-9v24c-8-4-10-9-16-9H4z" fill={AMBER} />
+      <path d="M20 8v20M27 8v20M34 8v20" {...S} strokeWidth={2.6} />
+    </>
+  ),
   clarinet: (
     <g transform="rotate(38 32 20)">
       <path d="M30 -5h4l1 8h-6z" fill={AMBER} />

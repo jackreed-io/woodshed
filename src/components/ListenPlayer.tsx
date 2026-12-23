@@ -6,6 +6,7 @@ import { audibleNotes, barsOf, beatAt, chordFor, keyMove, keyOf, ListenAnalysis,
 import { chordColor } from './highway';
 import { drawListenKeys, KeysMark, KeysNote } from './listenKeys';
 import { MenuGroup, NightMenu } from './NightMenu';
+import { Tiles } from './Pics';
 import { Pick } from './Pick';
 import { lineFor, ListenPlayAlong, PlaySource } from './ListenPlayAlong';
 import { PartId, partOf, PARTS } from '../instruments/parts';
@@ -285,40 +286,38 @@ export function ListenPlayer(p: Props) {
     return () => cancelAnimationFrame(raf);
   }, [prefs.view, prefs.show, prefs.speed, keysData, marks, a]);
 
+  const [removing, setRemoving] = useState(false);
   const seg = (on: boolean) => (on ? 'on' : '');
   const tabs = [
     {
       id: 'view',
-      label: 'View', icon: 'look' as const,
+      label: 'Listen', icon: 'recordings' as const,
       content: (
         <>
-          <MenuGroup label="Hear" hint="Turn the recording off to hear what the analysis transcribed, played on piano: every note, or just the melody it picked out. The best way to judge how well it did.">
-            {HEAR.map((h) => (
-              <button key={h.id} className={seg(hear === h.id)} onClick={() => setHear(h.id)}>
-                {h.label}
-              </button>
-            ))}
+          <MenuGroup label="Watch">
+            <Tiles
+              label="Watch"
+              items={(
+                [
+                  ['chords', 'Chords', 'chart', 'The chord grid'],
+                  ['keys', 'Falling notes', 'l-fall', 'Every note falling onto a keyboard, with the chords and key named'],
+                  ['play', 'Play along', 'l-staff', 'A part on your own instrument'],
+                ] as const
+              ).map(([id, label, pic, title]) => ({ id, label, pic, title, on: prefs.view === id, onClick: () => setPrefs({ view: id }) }))}
+            />
           </MenuGroup>
-          <MenuGroup label="Show" hint="The chord grid, like Chordify, or every note falling onto a keyboard with the chords and key named.">
-            <button className={seg(prefs.view === 'chords')} onClick={() => setPrefs({ view: 'chords' })}>
-              Chord grid
-            </button>
-            <button className={seg(prefs.view === 'keys')} onClick={() => setPrefs({ view: 'keys' })}>
-              Falling notes
-            </button>
-            <button className={seg(prefs.view === 'play')} onClick={() => setPrefs({ view: 'play' })}>
-              Play along
-            </button>
+          <MenuGroup label="Hear">
+            <Tiles label="Hear" cols={4} items={HEAR.map((h) => ({ id: h.id, label: h.short, pic: ({ recording: 'recordings', both: 'h-both', notes: 'h-notes', melody: 'tune' } as const)[h.id], title: `${h.label}. The notes are what was worked out from the recording, played on piano`, on: hear === h.id, onClick: () => setHear(h.id) }))} />
           </MenuGroup>
-          <MenuGroup label="Notes" hint="Melody only dims everything but the tune on top (outlined), for following a solo or a sung line.">
+          <MenuGroup label="Notes shown">
             <button className={seg(prefs.show === 'all')} onClick={() => setPrefs({ show: 'all' })}>
               Every note
             </button>
-            <button className={seg(prefs.show === 'melody')} onClick={() => setPrefs({ show: 'melody' })}>
+            <button className={seg(prefs.show === 'melody')} onClick={() => setPrefs({ show: 'melody' })} title="Dims everything but the tune on top">
               Melody only
             </button>
           </MenuGroup>
-          <MenuGroup label="Speed" hint={engine.usingWebAudio ? 'Slows the recording. Here a slower speed also lowers the pitch (this page is playing through Web Audio).' : 'Slows the recording without changing its pitch.'}>
+          <MenuGroup label="Speed" hint={engine.usingWebAudio && prefs.speed !== 1 ? 'Slower also sounds lower on this page.' : undefined}>
             {[0.5, 0.75, 0.9, 1].map((s) => (
               <button key={s} className={seg(prefs.speed === s)} onClick={() => setPrefs({ speed: s })}>
                 {Math.round(s * 100)}%
@@ -345,7 +344,7 @@ export function ListenPlayer(p: Props) {
                     </button>
                   </MenuGroup>
                 ))}
-                <MenuGroup label="Everything" hint="The song was split into these parts by a separation model (Demucs). A part can still carry a little of the others, and a quiet part may be nearly empty.">
+                <MenuGroup label="Everything">
                   <button onClick={() => setPartsOn(stems.map(() => true))}>All parts on</button>
                 </MenuGroup>
               </>
@@ -358,7 +357,7 @@ export function ListenPlayer(p: Props) {
       label: 'Play along', icon: 'play' as const,
       content: (
         <>
-          <MenuGroup label="Play on" hint="The part comes up on the staff in the key this instrument reads, moved into its range, with fingerings where Woodshed has them.">
+          <MenuGroup label="Your instrument">
             <Pick value={playPart.id} onChange={(e) => setPrefs({ view: 'play', playPart: e.target.value as PartId })}>
               {LINE_PARTS.map((pp) => (
                 <option key={pp.id} value={pp.id}>
@@ -368,51 +367,24 @@ export function ListenPlayer(p: Props) {
               ))}
             </Pick>
           </MenuGroup>
-          <MenuGroup label="Play" hint="The melody (from the voice, or the lead instrument), the bass line, or the notes of each chord to comp with. The melody and bass line come from the song's parts when it was split.">
-            <button className={seg(playSource === 'melody')} disabled={!lineFor(a, 'melody')} onClick={() => setPrefs({ view: 'play', playSource: 'melody' })}>
-              The melody
-            </button>
-            <button className={seg(playSource === 'bass')} disabled={!lineFor(a, 'bass')} onClick={() => setPrefs({ view: 'play', playSource: 'bass' })}>
-              The bass line
-            </button>
-            <button className={seg(playSource === 'chords')} onClick={() => setPrefs({ view: 'play', playSource: 'chords' })}>
-              Chord tones
-            </button>
+          <MenuGroup label="Play">
+            <Tiles
+              label="Play"
+              items={[
+                { id: 'melody', label: 'The melody', pic: 'tune', on: playSource === 'melody', disabled: !lineFor(a, 'melody'), onClick: () => setPrefs({ view: 'play', playSource: 'melody' }), title: 'The voice, or the lead instrument' },
+                { id: 'bass', label: 'The bass line', pic: 'bass', on: playSource === 'bass', disabled: !lineFor(a, 'bass'), onClick: () => setPrefs({ view: 'play', playSource: 'bass' }) },
+                { id: 'chords', label: 'Chord tones', pic: 'm-arpeggio', on: playSource === 'chords', onClick: () => setPrefs({ view: 'play', playSource: 'chords' }), title: 'The notes of each chord, to comp with' },
+              ]}
+            />
           </MenuGroup>
-          <MenuGroup label="Notes">
-            <button className={seg(prefs.playNotes === 'staff')} onClick={() => setPrefs({ playNotes: 'staff' })}>
-              On a staff
-            </button>
-            <button className={seg(prefs.playNotes === 'boxes')} onClick={() => setPrefs({ playNotes: 'boxes' })}>
-              As boxes
-            </button>
-          </MenuGroup>
-        </>
-      ),
-    },
-    {
-      id: 'chords',
-      label: 'Chords', icon: 'look' as const,
-      content: (
-        <>
-          <MenuGroup label="Chords" hint="Simple chords turns sevenths and sixths into plain major and minor, easier to strum along to.">
-            <button className={seg(!prefs.simple)} onClick={() => setPrefs({ simple: false })}>
-              As heard
-            </button>
-            <button className={seg(prefs.simple)} onClick={() => setPrefs({ simple: true })}>
-              Simple chords
-            </button>
-          </MenuGroup>
-          {p.readsTranspose % 12 !== 0 && (
-            <MenuGroup label="Read in" hint={`Concert pitch is what sounds (for piano, guitar, flute). ${p.readsName} shows every chord and key the way your part reads.`}>
-              <button className={seg(!prefs.mine)} onClick={() => setPrefs({ mine: false })}>
-                Concert
-              </button>
-              <button className={seg(prefs.mine)} onClick={() => setPrefs({ mine: true })}>
-                {p.readsName}
-              </button>
-            </MenuGroup>
-          )}
+          <Tiles
+            label="How it looks"
+            cols={2}
+            items={[
+              { id: 'staff', label: 'On a staff', pic: 'l-staff', on: prefs.playNotes === 'staff', onClick: () => setPrefs({ playNotes: 'staff' }) },
+              { id: 'boxes', label: 'Blocks', pic: 'l-boxes', on: prefs.playNotes === 'boxes', onClick: () => setPrefs({ playNotes: 'boxes' }) },
+            ]}
+          />
         </>
       ),
     },
@@ -421,14 +393,27 @@ export function ListenPlayer(p: Props) {
       label: 'Song', icon: 'song' as const,
       content: (
         <>
-          <MenuGroup label={a.title} hint={`About ${Math.round(a.tempo)} beats a minute · ${a.keys.map((k) => keyLabel(keyOf(k))).join(' → ')} · worked out from the recording, so a chord or two may be off (faded chords are the least sure).`}>
-            <button
-              onClick={() => {
-                if (window.confirm(`Remove “${a.title}” from this device?`)) p.onDelete();
-              }}
-            >
-              Remove from this device
+          <MenuGroup label="Chords">
+            <button className={seg(!prefs.simple)} onClick={() => setPrefs({ simple: false })}>
+              As heard
             </button>
+            <button className={seg(prefs.simple)} onClick={() => setPrefs({ simple: true })}>
+              Simple chords
+            </button>
+          </MenuGroup>
+          {p.readsTranspose % 12 !== 0 && (
+            <MenuGroup label="Read in">
+              <button className={seg(!prefs.mine)} onClick={() => setPrefs({ mine: false })}>
+                Concert
+              </button>
+              <button className={seg(prefs.mine)} onClick={() => setPrefs({ mine: true })}>
+                {p.readsName}
+              </button>
+            </MenuGroup>
+          )}
+          <MenuGroup label={a.title} hint={`About ${Math.round(a.tempo)} beats a minute · ${a.keys.map((k) => keyLabel(keyOf(k))).join(' → ')} · worked out from the recording, so a chord or two may be off (faded chords are the least sure).`}>
+            <button onClick={() => (removing ? p.onDelete() : setRemoving(true))}>{removing ? 'Yes, remove it' : 'Remove from this device'}</button>
+            {removing && <button onClick={() => setRemoving(false)}>Keep it</button>}
           </MenuGroup>
         </>
       ),
@@ -545,7 +530,7 @@ export function ListenPlayer(p: Props) {
                       return (
                         <button
                           key={b}
-                          className={`ls-beat${b === beat ? ' now' : ''}${b < beat ? ' past' : ''}${unsure ? ' unsure' : ''}`}
+                          className={`ls-beat${b === beat ? ' at' : ''}${b < beat ? ' past' : ''}${unsure ? ' unsure' : ''}`}
                           style={pc !== undefined ? { borderTopColor: chordColor(pc, 0.9), background: b === beat ? chordColor(pc, 0.32) : undefined } : undefined}
                           onClick={() => seekBeat(b)}
                           title="Play from here"

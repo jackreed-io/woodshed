@@ -1,8 +1,14 @@
 import { InstrumentDef } from '../instruments/defs';
-import { DrillOptions, KEY_PLANS, KeyPlan, MATERIALS, PatternId, PATTERNS, REST_PLANS, RestPlan, Rhythm, RHYTHMS, Span, SPANS } from '../theory/drills';
+import { DrillOptions, KEY_PLANS, KeyPlan, MATERIALS, PatternId, PATTERNS, REST_PLANS, Rhythm, RHYTHMS, Span, SPANS } from '../theory/drills';
 import { mod12, pretty, tonicFor } from '../theory/keys';
 import { Fold } from './Fold';
 import { Pick } from './Pick';
+import { PicName, Tiles } from './Pics';
+
+const PATTERN_SHORT: Record<PatternId, string> = { updown: 'Up + down', thirds: 'In 3rds', groups4: 'In fours', cells1235: '1 · 2 · 3 · 5', triads: 'Triads', returning: 'There + back' };
+const RHYTHM_SHORT: Record<Rhythm, string> = { 1: 'Whole', 2: 'Half', 4: 'Quarter', 8: '8ths', 12: 'Triplets', 16: '16ths' };
+const SPAN_SHORT: Record<Span, string> = { '1': '1 octave', '2': '2 octaves', register: 'Register', full: 'Everything' };
+const PLAN_SHORT: Record<KeyPlan, string> = { one: 'This key', fourths: 'All, by 4ths', halfsteps: 'All, by steps' };
 
 interface Props {
   options: DrillOptions;
@@ -46,42 +52,21 @@ export function DrillBar({ options, def, active, onChange, onStart }: Props) {
       </button>
       </div>
       <Fold id="drill-more" label="How it goes" summary={howSummary} className="fold-inline">
-        <div className="drill-more">
-      <Pick value={options.pattern} onChange={(e) => set({ pattern: e.target.value as PatternId })} aria-label="Pattern">
-        {PATTERNS.map((p) => (
-          <option key={p.id} value={p.id} title={p.hint}>
-            {p.label}
-          </option>
-        ))}
-      </Pick>
-      <Pick value={options.plan} onChange={(e) => set({ plan: e.target.value as KeyPlan })} aria-label="Keys to cover">
-        {KEY_PLANS.map((k) => (
-          <option key={k.id} value={k.id}>
-            {k.label}
-          </option>
-        ))}
-      </Pick>
-      <Pick value={options.span} onChange={(e) => set({ span: e.target.value as Span })} aria-label="Range">
-        {SPANS.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.label}
-          </option>
-        ))}
-      </Pick>
-      <Pick value={options.rhythm} onChange={(e) => set({ rhythm: Number(e.target.value) as Rhythm })} aria-label="Note value">
-        {RHYTHMS.map((r) => (
-          <option key={r.id} value={r.id}>
-            {r.label}
-          </option>
-        ))}
-      </Pick>
-      <Pick value={options.rest ?? 'end'} onChange={(e) => set({ rest: e.target.value as RestPlan })} aria-label="Rests">
-        {REST_PLANS.map((r) => (
-          <option key={r.id} value={r.id}>
-            {r.label}
-          </option>
-        ))}
-      </Pick>
+        <div className="drill-pics">
+          <div className="dp-group">
+          <span className="nv-label">Pattern</span>
+          <Tiles label="Pattern" items={PATTERNS.map((x) => ({ id: x.id, label: PATTERN_SHORT[x.id], pic: `dp-${x.id}` as PicName, on: options.pattern === x.id, onClick: () => set({ pattern: x.id }), title: `${x.label}. ${x.hint}` }))} />
+          <span className="nv-label">Note length</span>
+          <Tiles label="Note length" cols={3} items={RHYTHMS.map((r) => ({ id: `${r.id}`, label: RHYTHM_SHORT[r.id], pic: `d-${r.id}` as PicName, on: options.rhythm === r.id, onClick: () => set({ rhythm: r.id }), title: r.label }))} />
+          </div>
+          <div className="dp-group">
+          <span className="nv-label">How far</span>
+          <Tiles label="Range" cols={4} items={SPANS.map((x) => ({ id: x.id, label: SPAN_SHORT[x.id], pic: `s-${x.id}` as PicName, on: options.span === x.id, onClick: () => set({ span: x.id }), title: x.label }))} />
+          <span className="nv-label">Keys</span>
+          <Tiles label="Keys to cover" items={KEY_PLANS.map((k) => ({ id: k.id, label: PLAN_SHORT[k.id], pic: `kp-${k.id}` as PicName, on: options.plan === k.id, onClick: () => set({ plan: k.id }), title: k.label }))} />
+          <span className="nv-label">Rests</span>
+          <Tiles label="Rests" items={REST_PLANS.map((r) => ({ id: r.id, label: r.id === 'none' ? 'None' : r.id === 'each' ? 'Every note' : 'At the end', pic: `rp-${r.id}` as PicName, on: (options.rest ?? 'end') === r.id, onClick: () => set({ rest: r.id }), title: r.label }))} />
+          </div>
         </div>
       </Fold>
     </div>

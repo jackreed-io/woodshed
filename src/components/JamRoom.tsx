@@ -10,6 +10,7 @@ import { drawFretRoad, FretEvent, FretNote } from './fretRoad';
 import { chordColor, HighwayEvent, RoadNote } from './highway';
 import { MenuGroup, MenuTab, NightMenu } from './NightMenu';
 import { Pick } from './Pick';
+import { More, Pic, PicName, Tile, Tiles } from './Pics';
 import { drawSideRoad } from './sideRoad';
 
 export interface JamPlayer {
@@ -41,6 +42,9 @@ interface Props {
 
 const LOOKAHEAD = 12;
 const PLAYER_HUES = [262, 40, 160, 330];
+
+const PART_PIC: Record<string, PicName> = { clarinet: 'clarinet', 'clarinet-c': 'clarinet', flute: 'flute', violin: 'violin', 'alto-sax': 'sax', 'tenor-sax': 'sax', trumpet: 'trumpet', keys: 'keysinst', guitar: 'guitar', bass: 'bassguitar' };
+const HELP_PIC: Record<Help, PicName> = { roots: 'm-root', fifths: 'm-rootFifth', chord: 'm-arpeggio', scale: 'm-scale' };
 
 /** One player's road, for one time round the tune: what to show over each chord. */
 function buildRoad(chart: Chart, part: JamPart, help: Help, show: 'fits' | 'tune') {
@@ -161,6 +165,7 @@ export function JamRoom(p: Props) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
+  const [who, setWho] = useState(0);
   const setPlayer = (i: number, patch: Partial<JamPlayer>) => p.onPlayers(p.players.map((pl, k) => (k === i ? { ...pl, ...patch } : pl)));
   const setCount = (n: number) => {
     const extra = ['guitar', 'flute', 'bass', 'violin'];
@@ -174,59 +179,79 @@ export function JamRoom(p: Props) {
     else el.requestFullscreen?.().catch(() => undefined);
   };
 
+  const at = Math.min(who, p.players.length - 1);
+  const pl = p.players[at];
+  const plPart = partOf(pl.part);
   const players = (
     <>
-      <MenuGroup label="How many players">
-        {[1, 2, 3, 4].map((n) => (
-          <button key={n} className={p.players.length === n ? 'on' : ''} onClick={() => setCount(n)}>
-            {n}
+      <div className="jr-picks" role="group" aria-label="Players">
+        {p.players.map((x, i) => (
+          <button key={i} className={i === at ? 'on' : ''} aria-pressed={i === at} onClick={() => setWho(i)}>
+            <Pic name={PART_PIC[x.part] ?? 'song'} />
+            <span>{partOf(x.part).name.replace(/ \(.*\)/, '')}</span>
           </button>
         ))}
+        {p.players.length < 4 && (
+          <button
+            className="jr-add"
+            aria-label="Add a player"
+            onClick={() => {
+              setCount(p.players.length + 1);
+              setWho(p.players.length);
+            }}
+          >
+            +
+          </button>
+        )}
+      </div>
+      <MenuGroup label="Instrument">
+        <Pick value={pl.part} onChange={(e) => setPlayer(at, { part: e.target.value })} aria-label={`Player ${at + 1} instrument`}>
+          {PARTS.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name}
+              {x.reads ? ` (${x.reads})` : ''}
+            </option>
+          ))}
+        </Pick>
+        {p.players.length > 1 && (
+          <button
+            onClick={() => {
+              p.onPlayers(p.players.filter((_, i) => i !== at));
+              setWho(Math.max(0, at - 1));
+            }}
+          >
+            Remove
+          </button>
+        )}
       </MenuGroup>
-      {p.players.map((pl, i) => (
-        <MenuGroup key={i} label={`Player ${i + 1}`} hint={pl.show === 'tune' ? 'The written tune in this player\'s key: sight-reading with the band.' : HELPS.find((h) => h.id === pl.help)?.hint}>
-          <Pick value={pl.part} onChange={(e) => setPlayer(i, { part: e.target.value })} aria-label={`Player ${i + 1} instrument`}>
-            {PARTS.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.name}
-                {x.reads ? ` (${x.reads})` : ''}
-              </option>
-            ))}
-          </Pick>
-          <button className={pl.show !== 'tune' ? 'on' : ''} onClick={() => setPlayer(i, { show: 'fits' })}>
-            Notes that fit
-          </button>
-          <button className={pl.show === 'tune' ? 'on' : ''} onClick={() => setPlayer(i, { show: 'tune' })} disabled={!p.chart.melody.length} title={p.chart.melody.length ? 'The written tune, in this player\'s key, to read' : 'This song has no written tune'}>
-            The tune
-          </button>
-          {pl.show !== 'tune' &&
-            HELPS.map((h) => (
-              <button key={h.id} className={pl.help === h.id ? 'on' : ''} onClick={() => setPlayer(i, { help: h.id })}>
-                {h.label}
-              </button>
-            ))}
-          {hasFingering(partOf(pl.part)) && (
-            <button className={pl.fingers !== false ? 'on' : ''} onClick={() => setPlayer(i, { fingers: pl.fingers === false })} title="Fingering charts beside the music">
-              Fingerings {pl.fingers !== false ? 'on' : 'off'}
-            </button>
-          )}
-          {partOf(pl.part).kind === 'line' && (
-            <>
-              <button className={pl.notes !== 'boxes' ? 'on' : ''} onClick={() => setPlayer(i, { notes: 'staff' })}>
-                On a staff
-              </button>
-              <button className={pl.notes === 'boxes' ? 'on' : ''} onClick={() => setPlayer(i, { notes: 'boxes' })}>
-                As boxes
-              </button>
-            </>
-          )}
-        </MenuGroup>
-      ))}
-      <MenuGroup label="On the TV">
+      <MenuGroup label="What they see">
+        <Tiles
+          label="What they see"
+          items={[
+            ...HELPS.map((h): Tile => ({ id: h.id, label: h.id === 'fifths' ? 'Root + 5th' : h.label, pic: HELP_PIC[h.id], on: pl.show !== 'tune' && pl.help === h.id, onClick: () => setPlayer(at, { show: 'fits', help: h.id }), title: h.hint })),
+            { id: 'tune', label: 'The tune', pic: 'tune' as const, on: pl.show === 'tune', disabled: !p.chart.melody.length, onClick: () => setPlayer(at, { show: 'tune' }), title: p.chart.melody.length ? "The written tune in this player's key, to read" : 'This song has no written tune' },
+          ]}
+        />
+      </MenuGroup>
+      {(plPart.kind === 'line' || hasFingering(plPart)) && (
+        <Tiles
+          label="How it looks"
+          items={[
+            ...(plPart.kind === 'line'
+              ? [
+                  { id: 'staff', label: 'On a staff', pic: 'l-staff' as const, on: pl.notes !== 'boxes', onClick: () => setPlayer(at, { notes: 'staff' }) },
+                  { id: 'boxes', label: 'Blocks', pic: 'l-boxes' as const, on: pl.notes === 'boxes', onClick: () => setPlayer(at, { notes: 'boxes' }) },
+                ]
+              : []),
+            ...(hasFingering(plPart) ? [{ id: 'fingers', label: 'Fingerings', pic: 'fingering' as const, toggle: true, on: pl.fingers !== false, onClick: () => setPlayer(at, { fingers: pl.fingers === false }) }] : []),
+          ]}
+        />
+      )}
+      <More label="Put it on the TV">
         <p className="band-hint">
-          Mirror this tab to the TV: in Chrome, ⋮ menu → <b>Cast…</b> → Cast tab; on a Mac or iPhone, <b>Screen Mirroring</b> to an Apple TV or AirPlay TV. Then press <b>⛶ Full screen</b>. Each player reads their own panel; everyone hears the same band.
+          In Chrome: ⋮ menu, <b>Cast</b>, Cast tab. On a Mac, iPad or iPhone: <b>Screen Mirroring</b> to an Apple TV or AirPlay TV. Then press <b>⛶</b>.
         </p>
-      </MenuGroup>
+      </More>
     </>
   );
   const tabs: MenuTab[] = [{ id: 'players', label: 'Players', icon: 'jamtab', content: players }, ...(p.songMenu ? [{ id: 'song', label: 'Song', icon: 'song' as const, content: p.songMenu }] : []), ...(p.bandMenu ? [{ id: 'band', label: 'Band', icon: 'band' as const, content: p.bandMenu }] : [])];

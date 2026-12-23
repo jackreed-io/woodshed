@@ -6,7 +6,7 @@ import { keyCentres } from '../theory/keycentres';
 import { reharmLevel, REHARM_LEVELS } from '../theory/subs';
 import { LoopChart } from './LoopChart';
 import { Pick } from './Pick';
-import { More } from './Pics';
+import { More, PicName, Tiles } from './Pics';
 
 interface Props {
   /** The song as written (before any key change, loop or reharmonisation). */
@@ -52,6 +52,7 @@ export function SongMenu({ written, settings, tempo, update, onSongs, onShare, o
   const sections = sectionsOf(written);
   const level = reharmLevel(settings.subs, settings.reharmEvery);
   const isLoop = (from: number, to: number) => looping && loop !== null && Math.min(loop[0], loop[1]) === from && Math.max(loop[0], loop[1]) === to;
+  const pr = settings.practice;
   const moreOn = [settings.choruses > 0 ? `${settings.choruses}× round` : '', settings.practice.tempoStep || settings.practice.keyStep ? 'builds up' : '', level ? 'richer chords' : ''].filter(Boolean).join(', ');
   return (
     <div className="song-menu">
@@ -100,65 +101,61 @@ export function SongMenu({ written, settings, tempo, update, onSongs, onShare, o
         <LoopChart chart={transposeChart(written, settings.keyShift + readShift)} loop={loop} onLoop={(l) => update({ loop: l })} nowBar={nowBar} dark={dark} keys={songKeys} />
       </div>
       <More label={moreOn ? `More · ${moreOn}` : 'More: repeats, richer chords, share'}>
-        <div className="arrange-more-body">
-        <label title="Stop by itself after this many times through">
-          <span>Times round</span>
+        <span className="nv-label">Each time round</span>
+        <Tiles
+          label="Each time round"
+          items={[
+            { id: 'same', label: 'The same', pic: 'tr-same', on: !pr.tempoStep && !pr.keyStep, onClick: () => update({ practice: { ...pr, tempoStep: 0, keyStep: 0 } }) },
+            { id: 'faster', label: 'Faster', pic: 'tr-faster', toggle: true, on: !!pr.tempoStep, onClick: () => update({ practice: { ...pr, tempoStep: pr.tempoStep ? 0 : 4 } }) },
+            { id: 'key', label: 'New key', pic: 'tr-key', toggle: true, on: !!pr.keyStep, onClick: () => update({ practice: { ...pr, keyStep: pr.keyStep ? 0 : 1 } }) },
+          ]}
+        />
+        {(pr.tempoStep > 0 || pr.keyStep !== 0) && (
+          <div className="arrange-more-body">
+            {pr.tempoStep > 0 && (
+              <Pick value={pr.tempoStep} onChange={(e) => update({ practice: { ...pr, tempoStep: Number(e.target.value) } })} aria-label="Tempo change each time round">
+                {[2, 4, 6, 10].map((n) => (
+                  <option key={n} value={n}>
+                    {n} bpm faster
+                  </option>
+                ))}
+              </Pick>
+            )}
+            {pr.keyStep !== 0 && (
+              <Pick value={pr.keyStep} onChange={(e) => update({ practice: { ...pr, keyStep: Number(e.target.value) } })} aria-label="Key change each time round">
+                <option value={1}>up a half step</option>
+                <option value={-1}>down a half step</option>
+                <option value={2}>up a whole step</option>
+                <option value={5}>up a 4th</option>
+                <option value={7}>up a 5th</option>
+              </Pick>
+            )}
+          </div>
+        )}
+        <label className="arrange-times">
+          <span>Stop after</span>
           <Pick value={settings.choruses} onChange={(e) => update({ choruses: Number(e.target.value) })} aria-label="How many times round">
             <option value={0}>Keep going</option>
             {[1, 2, 3, 4, 6, 8, 12].map((n) => (
               <option key={n} value={n}>
-                {n}
+                {n === 1 ? 'once round' : `${n} times round`}
               </option>
             ))}
           </Pick>
         </label>
-        <label title="Practice: speed up a little, or change key, every time round">
-          <span>Each time round</span>
-          <Pick value={settings.practice.tempoStep} onChange={(e) => update({ practice: { ...settings.practice, tempoStep: Number(e.target.value) } })} aria-label="Tempo change each time round">
-            <option value={0}>same tempo</option>
-            {[2, 4, 6, 10].map((n) => (
-              <option key={n} value={n}>
-                {n} bpm faster
-              </option>
-            ))}
-          </Pick>
-          <Pick value={settings.practice.keyStep} onChange={(e) => update({ practice: { ...settings.practice, keyStep: Number(e.target.value) } })} aria-label="Key change each time round">
-            <option value={0}>same key</option>
-            <option value={1}>up a half step</option>
-            <option value={-1}>down a half step</option>
-            <option value={2}>up a whole step</option>
-            <option value={5}>up a 4th</option>
-            <option value={7}>up a 5th</option>
-          </Pick>
-        </label>
-          </div>
-      <div className="reharm-row">
-        <span className="reharm-label" title="Swap in richer chords. Each step adds more moves.">
-          Reharmonise
-        </span>
-        <div className="seg" role="group" aria-label="How much to reharmonise">
-          {REHARM_LEVELS.map((l) => (
-            <button key={l.level} className={level === l.level ? 'on' : ''} onClick={() => update({ subs: l.subs, reharmEvery: l.every })} title={l.hint}>
-              {l.label}
-            </button>
-          ))}
-        </div>
-        <span className="reharm-hint">{level === null ? 'Your own mix (set under Chords & harmony).' : REHARM_LEVELS[level].hint}</span>
-      </div>
-      {(onShare || onEdit) && (
-        <div className="song-menu-acts">
-          {onShare && (
-            <button className="btn" onClick={onShare} title="A code or link that sets this song up the same way for someone else: key, tempo and loop">
-              Share this set-up
-            </button>
-          )}
-          {onEdit && (
-            <button className="btn" onClick={onEdit}>
-              Edit the chords
-            </button>
-          )}
-        </div>
-      )}
+        <span className="nv-label">Richer chords</span>
+        <Tiles label="How much to reharmonise" cols={5} items={REHARM_LEVELS.map((l) => ({ id: `${l.level}`, label: l.label, pic: `rh-${l.level}` as PicName, on: level === l.level, onClick: () => update({ subs: l.subs, reharmEvery: l.every }), title: l.hint }))} />
+        {level === null && <span className="reharm-hint">Your own mix, set on the Chords tab.</span>}
+        {(onShare || onEdit) && (
+          <Tiles
+            label="This song"
+            cols={2}
+            items={[
+              ...(onShare ? [{ id: 'share', label: 'Share this set-up', pic: 'share' as const, onClick: onShare, title: 'A code that sets this song up the same way for someone else: key, tempo and loop' }] : []),
+              ...(onEdit ? [{ id: 'edit', label: 'Edit the chords', pic: 'edit' as const, onClick: onEdit }] : []),
+            ]}
+          />
+        )}
       </More>
     </div>
   );

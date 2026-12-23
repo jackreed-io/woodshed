@@ -74,7 +74,7 @@ export function LoopChart({ chart, loop, onLoop, nowBar, perRow = 4, dark, keys 
             <>Playing the <b>whole tune</b></>
           )}
         </span>
-        <span className="lc-hint">Drag across the bars to loop them · tap one bar for just that bar</span>
+        <span className="lc-hint">Drag across bars to loop them, or tap one</span>
         {!whole && (
           <button className="btn btn-small" onClick={() => onLoop(null)}>
             Whole tune
@@ -96,7 +96,7 @@ export function LoopChart({ chart, loop, onLoop, nowBar, perRow = 4, dark, keys 
           <div
             key={i}
             data-bar={i}
-            className={`lc-bar${i >= lo && i <= hi ? ' in' : ''}${i === lo ? ' first' : ''}${i === hi ? ' last' : ''}${i === nowBar ? ' now' : ''}`}
+            className={`lc-bar${i >= lo && i <= hi ? ' in' : ''}${i === lo ? ' first' : ''}${i === hi ? ' last' : ''}${i === nowBar ? ' at' : ''}`}
           >
             <span className="lc-n">
               {i + 1}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Pic } from './Pics';
 import { keyLabel } from '../theory/keys';
 import { keyOf, readAnalysis } from '../theory/listen';
 import { baseName, ListenSongInfo, listSongs, saveSong } from '../state/listenStore';
@@ -92,7 +93,6 @@ export function ListenTab({ onOpen }: Props) {
       <div className="lt-head">
         <div>
           <h2>Recordings</h2>
-          <p>Real recordings, with the chords and key named as they play. Watch the chords, watch the notes fall onto a keyboard, or play the melody along on your own instrument.</p>
         </div>
         <button className="lt-add" onClick={() => input.current?.click()}>
           + Add recordings
@@ -102,17 +102,33 @@ export function ListenTab({ onOpen }: Props) {
       {note && <p className="lt-note">{note}</p>}
       {songs === null ? null : songs.length === 0 ? (
         <div className="lt-empty">
-          <b>No recordings yet.</b>
-          <p>
-            Tap <i>Add recordings</i> and choose a <code>.woodshed</code> song pack, or an audio file together with its <code>.woodshed.json</code> analysis (pick both at once; several songs at a time is fine). For now the analysis is made by
-            sending the recording to Claude; working it out inside the app is next.
-          </p>
+          <ol className="jam-steps lt-steps">
+            <li>
+              <Pic name="pack" />
+              <b>Add a recording</b>
+              <span>
+                A <code>.woodshed</code> song pack, or an audio file with its <code>.woodshed.json</code>.
+              </span>
+            </li>
+            <li>
+              <Pic name="chart" />
+              <b>See its chords</b>
+              <span>Named as they go by, in your key.</span>
+            </li>
+            <li>
+              <Pic name="l-staff" />
+              <b>Play along</b>
+              <span>The tune or the bass line, on your instrument.</span>
+            </li>
+          </ol>
+          <p>For now the chords are worked out by sending the recording to Claude. Doing it inside the app is planned.</p>
           <p className="lt-small">Recordings stay on this device. Nothing is uploaded.</p>
         </div>
       ) : (
         <div className="lt-list">
           {songs.map((s) => (
             <button key={s.id} className="lt-song" onClick={() => onOpen(s.id)}>
+              <Pic name="recordings" />
               <b>{s.title}</b>
               <span>
                 {s.analysis.keys.map((k) => keyLabel(keyOf(k))).filter((v, i, arr) => arr.indexOf(v) === i).slice(0, 3).join(' · ')} · {Math.round(s.analysis.tempo)} bpm · {Math.floor(s.analysis.duration / 60)}:
