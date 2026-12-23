@@ -2,6 +2,10 @@ import * as Tone from 'tone';
 import { Chart, StyleId } from '../theory/chart';
 import { LineNote } from '../theory/melody';
 import { eventsForStep } from './patterns';
+import { loadSet, SampleSet } from './samples';
+
+/** Who plays the player's own line and the notes they tap. */
+export type LeadVoice = 'clarinet' | 'guitar' | 'bass' | 'piano';
 
 export interface Mix {
   drums: boolean;
@@ -38,13 +42,6 @@ export interface Levels {
 export const DEFAULT_LEVELS: Levels = { drums: 1, bass: 1, keys: 1, lead: 1 };
 
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
-const SAMPLES = `${import.meta.env.BASE_URL}samples/`;
-
-const PIANO_NOTES = ['A1', 'C2', 'Ds2', 'Fs2', 'A2', 'C3', 'Ds3', 'Fs3', 'A3', 'C4', 'Ds4', 'Fs4', 'A4', 'C5', 'Ds5', 'Fs5', 'A5', 'C6'];
-/** General MIDI drum notes: kick, side stick, snare, closed hat, pedal hat, open hat, crash, ride, ride bell. */
-const DRUM_NOTES = ['C2', 'Db2', 'D2', 'Gb2', 'Ab2', 'Bb2', 'Db3', 'Eb3', 'F3'];
-const BASS_NOTES = ['E1', 'G1', 'Bb1', 'Db2', 'E2', 'G2', 'Bb2', 'Db3', 'E3', 'G3', 'Bb3'];
-const urlMap = (names: string[]) => Object.fromEntries(names.map((n) => [n.replace('s', '#'), `${n}.mp3`]));
 
 /** Small random variation so the band doesn't sound like a machine. */
 const human = (time: number, amount = 0.008) => time + (Math.random() - 0.5) * amount;
@@ -52,9 +49,18 @@ const vary = (v: number, amount = 0.12) => Math.max(0.05, Math.min(1, v * (1 + (
 
 /**
  * The built-in backing band: a sampled grand piano (Salamander), upright bass
- * (FluidR3) and acoustic drum kit, in a small room. Until the samples have
- * loaded — or if they can't be — simple synths stand in.
+ * and acoustic drum kit, in a small room, with a clarinet, guitar, bass or
+ * piano on the player's line. Play waits for the recordings. A synth stands in
+ * only for a part whose recordings can't be loaded at all.
  */
+/** How each lead instrument sits against the band. */
+const LEAD_SOUND: Record<LeadVoice, { release: number; volume: number; attack?: number }> = {
+  clarinet: { release: 0.12, volume: -11, attack: 0.015 },
+  guitar: { release: 0.35, volume: -10 },
+  bass: { release: 0.3, volume: 5 },
+  piano: { release: 0.8, volume: 1 },
+};
+
 /** Only one band plays at a time (they share Tone's transport). */
 let activeBand: Band | null = null;
 
@@ -62,9 +68,14 @@ export class Band {
   /** Called when another band takes over the transport. */
   onExternalStop?: () => void;
   private ready = false;
-  private sampled = false;
+  /** Which recordings are in (each part stands on its own). */
+  private has: Record<SampleSet, boolean> = { piano: false, bass: false, drums: false, clarinet: false, guitar: false };
+  private voice: LeadVoice = 'piano';
+  private leads: Partial<Record<LeadVoice, Tone.Sampler>> = {};
+  private leadBus!: Tone.Gain;
+  private bassOut!: Tone.Filter;
+  private loading: Promise<void> | null = null;
   private piano!: Tone.Sampler;
-  private lead!: Tone.Sampler;
   private upright!: Tone.Sampler;
   private kit!: Tone.Sampler;
   private buses: { drums: Tone.Gain; bass: Tone.Gain; keys: Tone.Gain; lead: Tone.Gain } | null = null;
@@ -80,6 +91,7 @@ export class Band {
   private step = 0;
   private originBeat = 0;
   private running = false;
+  private startTurn = 0;
   private indexed: { line: LineNote[]; steps: number; map: Map<number, LineNote[]> } | null = null;
   private getState: () => BandState;
   private onStep: (step: number) => void;
@@ -105,24 +117,10 @@ export class Band {
     const bassBus = send(0.06);
     const drumBus = send(0.16);
     const leadBus = send(0.2);
+    this.leadBus = leadBus;
+    this.bassOut = new Tone.Filter({ frequency: 1800, type: 'lowpass', rolloff: -12 }).connect(bassBus);
     this.buses = { drums: drumBus, bass: bassBus, keys: pianoBus, lead: leadBus };
 
-    // ── Samples ──
-    let pending = 4;
-    let failed = false;
-    const done = () => {
-      pending--;
-      if (pending === 0 && !failed) this.sampled = true;
-    };
-    const fail = () => {
-      failed = true;
-    };
-    this.piano = new Tone.Sampler({ urls: urlMap(PIANO_NOTES), baseUrl: `${SAMPLES}piano/`, release: 1.2, volume: -9, onload: done, onerror: fail }).connect(pianoBus);
-    this.lead = new Tone.Sampler({ urls: urlMap(PIANO_NOTES), baseUrl: `${SAMPLES}piano/`, release: 0.8, volume: -4, onload: done, onerror: fail }).connect(leadBus);
-    this.upright = new Tone.Sampler({ urls: urlMap(BASS_NOTES), baseUrl: `${SAMPLES}bass/`, release: 0.3, volume: 2, onload: done, onerror: fail }).connect(
-      new Tone.Filter({ frequency: 1800, type: 'lowpass', rolloff: -12 }).connect(bassBus),
-    );
-    this.kit = new Tone.Sampler({ urls: Object.fromEntries(DRUM_NOTES.map((n) => [n, `${n}.mp3`])), baseUrl: `${SAMPLES}drums/`, release: 0.5, volume: -4, onload: done, onerror: fail }).connect(drumBus);
     // ── Fallback synths ──
     this.synthKeys = new Tone.PolySynth(Tone.FMSynth, {
       harmonicity: 2,
@@ -144,15 +142,69 @@ export class Band {
 
     this.click = new Tone.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.001, decay: 0.03, sustain: 0, release: 0.01 } }).connect(new Tone.Gain(0.3).toDestination());
     this.ready = true;
+    // for checking in tests that real instruments are playing
+    (window as unknown as { __woodshedBand?: unknown }).__woodshedBand = { real: () => this.usingSamples, voice: () => this.voice, out };
   }
 
-  /** True once the real instrument samples are loaded. */
+  /** True once the band is playing recorded instruments (nothing left on a stand-in synth). */
   get usingSamples() {
-    return this.sampled;
+    return this.has.piano && this.has.bass && this.has.drums && !!this.leads[this.voice];
+  }
+
+  /** Choose who plays the player's line: their own instrument. */
+  setLead(voice: LeadVoice) {
+    this.voice = voice;
+    void loadSet(voice).catch(() => undefined);
+    if (this.ready) void this.load();
+  }
+
+  /** The recordings into the players: whatever isn't in yet. Never throws; a part that can't be loaded is tried again next time. */
+  private load(): Promise<void> {
+    if (this.usingSamples) return Promise.resolve();
+    if (this.loading) return this.loading;
+    const put = async (set: SampleSet, use: (urls: Record<string, AudioBuffer>) => void) => {
+      try {
+        const urls = await loadSet(set);
+        use(urls);
+        this.has[set] = true;
+      } catch {
+        /* the stand-in synth covers this part for now */
+      }
+    };
+    const jobs: Promise<void>[] = [];
+    if (!this.has.piano) jobs.push(put('piano', (urls) => (this.piano = new Tone.Sampler({ urls, release: 1.2, volume: -9 }).connect(this.buses!.keys))));
+    if (!this.has.bass) jobs.push(put('bass', (urls) => (this.upright = new Tone.Sampler({ urls, release: 0.3, volume: 2 }).connect(this.bassOut))));
+    if (!this.has.drums) jobs.push(put('drums', (urls) => (this.kit = new Tone.Sampler({ urls, release: 0.5, volume: -4 }).connect(this.buses!.drums))));
+    for (const v of new Set<LeadVoice>([this.voice, 'piano'])) jobs.push(this.loadLead(v));
+    this.loading = Promise.all(jobs).then(() => {
+      this.loading = null;
+    });
+    return this.loading;
+  }
+  private async loadLead(v: LeadVoice) {
+    if (this.leads[v]) return;
+    try {
+      const urls = await loadSet(v);
+      this.leads[v] ??= new Tone.Sampler({ urls, ...LEAD_SOUND[v] }).connect(this.leadBus);
+    } catch {
+      /* tried again next time */
+    }
+  }
+  /** The recorded instrument for a line, falling back to the recorded piano before any synth. */
+  private leadFor(v: LeadVoice) {
+    return this.leads[v] ?? this.leads.piano;
+  }
+  /** Real instruments, or a wait of a few seconds for them, so a slow connection still gets a sound. */
+  private async instruments() {
+    await this.init();
+    if (this.usingSamples) return;
+    await Promise.race([this.load(), new Promise<void>((r) => setTimeout(r, 12000))]);
   }
 
   async start(fromBar = 0) {
-    await this.init();
+    const turn = ++this.startTurn;
+    await this.instruments();
+    if (turn !== this.startTurn) return; // stopped, or started again, while the instruments were loading
     if (activeBand && activeBand !== this) {
       activeBand.stop();
       activeBand.onExternalStop?.();
@@ -171,6 +223,7 @@ export class Band {
   }
 
   stop() {
+    this.startTurn++;
     this.stopInternal();
   }
 
@@ -182,7 +235,8 @@ export class Band {
     transport.position = 0;
     this.running = false;
     if (this.ready) {
-      this.piano.releaseAll();
+      this.piano?.releaseAll();
+      Object.values(this.leads).forEach((l) => l?.releaseAll());
       this.synthKeys.releaseAll();
     }
   }
@@ -236,7 +290,7 @@ export class Band {
     if (step < 0) {
       // Count-in: hi-hat on every beat (click if samples aren't ready).
       if (onBeat) {
-        if (this.sampled) this.kit.triggerAttackRelease('Db2', 0.2, time, step === -stepsPerBar ? 0.9 : 0.65); // stick count-in
+        if (this.has.drums) this.kit.triggerAttackRelease('Db2', 0.2, time, step === -stepsPerBar ? 0.9 : 0.65); // stick count-in
         else this.click.triggerAttackRelease(step === -stepsPerBar ? 1760 : 1320, 0.03, time);
       }
       Tone.getDraw().schedule(() => this.onStep(step), time);
@@ -253,11 +307,12 @@ export class Band {
     }
     if (st.mix.click && onBeat) {
       const downbeat = step % stepsPerBar === 0;
-      this.click.triggerAttackRelease(downbeat ? 1760 : 1320, 0.03, time, downbeat ? 0.9 : 0.5);
+      if (this.has.drums) this.kit.triggerAttackRelease('Db2', 0.2, time, downbeat ? 1 : 0.55);
+      else this.click.triggerAttackRelease(downbeat ? 1760 : 1320, 0.03, time, downbeat ? 0.9 : 0.5);
     }
 
     if (st.mix.drums) {
-      if (this.sampled) {
+      if (this.has.drums) {
         if (ev.kick) this.kit.triggerAttackRelease('C2', 0.4, human(time, 0.006), vary(ev.kick));
         if (ev.snare) this.kit.triggerAttackRelease('D2', 0.4, human(time, 0.01), vary(ev.snare));
         if (ev.stick) this.kit.triggerAttackRelease('Db2', 0.2, human(time, 0.006), vary(ev.stick));
@@ -274,14 +329,14 @@ export class Band {
     if (st.mix.bass && ev.bass) {
       const dur = ev.bass.beats * beatSec;
       const vel = vary(ev.bass.velocity ?? 0.8, 0.1);
-      if (this.sampled) this.upright.triggerAttackRelease(hz(ev.bass.midi), dur, human(time, 0.006), vel);
+      if (this.has.bass) this.upright.triggerAttackRelease(hz(ev.bass.midi), dur, human(time, 0.006), vel);
       else this.synthBass.triggerAttackRelease(hz(ev.bass.midi), dur, time, vel);
     }
 
     if (st.mix.keys && ev.chord) {
       const dur = ev.chord.beats * beatSec;
       const vel = ev.chord.velocity ?? 0.45;
-      if (this.sampled) {
+      if (this.has.piano) {
         // Roll the chord very slightly, bottom to top, like a hand landing on the keys.
         [...ev.chord.midis].sort((a, b) => a - b).forEach((m, i) => this.piano.triggerAttackRelease(hz(m), dur, human(time, 0.006) + i * 0.007, vary(vel, 0.16)));
       } else this.synthKeys.triggerAttackRelease(ev.chord.midis.map(hz), dur, time, vel);
@@ -292,7 +347,8 @@ export class Band {
         const offset = (n.start * 2 - Math.floor(n.start * 2 + 1e-6)) / 2;
         const dur = Math.max(0.08, n.beats * beatSec * 0.95);
         const at = time + offset * beatSec;
-        if (this.sampled) this.lead.triggerAttackRelease(hz(n.midi), dur, at, 0.6);
+        const lead = this.leadFor(this.voice);
+        if (lead) lead.triggerAttackRelease(hz(n.midi), dur, at, 0.6);
         else this.synthLead.triggerAttackRelease(hz(n.midi), dur, at, 0.7);
       }
     }
@@ -300,24 +356,27 @@ export class Band {
   }
 
   /** Roll a chord from the bottom up, then let it ring. */
-  async playChord(midis: number[]) {
-    await this.init();
+  async playChord(midis: number[], voice: LeadVoice = 'piano') {
+    await this.instruments();
+    await this.loadLead(voice);
+    const lead = this.leadFor(voice);
     const now = Tone.now();
     [...midis].sort((a, b) => a - b).forEach((m, i) => {
-      if (this.sampled) this.lead.triggerAttackRelease(hz(m), 2.2, now + i * 0.06, 0.5);
+      if (lead) lead.triggerAttackRelease(hz(m), 2.2, now + i * 0.06, 0.5);
       else this.synthLead.triggerAttackRelease(hz(m), 1.8, now + i * 0.07, 0.55);
     });
   }
 
   /** Play one note (sounding MIDI) so the player can hear what a dot/key/fingering sounds like. */
   async playNote(midi: number, seconds = 0.9) {
-    await this.init();
-    if (this.sampled) this.lead.triggerAttackRelease(hz(midi), seconds, undefined, 0.65);
+    await this.instruments();
+    const lead = this.leadFor(this.voice);
+    if (lead) lead.triggerAttackRelease(hz(midi), seconds, undefined, 0.65);
     else this.synthLead.triggerAttackRelease(hz(midi), seconds, undefined, 0.8);
   }
 
-  /** Start loading samples early (after the first tap anywhere) so they're ready when Play is pressed. */
+  /** Get the players ready after the first tap anywhere, so Play starts straight away. */
   async warmUp() {
-    await this.init();
+    await this.instruments();
   }
 }

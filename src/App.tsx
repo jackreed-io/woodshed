@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Band, BandState } from './audio/band';
+import { Band, BandState, LeadVoice } from './audio/band';
+import { preload } from './audio/samples';
 import { ChartEditor } from './components/ChartEditor';
 import { ChartGrid } from './components/ChartGrid';
 import { DrillBar } from './components/DrillBar';
@@ -254,12 +255,17 @@ export function App() {
     return () => window.clearTimeout(t);
   }, [startTick, band]);
 
-  // Load the instrument samples on the first tap anywhere, so Play starts with the real band.
+  // Start loading the recorded instruments at once; the first tap anywhere gets them ready to play.
   useEffect(() => {
+    preload();
     const warm = () => void band.warmUp().catch(() => undefined);
     window.addEventListener('pointerdown', warm, { once: true });
     return () => window.removeEventListener('pointerdown', warm);
   }, [band]);
+
+  // The player's line, and the notes they tap, sound like their own instrument.
+  const voice: LeadVoice = lead.id === 'clarinet' || lead.id === 'guitar' || lead.id === 'bass' ? lead.id : 'piano';
+  useEffect(() => band.setLead(voice), [band, voice]);
 
   const togglePlay = async () => {
     if (playing) {
@@ -352,7 +358,7 @@ export function App() {
     const next = settings.instruments.includes(id) ? settings.instruments.filter((i) => i !== id) : [...settings.instruments, id];
     update({ instruments: INSTRUMENT_ORDER.filter((i) => next.includes(i)) });
   };
-  const onHearChord = useCallback((midis: number[]) => void (midis.length === 1 ? band.playNote(midis[0]) : band.playChord(midis)), [band]);
+  const onHearChord = useCallback((midis: number[]) => void (midis.length === 1 ? band.playNote(midis[0]) : band.playChord(midis, latest.current.tab === 'harmony' ? latest.current.voicingTab : voice === 'guitar' ? 'guitar' : 'piano')), [band, voice]);
   const onPanelScale = useCallback((fingerScale: number) => update({ fingerScale }), [update]);
   const onPlayNote = useCallback((midi: number) => void band.playNote(midi), [band]);
   // Stable callbacks so instrument panels only re-render when their chord changes.

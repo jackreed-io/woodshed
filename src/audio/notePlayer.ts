@@ -1,8 +1,5 @@
 import * as Tone from 'tone';
-
-const SAMPLES = `${import.meta.env.BASE_URL}samples/`;
-const PIANO_NOTES = ['A1', 'C2', 'Ds2', 'Fs2', 'A2', 'C3', 'Ds3', 'Fs3', 'A3', 'C4', 'Ds4', 'Fs4', 'A4', 'C5', 'Ds5', 'Fs5', 'A5', 'C6'];
-const urlMap = (names: string[]) => Object.fromEntries(names.map((n) => [n.replace('s', '#'), `${n}.mp3`]));
+import { loadSet } from './samples';
 
 export interface TimedNote {
   t0: number;
@@ -30,14 +27,12 @@ export class NotePlayer {
     const out = new Tone.Compressor({ threshold: -14, ratio: 3 }).toDestination();
     const room = new Tone.Reverb({ decay: 1.6, wet: 0.18 }).connect(out);
     this.synth = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.005, decay: 0.3, sustain: 0.3, release: 0.5 }, volume: -12 }).connect(room);
-    this.piano = new Tone.Sampler({
-      urls: urlMap(PIANO_NOTES),
-      baseUrl: `${SAMPLES}piano/`,
-      release: 1,
-      volume: -6,
-      onload: () => (this.sampled = true),
-      onerror: () => (this.sampled = false),
-    }).connect(room);
+const ready = loadSet('piano').then((urls) => {
+      this.piano = new Tone.Sampler({ urls, release: 1, volume: -6 }).connect(room);
+      this.sampled = true;
+    });
+    // wait for the recorded piano; if it can't be had, the stand-in plays
+    await Promise.race([ready.catch(() => undefined), new Promise<void>((r) => setTimeout(r, 12000))]);
   }
 
   /** The notes to play, sorted by start. */

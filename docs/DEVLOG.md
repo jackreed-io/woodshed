@@ -2,6 +2,19 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.53 — Real instruments from the first note (22 Dec 2026)
+
+Jack: "The default sound should be like real band instruments", not a wave sound.
+
+- **The band no longer starts on a synth.** The recordings begin loading when the app opens instead of after your first tap, and Play waits the moment they need. Before, pressing play early gave you plain synth waves until everything had loaded.
+- **Your own part sounds like your instrument.** On clarinet it's a recorded clarinet, on guitar a jazz guitar, on bass an upright bass, on keys the grand piano. It used to be piano for everyone. Notes you tap use the same sound; chords play on piano or guitar.
+- **The one-file copy (with your recordings) plays real instruments too.** It could never load them before, so it was always the synth. They are now inside the file.
+- **One missing sound no longer turns the whole band into a synth.** Each instrument stands on its own.
+- **The metronome click is a drumstick** instead of a beep.
+- Your part was set to sit level with the band. Held clarinet notes last 8 seconds, for long tones.
+
+Clarinet and guitar are from the open-licensed Musyng Kite set, like the bass and drums (credits in the README).
+
 ## v0.52 — Full screen works again (22 Dec 2026)
 
 Jack: play with the band, choose Arpeggios, and full screen doesn't work.
