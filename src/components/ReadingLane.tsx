@@ -159,13 +159,13 @@ function ReadingLaneImpl({ chart, line, def, clef: clefOverride, getBeat, onNote
     // the room round each note, and the room most notes have
     const room = line.map((_, i) => Math.min(1, i ? line[i].start - line[i - 1].start : 1, i < line.length - 1 ? line[i + 1].start - line[i].start : 1));
     const usual = [...room].sort((a, b) => b - a)[Math.floor(room.length * 0.35)] ?? 1;
-    return { notes, bars, signs, hi, lo, room, usual, gap: Math.max(0.25, Math.min(1, ...gaps)), chords: laneChords(chart, def) };
+    return { notes, bars, signs, hi, lo, room, usual, gap: Math.max(0.25, Math.min(1, ...gaps)), chords: laneChords(chart, def).filter((c, i, all) => !i || c.label !== all[i - 1].label || Math.floor(c.beat / bpb) !== Math.floor(all[i - 1].beat / bpb)) };
   }, [chart, line, def, clef, bpb, sig]);
 
   // ── How big: enough bars coming to read ahead, then as large as the screen allows ──
   const gutter = useMemo(() => signedStave(0, 100, 0, clef, sig, bpb).getNoteStartX() - 4, [clef, sig, bpb]);
   const tightest = Math.max(38, 23 / music.gap);
-  const wanted = (box.w > box.h * 1.15 ? 15 : box.w > 700 ? 10 : 5) * more;
+  const wanted = (box.w > box.h * 1.15 ? 15 : box.w > 700 ? 10 : 7) * more;
   const fw = (px: number, room = music.usual) => (showFingers ? Math.max(17, Math.min(40, room * px - 4)) : 0);
   const chordH = 26;
   const above = Math.max(20, (music.hi - 8) * 5 + 16);

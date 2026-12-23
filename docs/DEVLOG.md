@@ -2,6 +2,34 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.56 — Practice that shows you improving (23 Dec 2026)
+
+Jack: keep auditing, and make it "habit-forming by musicians, for musicians, improvement-oriented".
+
+The audit found three gaps: the app counted minutes but never showed you getting better, only the clarinet had a guided practice, and on day two nothing told you what to play.
+
+- **Today's plan, on every instrument.** Three pictures on the Practice tab: warm up, something to learn or come back to, something to enjoy. One button starts it, full screen, and each step leads to the next.
+- **A ten-day course** for people starting out. Day 1 is three notes and Hot Cross Buns. The names come off on day 4 and the colours on day 8. On day 10 you read something nobody has shown you.
+- **How did that go?** Rough, nearly, or got it: one tap after you play. Rough slows it down and brings it back tomorrow. Got it speeds it up and leaves it longer.
+- **Getting better.** Every piece and scale you've played more than once, with its tempo climbing. Tap one to play it at your next speed.
+- **It asks after ordinary playing too**, in a small bar that goes away by itself.
+- **First visit:** "I'm new: start day 1", "I play already", or just start the band.
+- **Keys fingering fixed.** Simple tunes now keep the hand still (C D E is 1 2 3; it used to say 1 2 5).
+- **Tunes sit where your instrument plays.** Bye Bye Blackbird on bass used to be written two octaves too high.
+- **On the course, the neck and keyboard show only the notes in the piece.**
+- **Phones show more music coming** in full screen.
+
+The clarinet's Quick warm-up and Today's session cards gave way to the plan. Both are still in the night view's menu.
+
+![Today's plan, and what's getting better](screenshots/v56-plan.png)
+![One tap after you play](screenshots/v56-ask.png)
+![A new best, and the next speed](screenshots/v56-climb.png)
+![Day 3 on bass: only the notes in the tune](screenshots/v56-lesson-bass.png)
+![Day 3 on keys: one finger per note](screenshots/v56-lesson-keys.png)
+![Course or everyday plan, and how hard](screenshots/v56-change.png)
+![The first visit](screenshots/v56-start.png)
+![After ordinary playing](screenshots/v56-bar.png)
+
 ## v0.55 — Pictures for the last wordy screens (22 Dec 2026)
 
 Jack: "We need icons. We need it to be like more image driven."

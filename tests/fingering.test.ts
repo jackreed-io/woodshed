@@ -58,3 +58,11 @@ describe('melody fingering', () => {
     expect(f[11]).toBe(f[10] - 1);
   });
 });
+
+describe('one hand position', () => {
+  it('gives each note its own finger, in either hand', () => {
+    expect(pianoFingering([64, 62, 60, 60, 62, 64], 'R')).toEqual([3, 2, 1, 1, 2, 3]);
+    expect(pianoFingering([60, 62, 64, 65, 67], 'R')).toEqual([1, 2, 3, 4, 5]);
+    expect(pianoFingering([48, 50, 52, 53, 55], 'L')).toEqual([5, 4, 3, 2, 1]);
+  });
+});

@@ -25,7 +25,7 @@ import { TodayStrip } from './components/Today';
 import { Logo } from './components/Logo';
 import { Coach } from './components/Coach';
 import { practiceActive } from './state/practiceStore';
-import { practiceLabel } from './theory/practiceLog';
+import { dayKey, practiceLabel } from './theory/practiceLog';
 import { BandMenu } from './components/BandMenu';
 import { Fold } from './components/Fold';
 import { ScaleWarmup } from './components/ScaleWarmup';
@@ -45,10 +45,15 @@ import { writtenContext } from './instruments/transpose';
 import { locate, nextChange, parseChart, StyleId } from './theory/chart';
 import { buildExercise, LINE_KINDS, LineKind } from './theory/exercises';
 import { parseChord } from './theory/chords';
-import { buildDrill } from './theory/drills';
+import { buildDrill, MATERIALS } from './theory/drills';
+import { coursePlan, courseTitle, COURSE_DAYS, Plan, PlanInput, PlanInst, PlanStep } from './theory/course';
+import { DRILL_TARGET, Item, Ref, refId } from './theory/progress';
+import { courseDone, nextPlan, pathOf, rate, setPath, stepDone, todaysPlan, useProgress } from './state/progressStore';
+import { askFeel } from './components/FeelCard';
+import { GettingBetter, PlanPanel } from './components/Plan';
 import { pianoFingering } from './theory/fingering';
-import { LineNote, noteAt } from './theory/melody';
-import { Key, keyLabel, keyShort, mod12, pretty, transposeKey } from './theory/keys';
+import { LineNote, noteAt, octaveShift } from './theory/melody';
+import { Key, keyLabel, keyShort, mod12, pretty, tonicFor, transposeKey } from './theory/keys';
 import { keyCentres } from './theory/keycentres';
 import { buildToneSet, LayerId, LAYERS, Role, ROLE_LABELS } from './theory/layers';
 import { Settings, useSettings, DEFAULT_SETTINGS } from './state/settings';
@@ -67,6 +72,12 @@ interface Position {
 }
 
 const LEGEND: Role[] = ['root', 'third', 'fifth', 'seventh', 'extension', 'blue', 'tonic'];
+
+/** Songs with chords worth jamming on, for the last step of an everyday plan. */
+const JAM_SONGS = ['jazz-blues-f', 'autumn-leaves', 'dorian-vamp', 'bye-bye-blackbird', 'minor-blues-c', 'pop-axis', 'rhythm-changes', 'misty', 'blues-a', 'all-the-things'];
+/** Seconds of one thing before asking how it went. */
+const ASK_AFTER = 40;
+const shareLoopOf = (l: [number, number] | null): [number, number] | null => (l ? [Math.min(...l), Math.max(...l)] : null);
 
 export function App() {
   const [settings, update] = useSettings();
@@ -95,6 +106,12 @@ export function App() {
   const [songSheet, setSongSheet] = useState(false);
   const [tool, setTool] = useState<'song' | 'band' | 'chart' | null>(null);
   const [sharing, setSharing] = useState(false);
+  /** A step of today's plan being played. If another piece is put on the stand, it is over. */
+  const [run, setRun] = useState<{ plan: Plan; i: number; text: string; solo?: boolean } | null>(null);
+  const running = run && run.text === settings.chartText ? run : null;
+  /** What was on the stand before the plan, to put back afterwards. */
+  const beforeRun = useRef<Partial<Settings> | null>(null);
+  const runNext = useRef<() => void>(() => undefined);
   const lib = useLibrary();
 
   // The scrolling player is written for the first instrument that is switched on.
@@ -106,9 +123,17 @@ export function App() {
   const leadRegister = registerOf(lead, settings.registers[lead.id]);
   const hasMelody = chart.melody.length > 0;
   const lineKind: LineKind = settings.lineKind === 'melody' && !hasMelody ? 'arpeggio' : settings.lineKind;
+  // A tune written for another instrument is moved by octaves to where this one plays (worked out over the whole song, so a loop stays put).
+  const tuneShift = useMemo(() => {
+    if (settings.isDrill || !parsed.chart.melody.length) return 0;
+    const full = lead.id === 'clarinet' ? lead.registers : [leadRegister];
+    // the course keeps a guitar in one place: its tunes sit where its scales do, on the low strings
+    if (running?.plan.courseDay && lead.id === 'guitar') return -12;
+    return octaveShift(transposeChart(parsed.chart, settings.keyShift).melody, Math.min(...full.map((r) => r.low)) - lead.transpose, Math.max(...full.map((r) => r.high)) - lead.transpose);
+  }, [parsed.chart, settings.isDrill, settings.keyShift, lead, leadRegister, running?.plan.courseDay]);
   const line = useMemo(
-    () => (lineKind === 'melody' ? chart.melody : buildExercise(chart, chart.key, lineKind, leadRegister.low - lead.transpose)),
-    [chart, lineKind, leadRegister.low, lead.transpose],
+    () => (lineKind === 'melody' ? (tuneShift ? chart.melody.map((n) => ({ ...n, midi: n.midi + tuneShift })) : chart.melody) : buildExercise(chart, chart.key, lineKind, leadRegister.low - lead.transpose)),
+    [chart, lineKind, tuneShift, leadRegister.low, lead.transpose],
   );
   // ── Piano: hands and fingering ──────────────────────────────────────
   const isPiano = lead.view === 'keyboard';
@@ -188,15 +213,17 @@ export function App() {
   eachStep.current = (step) => {
     const steps = chart.bars.length * chart.beatsPerBar * 2;
     if (step < 0 || steps <= 0) return;
-    if (settings.choruses > 0 && step === settings.choruses * steps) {
+    const times = running ? running.plan.steps[running.i].times : settings.choruses;
+    if (times > 0 && step === times * steps) {
       // the downbeat that was just played is the last note: a clean ending
       bandRef.current?.stop();
       setPlaying(false);
-      if (settings.session) window.setTimeout(() => sessionNext.current(), 0);
+      if (running) window.setTimeout(() => runNext.current(), 0);
+      else if (settings.session) window.setTimeout(() => sessionNext.current(), 0);
       return;
     }
     // One eighth-note before the top, so the band's next bar is already in the new key and tempo.
-    if ((step + 1) % steps === 0 && !(settings.choruses > 0 && step + 1 === settings.choruses * steps)) {
+    if ((step + 1) % steps === 0 && !(times > 0 && step + 1 === times * steps)) {
       const { tempoStep, keyStep, nextVersion } = settings.practice;
       const lab = nextVersion && !settings.isDrill ? changesOf(settings.chartText) : undefined;
       const nextId = lab ? nextInRotation(lab.progression, lab.variation.id, lastLabSub.current, settings.practice.rotation ?? {}) : undefined;
@@ -460,10 +487,12 @@ export function App() {
     if (!playing) void togglePlay();
   };
   const leaveNight = () => {
+    if (running) return endRun();
     setNight(false);
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   };
   const leaveStage = () => {
+    if (running) return endRun();
     setStage(false);
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   };
@@ -501,7 +530,152 @@ export function App() {
     () => buildToneSet({ chord: leadCtx.symbol ? parseChord(leadCtx.symbol) : null, key: leadCtx.key, layers: settings.layers }).tones,
     [leadCtx.symbol, leadCtx.key, settings.layers],
   );
+  // On the course, the neck and the keys show only the notes of the piece.
+  const lessonPcs = useMemo(() => (running?.plan.courseDay ? new Set(laneLine.map((n) => mod12(n.midi + lead.transpose))) : null), [running?.plan.courseDay, laneLine, lead.transpose]);
+  const stageTones = lessonPcs ? leadTones.filter((t) => lessonPcs.has(t.pc)) : leadTones;
   const presetId = PRESETS.find((p) => p.text === settings.chartText)?.id ?? sightPieceOf(settings.chartText)?.id ?? lib.songs.find((x) => x.text === settings.chartText)?.id ?? '';
+
+  // ── Today's plan, and how things went ─────────────────────────────────
+  const prog = useProgress();
+  const todayKey = dayKey(new Date());
+  const planInput = useMemo<PlanInput>(
+    () => ({
+      inst: lead.id as PlanInst,
+      readsInC: sightWords === 'c',
+      items: Object.values(prog.items),
+      today: todayKey,
+      date: new Date(),
+      level: settings.sessionLevel,
+      // songs to jam on: the starred ones, then the built-in changes
+      songs: [...new Set([...lib.favs.filter((id) => !/^(sr|wu|new)-/.test(id)), ...JAM_SONGS])],
+    }),
+    [lead.id, sightWords, prog, todayKey, settings.sessionLevel, lib.favs],
+  );
+  const { plan, done: planDone } = useMemo(() => todaysPlan(planInput), [planInput]);
+  const songText = (id: string) => PRESETS.find((x) => x.id === id)?.text ?? sightById(id, sightWords)?.text ?? library().songs.find((x) => x.id === id)?.text;
+  const refTitle = (ref: Ref) => {
+    if (ref.kind === 'drill') return `${(MATERIALS.find((m) => m.id === ref.drill.material)?.label ?? 'Scale').replace(/^Five-finger position \(major\)/, 'Five notes').replace(/^Broken triad.*/, 'Chord notes').replace(/ \(.*\)$/, '')} in ${pretty(tonicFor(ref.drill.tonicPc, 'major'))}`;
+    const text = songText(ref.id);
+    const name = text ? parseChart(text).chart.title.replace(/ \([^)]*\)$/, '').replace(ref.keyShift ? /: [A-G][♭♯]?\b.*$/ : /$^/, '') : 'A song';
+    return ref.loop ? `${name} · bars ${ref.loop[0] + 1}–${ref.loop[1] + 1}` : name;
+  };
+  const stepTitle = (s: PlanStep) => (/^new-/.test(s.ref.kind === 'song' ? s.ref.id : '') ? 'Something new to read' : (s.title ?? refTitle(s.ref)));
+
+  const startStep = (p: Plan, i: number, how: { tempo?: number; solo?: boolean } = {}) => {
+    const st = p.steps[i];
+    const text = st.ref.kind === 'song' ? songText(st.ref.id) : '';
+    if (text === undefined) return;
+    if (!beforeRun.current) {
+      const { keyShift, loop, jazz: jz, subs, style: sty, tempo: tmp, practice } = settings;
+      beforeRun.current = { keyShift, loop, jazz: jz, subs, style: settings.isDrill ? null : sty, tempo: settings.isDrill ? null : tmp, practice, songText: settings.isDrill ? settings.songText : settings.chartText };
+    }
+    band.stop();
+    setPlaying(false);
+    const common: Partial<Settings> = { session: null, tab: 'practice', style: null, barOneAt: 0, jazz: 0, subs: [], practice: { tempoStep: 0, keyStep: 0 }, lineKind: 'melody', tempo: how.tempo ?? st.tempo, songText: beforeRun.current.songText };
+    let chartText: string;
+    if (st.ref.kind === 'drill') {
+      const drill = { ...settings.drill, ...st.ref.drill };
+      chartText = buildDrill(drill, drillInstrument);
+      update({ ...common, drill, chartText, isDrill: true, loop: null, keyShift: 0 });
+    } else {
+      chartText = text;
+      update({ ...common, chartText, isDrill: false, loop: st.ref.loop, keyShift: st.ref.keyShift, ...(st.kind === 'jam' ? { night: { ...settings.night, jam: { ...settings.night.jam, play: 'free', ...(p.courseDay ? { material: 'triad' as const } : {}) } } } : {}) });
+    }
+    setRun({ plan: p, i, text: chartText, solo: how.solo });
+    if (st.kind === 'jam') {
+      setStage(false);
+      enterNight();
+    } else {
+      setNight(false);
+      enterStage();
+    }
+    setStartTick((t) => t + 1);
+  };
+  /** Back to the Practice tab, with the player's own song put back behind it. */
+  const endRun = () => {
+    band.stop();
+    setPlaying(false);
+    setStartTick(0);
+    setRun(null);
+    setStage(false);
+    setNight(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    const { songText: mine, tempo: _t, style: _s, ...rest } = beforeRun.current ?? {};
+    beforeRun.current = null;
+    update({ ...rest, ...(mine ? { songText: mine } : {}), tab: 'practice', chartText: drillText, isDrill: true, tempo: null, style: null });
+    window.scrollTo({ top: 0 });
+  };
+  const rateNow = (ref: Ref, target: number, at: number) => (feel: 0 | 1 | 2) => rate({ id: refId(lead.id, ref), inst: lead.id, title: refTitle(ref), ref, target }, { day: dayKey(new Date()), tempo: at, feel });
+  runNext.current = () => {
+    if (!running) return;
+    const { plan: p, i, solo } = running;
+    const st = p.steps[i];
+    if (!solo) stepDone(planInput, p, st.id);
+    const nextAt = solo ? -1 : p.steps.findIndex((s) => s.id !== st.id && !planDone.includes(s.id));
+    const last = !solo && nextAt < 0;
+    askFeel({
+      title: `${stepTitle(st)} · ${tempo} bpm`,
+      onFeel: st.kind === 'jam' ? undefined : rateNow(st.ref, st.ref.kind === 'drill' ? DRILL_TARGET : parsed.chart.tempo, tempo),
+      note: last
+        ? { big: p.courseDay ? `Day ${p.courseDay} done!` : 'Done for today!', small: p.courseDay ? (p.courseDay < COURSE_DAYS ? `Tomorrow: ${courseTitle(p.courseDay + 1).toLowerCase()}` : "You're reading music. An everyday plan takes it from here.") : undefined }
+        : st.kind === 'jam'
+          ? { big: 'Nice playing.' }
+          : undefined,
+      after: (item) => [
+        nextAt >= 0 ? { label: `Next: ${stepTitle(p.steps[nextAt])}`, go: () => startStep(p, nextAt) } : { label: 'Finish', go: endRun },
+        { label: item ? `Again at ${item.next}` : 'Again', go: () => startStep(p, i, { tempo: item?.next, solo }) },
+      ],
+      onClose: endRun,
+    });
+  };
+  const practiseItem = (x: Item) => startStep({ courseDay: null, title: '', steps: [{ id: x.id, kind: 'back', title: x.title, ref: x.ref, tempo: x.next, times: 2, help: null }] }, 0, { solo: true });
+  /** The plan's own help level, until the player picks another. */
+  const [helpOff, setHelpOff] = useState<string | null>(null);
+  const stepNow = running?.plan.steps[running.i];
+  const readHelp = stepNow?.help && helpOff !== running?.plan.title ? stepNow.help : settings.readHelp;
+  const pickHelp = (id: Settings['readHelp']) => {
+    setHelpOff(running?.plan.title ?? null);
+    update({ readHelp: id });
+  };
+  // Ordinary playing gets asked too: a small bar, after a good stretch of one piece or drill.
+  const freeRef: Ref | null = settings.isDrill ? { kind: 'drill', drill: settings.drill } : presetId ? { kind: 'song', id: presetId, keyShift: settings.keyShift, loop: looping ? shareLoopOf(settings.loop) : null } : null;
+  const reading = !(night && !nightKeys && settings.night.jam.play !== 'tune');
+  const askable = freeRef && !running && !settings.session && !jamRoom && reading;
+  const stretch = useRef({ id: '', secs: 0 });
+  const freeId = freeRef ? refId(lead.id, freeRef) : '';
+  useEffect(() => {
+    if (counting) {
+      askFeel(null);
+      if (stretch.current.id !== freeId) stretch.current = { id: freeId, secs: 0 };
+      const from = Date.now();
+      return () => {
+        stretch.current.secs += (Date.now() - from) / 1000;
+      };
+    }
+    if (askable && stretch.current.id === freeId && stretch.current.secs >= ASK_AFTER) {
+      stretch.current = { id: '', secs: 0 };
+      askFeel({
+        quiet: true,
+        title: `${refTitle(freeRef)} · ${tempo} bpm`,
+        onFeel: rateNow(freeRef, settings.isDrill ? DRILL_TARGET : parsed.chart.tempo, tempo),
+        after: (item) =>
+          item
+            ? [
+                {
+                  label: `Again at ${item.next}`,
+                  go: () => {
+                    update({ tempo: item.next });
+                    setStartTick((t) => t + 1);
+                  },
+                },
+              ]
+            : [],
+      });
+    }
+    // only when the playing starts or stops
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [counting]);
+
   const beatDots = Array.from({ length: chart.beatsPerBar }, (_, i) => i);
 
   const TABS: { id: Settings['tab']; label: string; icon: PicName; hint: string }[] = [
@@ -858,6 +1032,8 @@ export function App() {
     'none found'
   );
   const fitSummary = [LAYERS.filter((l) => settings.layers.includes(l.id)).map((l) => l.label.toLowerCase()).join(', ') || 'nothing', settings.labelMode === 'names' ? 'note names' : 'numbers'].join(' · ');
+  const planAt = plan.steps.findIndex((s) => !planDone.includes(s.id));
+  const planNext = planAt >= 0 ? { label: plan.courseDay ? `Day ${plan.courseDay} · ${plan.title}` : stepTitle(plan.steps[planAt]), go: () => startStep(plan, planAt) } : undefined;
   const showTransport = tab === 'play' || tab === 'practice';
   /** The three pictures under the song: each opens its own settings, one at a time. */
   const tools: { id: 'song' | 'band' | 'chart'; label: string; pic: PicName; now: string }[] = [
@@ -888,7 +1064,7 @@ export function App() {
                   ['plain', 'Just notes', 'Plain printed music'],
                 ] as const
               ).map(([id, name, why]) => (
-                <button key={id} className={settings.readHelp === id ? 'on' : ''} aria-pressed={settings.readHelp === id} aria-label={name} title={why} onClick={() => update({ readHelp: id })}>
+                <button key={id} className={readHelp === id ? 'on' : ''} aria-pressed={readHelp === id} aria-label={name} title={why} onClick={() => pickHelp(id)}>
                   <Pic name={`read-${id}`} />
                 </button>
               ))}
@@ -934,7 +1110,7 @@ export function App() {
       )}
       {showLane && stage && (
       <div className="paper lane-paper">
-        <ReadingLane chart={chart} line={laneLine} def={lead} clef={hands === 'left' ? 'bass' : undefined} fingers={laneFingers} getBeat={getBeat} onNote={setLineIdx} help={settings.readHelp} fingerings={settings.laneFingerings} more={settings.readMore} playing={playing} onTap={() => void togglePlay()} onScrub={scrubTo} />
+        <ReadingLane chart={chart} line={laneLine} def={lead} clef={hands === 'left' ? 'bass' : undefined} fingers={laneFingers} getBeat={getBeat} onNote={setLineIdx} help={readHelp} fingerings={settings.laneFingerings} more={settings.readMore} playing={playing} onTap={() => void togglePlay()} onScrub={scrubTo} />
       </div>
       )}
       {showLane && !stage && (
@@ -944,12 +1120,12 @@ export function App() {
       )}
       {stage && lead.view === 'keyboard' && (
         <div className="stage-instrument">
-          <Keyboard low={hands === 'right' ? leadRegister.low : 36} high={hands === 'left' ? 71 : leadRegister.high - 1} tones={leadTones} labelMode={settings.labelMode} marks={pianoMarks} onPlay={onPlayNote} />
+          <Keyboard low={hands === 'right' ? leadRegister.low : 36} high={hands === 'left' ? 71 : leadRegister.high - 1} tones={stageTones} labelMode={settings.labelMode} marks={pianoMarks} onPlay={onPlayNote} />
         </div>
       )}
       {stage && lead.view === 'fretboard' && lead.strings && (
         <div className="stage-instrument">
-          <Fretboard strings={lead.strings} frets={lead.frets ?? 15} tones={leadTones} labelMode={settings.labelMode} focus={settings.focusFret[lead.id] ?? null} highlight={lineNote} onPlay={onPlayNote} />
+          <Fretboard strings={lead.strings} frets={lead.frets ?? 15} tones={stageTones} labelMode={settings.labelMode} focus={lessonPcs ? 0 : (settings.focusFret[lead.id] ?? null)} highlight={lineNote} onPlay={onPlayNote} />
         </div>
       )}
       {showSheet && (
@@ -1020,7 +1196,7 @@ export function App() {
         </button>
         </div>
       </header>
-      <TodayStrip title={chart.title} playing={playing} onCarryOn={carryOn} hasPlay={tab === 'play' || tab === 'practice'} />
+      <TodayStrip bare={tab === 'practice'} title={chart.title} playing={playing} onCarryOn={carryOn} hasPlay={tab === 'practice' || (tab === 'play' && !planNext)} next={tab !== 'practice' ? planNext : undefined} />
       <nav className="tabs" aria-label="Sections">
         {TABS.map((t) => (
           <button key={t.id} className={`tab${tab === t.id ? ' on' : ''}`} onClick={() => goTab(t.id)} title={t.hint}>
@@ -1073,7 +1249,18 @@ export function App() {
       <main>
         {tab === 'play' && (
           <>
-            <Coach nightName={lead.view === 'keyboard' ? 'Night keys' : `Night ${lead.short.toLowerCase()}`} playing={playing} onPlay={() => void togglePlay()} onNight={enterNight} />
+            <Coach
+              playing={playing}
+              onPlay={() => void togglePlay()}
+              onNew={() => {
+                setPath(planInput.inst, 'course');
+                startStep(coursePlan((prog.course[planInput.inst] ?? 0) + 1, planInput), 0);
+              }}
+              onPlayer={() => {
+                setPath(planInput.inst, 'daily');
+                goTab('practice');
+              }}
+            />
             <div className="songs-flow">
             <section className="panel song-panel">
                 <div className="song-pick">
@@ -1251,32 +1438,19 @@ export function App() {
 
         {tab === 'practice' && (
           <>
-            {lead.id === 'clarinet' && (
-              <div className="quick-start">
-                <button
-                  className="qs-card"
-                  onClick={() => {
-                    enterNight();
-                    startWarmup(settings.sessionLevel);
-                  }}
-                >
-                  <Pic name="warmup" />
-                  <b>Quick warm-up</b>
-                  <small>3 minutes with the band</small>
-                </button>
-                <button
-                  className="qs-card"
-                  onClick={() => {
-                    enterNight();
-                    loadSessionStep(settings.sessionLevel, dayNumber(new Date()), 0, true, 'session');
-                  }}
-                >
-                  <Pic name="session" />
-                  <b>Today’s session</b>
-                  <small>10 minutes, moves on by itself</small>
-                </button>
-              </div>
-            )}
+            <PlanPanel
+              plan={plan}
+              done={planDone}
+              courseDays={prog.course[planInput.inst] ?? 0}
+              path={courseDone(prog, planInput.inst) ? 'daily' : pathOf(prog, planInput.inst)}
+              level={settings.sessionLevel}
+              titleOf={stepTitle}
+              onStart={(i) => startStep(plan, i)}
+              onMore={() => startStep(nextPlan(planInput), 0)}
+              onPath={(p) => setPath(planInput.inst, p)}
+              onLevel={(n) => update({ sessionLevel: n })}
+            />
+            <GettingBetter items={planInput.items.filter((x) => x.inst === lead.id)} onPlay={practiseItem} />
             {laneAndSheet}
           </>
         )}

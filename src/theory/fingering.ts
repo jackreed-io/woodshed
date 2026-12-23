@@ -41,9 +41,32 @@ function pairCost(f1: number, f2: number, d: number): number {
   return 40;
 }
 
+/**
+ * A tune that sits under one hand (nothing wider than a 5th) keeps the hand
+ * still: one finger per note, as every first piano book has it. Null when two
+ * of its notes would need the same finger.
+ */
+function fivePosition(midis: number[], hand: Hand): number[] | null {
+  const lo = Math.min(...midis);
+  if (Math.max(...midis) - lo > 7) return null;
+  // white-key steps up from the lowest note: C D E F G → 1 2 3 4 5
+  const by = [0, 1, 1, 2, 2, 3, 3, 4];
+  const owner = new Map<number, number>();
+  const out: number[] = [];
+  for (const m of midis) {
+    const step = by[m - lo];
+    if ((owner.get(step) ?? m) !== m) return null;
+    owner.set(step, m);
+    out.push(hand === 'R' ? step + 1 : 5 - step);
+  }
+  return isBlack(lo) ? null : out;
+}
+
 export function pianoFingering(midis: number[], hand: Hand): number[] {
   const n = midis.length;
   if (n === 0) return [];
+  const still = fivePosition(midis, hand);
+  if (still) return still;
   const hi = Math.max(...midis);
   const lo = Math.min(...midis);
 

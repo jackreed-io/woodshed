@@ -5,17 +5,19 @@ import { Pic } from './Pics';
 const KEY = 'woodshed.coach.v1';
 
 interface Props {
-  nightName: string;
   playing: boolean;
+  /** Today's first step of the ten-day course. */
+  onNew: () => void;
+  /** An everyday plan, for someone who plays already. */
+  onPlayer: () => void;
   onPlay: () => void;
-  onNight: () => void;
 }
 
 /**
- * The first visit: three lines on how the app works and two ways to start.
+ * The first visit: three pictures of how it works, then the one question that matters: new to this, or a player already?
  * Goes away for good once dismissed, or once anything has been played.
  */
-export function Coach({ nightName, playing, onPlay, onNight }: Props) {
+export function Coach({ playing, onNew, onPlayer, onPlay }: Props) {
   const [gone, setGone] = useState(() => {
     try {
       return localStorage.getItem(KEY) === 'done' || Object.keys(practiceLog().days).length > 0;
@@ -50,30 +52,39 @@ export function Coach({ nightName, playing, onPlay, onNight }: Props) {
           <span>they fit each chord</span>
         </li>
         <li>
-          <Pic name="l-boxes" />
-          <b>Go full screen</b>
-          <span>with the ☾ button</span>
+          <Pic name="f-got" />
+          <b>Say how it went</b>
+          <span>it sets your next step</span>
         </li>
       </ol>
       <div className="coach-go">
         <button
           className="btn coach-play"
           onClick={() => {
+            done();
+            onNew();
+          }}
+        >
+          ▶ I'm new: start day 1
+        </button>
+        <button
+          className="btn"
+          onClick={() => {
+            done();
+            onPlayer();
+          }}
+        >
+          I play already
+        </button>
+        <button
+          className="btn coach-just"
+          onClick={() => {
             if (!playing) onPlay();
             done();
             document.querySelector('.play-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }}
         >
-          ▶ Start the band
-        </button>
-        <button
-          className="btn coach-night"
-          onClick={() => {
-            done();
-            onNight();
-          }}
-        >
-          ☾ Open {nightName}
+          Just start the band
         </button>
       </div>
     </section>

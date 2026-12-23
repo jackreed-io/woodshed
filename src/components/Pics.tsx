@@ -419,6 +419,31 @@ const PICS = {
       ))}
     </>
   ),
+  // how it went
+  'f-rough': (
+    <>
+      <circle cx={32} cy={20} r={16} {...S} stroke={PINK} strokeWidth={2.6} />
+      {dot(26, 16, 2.3, PINK)}
+      {dot(38, 16, 2.3, PINK)}
+      <path d="M24 28q4-5 8-1t8-1" {...S} stroke={PINK} strokeWidth={2.4} />
+    </>
+  ),
+  'f-ok': (
+    <>
+      <circle cx={32} cy={20} r={16} {...S} stroke={AMBER} strokeWidth={2.6} />
+      {dot(26, 16, 2.3, AMBER)}
+      {dot(38, 16, 2.3, AMBER)}
+      <path d="M25 26q7 3 14 0" {...S} stroke={AMBER} strokeWidth={2.4} />
+    </>
+  ),
+  'f-got': (
+    <>
+      <circle cx={32} cy={20} r={16} {...S} stroke={TEAL} strokeWidth={2.6} />
+      {dot(26, 15, 2.3, TEAL)}
+      {dot(38, 15, 2.3, TEAL)}
+      <path d="M23 22q9 13 18 0z" fill={TEAL} stroke={TEAL} strokeLinejoin="round" />
+    </>
+  ),
   // drills
   'dp-updown': contour([0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0], [0, 7, 14]),
   'dp-thirds': contour([0, 2, 1, 3, 2, 4, 3, 5], [0, 2, 4, 6]),

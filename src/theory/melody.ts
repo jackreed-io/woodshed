@@ -84,3 +84,15 @@ export function noteAt(notes: LineNote[], beat: number, totalBeats: number): num
   }
   return -1;
 }
+
+/** The smallest move, in whole octaves, that puts as much of a line as possible between `low` and `high`. */
+export function octaveShift(line: LineNote[], low: number, high: number): number {
+  const out = (d: number) => line.reduce((n, x) => n + (x.midi + d < low || x.midi + d > high ? 1 : 0), 0);
+  let best = 0;
+  for (const d of [-12, 12, -24, 24, -36, 36]) if (out(d) < out(best)) best = d;
+  return best;
+}
+export function fitLine(line: LineNote[], low: number, high: number): LineNote[] {
+  const d = octaveShift(line, low, high);
+  return d ? line.map((x) => ({ ...x, midi: x.midi + d })) : line;
+}
