@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { practiceLog } from '../state/practiceStore';
+import { Pic } from './Pics';
 
 const KEY = 'woodshed.coach.v1';
 
@@ -36,16 +37,22 @@ export function Coach({ nightName, playing, onPlay, onNight }: Props) {
       <button className="coach-x" onClick={done} aria-label="Hide these tips">
         ×
       </button>
-      <h2>New here? It works like this</h2>
-      <ol>
+      <h2>New here?</h2>
+      <ol className="coach-steps">
         <li>
-          <b>Press play.</b> A band plays the tune on this page, as slow as you like.
+          <Pic name="play" />
+          <b>Press play</b>
+          <span>a band starts</span>
         </li>
         <li>
-          <b>Follow the coloured notes.</b> They are the notes that fit each chord, with how to finger them.
+          <Pic name="l-staff" />
+          <b>Follow the notes</b>
+          <span>they fit each chord</span>
         </li>
         <li>
-          <b>Go full screen.</b> The night view shows the same thing big, for a music stand or a TV.
+          <Pic name="l-boxes" />
+          <b>Go full screen</b>
+          <span>with the ☾ button</span>
         </li>
       </ol>
       <div className="coach-go">

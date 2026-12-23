@@ -2,6 +2,43 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.51 — Menus in pictures (22 Dec 2026)
+
+Jack: hone the simplicity and ease of navigation; "it's just a lot of settings and text. We need icons. We need it to be more image driven."
+
+**The night menu**
+- **Four tabs with icons: Play, Song, Band, Look.** It was up to five, named in words. *Pieces* and *Changes* are now pictures on Play that open their own page, with a way back.
+- **Every main choice is a small drawing of what it does**: a practice pattern is its contour, a chord shape is its chord box, a piano voicing is a keyboard with the keys lit, a band feel is its rhythm, a colour choice is its colours.
+- **The rare options are behind one *More*** (register, camera, chord names, MIDI, repeats, reharmonise, share).
+- **Clarinet went from 134 controls to 65** across the menu's front pages. The sight-reading list was seven phone screens long; now you pick a level and see that level's pieces.
+- *Free jam*, *Warm-up* and *Today's session* are on the first page.
+- *Chord swaps* is the new name for the Changes lab in the menu. Its rotation controls show only when taking turns is on.
+
+**The main screen**
+- **On a phone the five tabs are an icon bar along the bottom**, and the top is one row.
+- **Your notes come before the chart on a phone.** They used to be two screens below the play button.
+- **Three pictures under the song, *Key + loop*, *Band* and *Chart***, replace the stacked rows. One opens at a time.
+- The Chords tab shows each voicing of the chord playing now, drawn on a keyboard or a chord box.
+- Practice, Jam, the instrument chooser and the first-visit guide are drawn too, with most of the text cut.
+
+**Changed on purpose**
+- On a phone, the loop chart that appears when you pause now starts folded to a *Loop some bars* button, because it covered the music. Open it once and it stays open.
+- *Play this scale* closes the menu so you can see the notes.
+
+![Before and after: Practice and Look](screenshots/v51-before-after.png)
+![The menu on clarinet](screenshots/v51-menu-play-phone.png)
+![Guitar: notes, shapes and hand positions](screenshots/v51-menu-guitar-phone.png)
+![Keys: voicings as keyboards](screenshots/v51-menu-keys-phone.png)
+![The band](screenshots/v51-menu-band-phone.png)
+![How it looks](screenshots/v51-menu-look-phone.png)
+![Sight-reading by level](screenshots/v51-sight-phone.png)
+![Songs on a phone](screenshots/v51-songs-phone.png)
+![Songs on a computer](screenshots/v51-songs.png)
+![The menu on a computer](screenshots/v51-menu.png)
+![Chords on a phone](screenshots/v51-chords-phone.png)
+![Jam on a phone](screenshots/v51-jam-phone.png)
+![Choosing an instrument](screenshots/v51-welcome-phone.png)
+
 ## v0.50 — Your own songs: iReal Pro charts, one song list, share and back up (22 Dec 2026)
 
 Next four items from the [audit list](https://claude.ai/artifact/4YnFcHC31xduChsBQ22M8p): reading iReal Pro charts, a proper song list, a way to send a set-up to someone, and a backup.

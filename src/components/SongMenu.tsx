@@ -6,6 +6,7 @@ import { keyCentres } from '../theory/keycentres';
 import { reharmLevel, REHARM_LEVELS } from '../theory/subs';
 import { LoopChart } from './LoopChart';
 import { Pick } from './Pick';
+import { More } from './Pics';
 
 interface Props {
   /** The song as written (before any key change, loop or reharmonisation). */
@@ -51,6 +52,7 @@ export function SongMenu({ written, settings, tempo, update, onSongs, onShare, o
   const sections = sectionsOf(written);
   const level = reharmLevel(settings.subs, settings.reharmEvery);
   const isLoop = (from: number, to: number) => looping && loop !== null && Math.min(loop[0], loop[1]) === from && Math.max(loop[0], loop[1]) === to;
+  const moreOn = [settings.choruses > 0 ? `${settings.choruses}× round` : '', settings.practice.tempoStep || settings.practice.keyStep ? 'builds up' : '', level ? 'richer chords' : ''].filter(Boolean).join(', ');
   return (
     <div className="song-menu">
       {onSongs && (
@@ -96,9 +98,9 @@ export function SongMenu({ written, settings, tempo, update, onSongs, onShare, o
           ))}
         </div>
         <LoopChart chart={transposeChart(written, settings.keyShift + readShift)} loop={loop} onLoop={(l) => update({ loop: l })} nowBar={nowBar} dark={dark} keys={songKeys} />
-        <details className="arrange-more" open={settings.choruses > 0 || settings.practice.tempoStep !== 0 || settings.practice.keyStep !== 0 ? true : undefined}>
-          <summary>Repeat and build up{settings.choruses > 0 || settings.practice.tempoStep || settings.practice.keyStep ? ' · on' : ''}</summary>
-          <div className="arrange-more-body">
+      </div>
+      <More label={moreOn ? `More · ${moreOn}` : 'More: repeats, richer chords, share'}>
+        <div className="arrange-more-body">
         <label title="Stop by itself after this many times through">
           <span>Times round</span>
           <Pick value={settings.choruses} onChange={(e) => update({ choruses: Number(e.target.value) })} aria-label="How many times round">
@@ -130,8 +132,6 @@ export function SongMenu({ written, settings, tempo, update, onSongs, onShare, o
           </Pick>
         </label>
           </div>
-        </details>
-      </div>
       <div className="reharm-row">
         <span className="reharm-label" title="Swap in richer chords. Each step adds more moves.">
           Reharmonise
@@ -159,6 +159,7 @@ export function SongMenu({ written, settings, tempo, update, onSongs, onShare, o
           )}
         </div>
       )}
+      </More>
     </div>
   );
 }

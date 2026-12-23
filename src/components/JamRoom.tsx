@@ -229,7 +229,7 @@ export function JamRoom(p: Props) {
       </MenuGroup>
     </>
   );
-  const tabs: MenuTab[] = [{ id: 'players', label: 'Players', content: players }, ...(p.songMenu ? [{ id: 'song', label: 'Song', content: p.songMenu }] : []), ...(p.bandMenu ? [{ id: 'band', label: 'Band', content: p.bandMenu }] : [])];
+  const tabs: MenuTab[] = [{ id: 'players', label: 'Players', icon: 'jamtab', content: players }, ...(p.songMenu ? [{ id: 'song', label: 'Song', icon: 'song' as const, content: p.songMenu }] : []), ...(p.bandMenu ? [{ id: 'band', label: 'Band', icon: 'band' as const, content: p.bandMenu }] : [])];
 
   return (
     <div className="night jam-room">

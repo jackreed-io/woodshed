@@ -8,7 +8,9 @@ import { ReactNode, useState } from 'react';
 export function PausedLoop({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(() => {
     try {
-      return localStorage.getItem('woodshed.pausedLoop') !== 'closed';
+      const saved = localStorage.getItem('woodshed.pausedLoop');
+      // on a phone it would cover the music, so there it starts folded
+      return saved ? saved !== 'closed' : window.innerWidth > 700;
     } catch {
       return true;
     }

@@ -1,8 +1,10 @@
 import { ReactNode, useEffect } from 'react';
+import { Pic, PicName } from './Pics';
 
 export interface MenuTab {
   id: string;
   label: string;
+  icon: PicName;
   content: ReactNode;
 }
 
@@ -33,7 +35,8 @@ export function NightMenu({ tabs, tab, onTab, onClose }: Props) {
         <div className="nm-tabs" role="tablist">
           {tabs.map((t) => (
             <button key={t.id} role="tab" aria-selected={t.id === current.id} className={t.id === current.id ? 'on' : ''} onClick={() => onTab(t.id)}>
-              {t.label}
+              <Pic name={t.icon} />
+              <span>{t.label}</span>
             </button>
           ))}
           <button className="nm-close" onClick={onClose} aria-label="Close menu">
@@ -54,5 +57,20 @@ export function MenuGroup({ label, hint, children }: { label: string; hint?: Rea
       <div className="nm-row">{children}</div>
       {hint && <p className="band-hint">{hint}</p>}
     </div>
+  );
+}
+
+/** A page inside a tab, opened from one of its pictures: a way back, its name, its controls. */
+export function MenuPage({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
+  return (
+    <>
+      <div className="nm-page">
+        <button onClick={onBack} aria-label="Back">
+          ‹
+        </button>
+        <b>{title}</b>
+      </div>
+      {children}
+    </>
   );
 }

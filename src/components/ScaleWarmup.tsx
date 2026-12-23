@@ -2,6 +2,7 @@ import { DrillOptions, MATERIALS, REST_PLANS, RestPlan, Rhythm, Span } from '../
 import { pretty, tonicFor } from '../theory/keys';
 import { MenuGroup } from './NightMenu';
 import { Pick } from './Pick';
+import { PicName, Tiles } from './Pics';
 
 interface Props {
   drill: DrillOptions;
@@ -32,10 +33,6 @@ export function ScaleWarmup({ drill, loop, active, onChange, onLoop, onStart }: 
   const rest: RestPlan = drill.rest ?? 'end';
   return (
     <div className="session-card scale-card">
-      <div className="session-head">
-        <b>Scale warm-up</b>
-        <span className="muted small">{active ? 'Playing this scale: changes apply as it goes.' : 'Pick a scale and how to play it, then start.'}</span>
-      </div>
       <MenuGroup label="Scale and key">
         <Pick value={drill.material} onChange={(e) => onChange({ material: e.target.value })} aria-label="Scale">
           {(['Beginner', 'Scales', 'Arpeggios'] as const).map((g) => (
@@ -57,18 +54,10 @@ export function ScaleWarmup({ drill, loop, active, onChange, onLoop, onStart }: 
         </Pick>
       </MenuGroup>
       <MenuGroup label="Range">
-        {RANGES.map((r) => (
-          <button key={r.id} className={seg(drill.span === r.id)} onClick={() => onChange({ span: r.id })}>
-            {r.label}
-          </button>
-        ))}
+        <Tiles label="Range" items={RANGES.map((r) => ({ id: r.id, label: r.label, pic: `o-${r.id}` as PicName, on: drill.span === r.id, onClick: () => onChange({ span: r.id }) }))} />
       </MenuGroup>
       <MenuGroup label="Notes">
-        {LENGTHS.map((r) => (
-          <button key={r.id} className={seg(drill.rhythm === r.id)} onClick={() => onChange({ rhythm: r.id })}>
-            {r.label}
-          </button>
-        ))}
+        <Tiles label="Note length" cols={4} items={LENGTHS.map((r) => ({ id: `${r.id}`, label: r.label, pic: `d-${r.id}` as PicName, on: drill.rhythm === r.id, onClick: () => onChange({ rhythm: r.id }) }))} />
       </MenuGroup>
       <MenuGroup label="Rests">
         {REST_PLANS.map((r) => (

@@ -20,7 +20,6 @@ export function SubsPanel({ active, changes, onToggle, level, onLevel }: Props) 
           Reharmonise <span className="tag">{changes.length ? `${changes.length} change${changes.length > 1 ? 's' : ''}` : 'original chords'}</span>
         </h2>
       </div>
-      <p className="muted small">Swap in richer chords. The chart, band, lane and voicings all follow. Same choice as Key, loop, reharmonise on Play along.</p>
       <div className="seg reharm-seg" role="group" aria-label="How much to reharmonise">
         {REHARM_LEVELS.map((l) => (
           <button key={l.level} className={level === l.level ? 'on' : ''} onClick={() => onLevel(l.subs, l.every)} title={l.hint}>

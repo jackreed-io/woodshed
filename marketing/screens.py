@@ -62,8 +62,8 @@ def capture(scenes):
 
         # 2 guitar: shapes on top, the neck below, coloured by job
         ctx = new(); pg = start(ctx, 'guitar'); night(pg)
-        pg.click('button:has-text("Menu")'); pg.click('.nm-tabs button:has-text("Look")'); pg.click('button:has-text("By note job")')
-        pg.click('.nm-tabs button:has-text("Practice")'); pg.select_option('[aria-label="Kind of chord shape"]', 'drop2')
+        pg.click('button:has-text("Menu")'); pg.click('.nm-tabs button:has-text("Look")'); pg.click('.night-menu .tile:has-text("By note")')
+        pg.click('.nm-tabs button:has-text("Play")'); pg.click('.night-menu .tile:has-text("Drop 2")')
         close_menu(pg); hide_loop(pg)
         pg.click('.night-bar .night-play'); pg.wait_for_timeout(2450)
         pg.screenshot(path=str(RAW / 'guitar.png')); ctx.close()
@@ -81,7 +81,10 @@ def capture(scenes):
 
         # 5 learn it in pieces
         ctx = new(); pg = start(ctx, 'clarinet'); night(pg)
-        pg.click('button:has-text("Menu")'); pg.click('.nm-tabs button:has-text("Pieces")'); pg.wait_for_timeout(200)
+        pg.click('button:has-text("Menu")'); pg.click('.night-menu .tile:has-text("Sight-read")'); pg.wait_for_timeout(200)
+        for lv in range(1, 6):
+            pg.click(f'.night-menu .tile:has-text("Level {lv}")'); pg.wait_for_timeout(100)
+            if pg.locator('.sight-piece:has-text("Ode to Joy")').count(): break
         pg.locator('.sight-piece:has-text("Ode to Joy")').click(); pg.wait_for_timeout(400); hide_loop(pg)
         pg.click('button:has-text("In pieces")'); pg.wait_for_timeout(300)
         pg.click('button:has-text("Comfortable")'); pg.wait_for_timeout(300)

@@ -42,7 +42,7 @@ export function ChangesMenu(p: Props) {
   if (!on)
     return (
       <div className="changes-menu">
-        <p className="changes-intro">A short progression that goes round and round, and the classic ways to reharmonise it, one tap apart. Hear each substitution against the plain version, then move it to another key.</p>
+<p className="changes-intro">Four chords, round and round. Swap in the classic substitutions and hear what each one does.</p>
         <MenuGroup label="Start with">
           {PROGRESSIONS.map((x) => (
             <button key={x.id} onClick={() => load(x.id, 'plain')}>
@@ -82,16 +82,18 @@ export function ChangesMenu(p: Props) {
           ↑ 1
         </button>
       </MenuGroup>
-      <MenuGroup label="Each time round" hint="Moves happen on the last beat, so the band goes straight on in the new key or with the new chords.">
+      <MenuGroup label="Each time round">
         {KEY_STEPS.map((k) => (
           <button key={k.n} className={seg(p.keyStep === k.n)} onClick={() => p.onKeyStep(k.n)}>
             {k.label}
           </button>
         ))}
         <button className={seg(p.nextVersion)} onClick={() => p.onNextVersion(!p.nextVersion)}>
-          {p.nextVersion ? '✓ ' : ''}Rotate versions
+          {p.nextVersion ? '✓ ' : ''}Take turns: new version
         </button>
       </MenuGroup>
+      {p.nextVersion && (
+        <>
       <MenuGroup
         label="The rotation"
         hint={
@@ -132,6 +134,8 @@ export function ChangesMenu(p: Props) {
           {p.rotation.plainBetween ? '✓ ' : ''}Plain in between
         </button>
       </MenuGroup>
+        </>
+      )}
     </div>
   );
 }

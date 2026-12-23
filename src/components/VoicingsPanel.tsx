@@ -1,3 +1,4 @@
+import { GripPic, KeysPic, Pic } from './Pics';
 import { useMemo, useRef } from 'react';
 import { Note } from 'tonal';
 import { parseChord } from '../theory/chords';
@@ -28,6 +29,8 @@ const SPEC_COLOR: Record<DegreeSpec, string> = {
 };
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
 const AUTO = 'rootless-auto';
+/** Names short enough to sit under a picture. */
+const SHORT: Record<string, string> = { shell: 'Shell', 'rootless-a': 'Rootless, 3rd low', 'rootless-b': 'Rootless, 7th low', lush: 'Two-hand spread', barron: 'Stacked 5ths', sowhat: '“So What”', sixnine: 'Stacked 4ths', upper: 'Upper structure', shell6: 'Shell, 6th string', shell5: 'Shell, 5th string', ninth5: '9th', thirteen6: '13th', drop3: 'Drop 3', drop2: 'Drop 2' };
 
 /** A four-octave keyboard showing exactly which keys a voicing uses, and with which hand. */
 function VoicingKeyboard({ notes, onHear }: { notes: VoicedNote[]; onHear: (midi: number) => void }) {
@@ -172,24 +175,30 @@ export function VoicingsPanel({ symbol, tab, pianoId, guitarId, onTab, onPiano, 
       {!chord && <p className="muted">No chord at this point in the chart.</p>}
       {chord && (
         <div className="voicing-body">
-          <div className="voicing-list">
+          <div className="voicing-list tiles" role="group" aria-label="Voicings">
             {tab === 'piano' ? (
               <>
-                <button className={`vbtn${pianoId === AUTO ? ' on' : ''}`} onClick={() => onPiano(AUTO)}>
-                  Rootless, smoothest move
+                <button className={`tile${pianoId === AUTO ? ' on' : ''}`} onClick={() => onPiano(AUTO)} title="Rootless shapes, whichever moves your hand least from the chord before">
+                  <Pic name="p-flow" />
+                  <span>Smoothest move</span>
                 </button>
                 {options.map((v) => (
-                  <button key={v.id} className={`vbtn${pianoId === v.id || (pianoId !== AUTO && piano?.id === v.id) ? ' on' : ''}`} onClick={() => onPiano(v.id)}>
-                    {v.name}
+                  <button key={v.id} className={`tile${pianoId === v.id || (pianoId !== AUTO && piano?.id === v.id) ? ' on' : ''}`} onClick={() => onPiano(v.id)} title={v.about}>
+                    <KeysPic left={v.notes.filter((n) => n.hand === 'L').map((n) => n.midi)} right={v.notes.filter((n) => n.hand !== 'L').map((n) => n.midi)} />
+                    <span>{SHORT[v.id] ?? v.name}</span>
                   </button>
                 ))}
               </>
             ) : (
-              GUITAR_SHAPES.map((g) => (
-                <button key={g.id} className={`vbtn${shape.id === g.id ? ' on' : ''}`} onClick={() => onGuitar(g.id)}>
-                  {g.name}
-                </button>
-              ))
+              GUITAR_SHAPES.map((g) => {
+                const fit = guitarVoicing(chord, g);
+                return (
+                  <button key={g.id} className={`tile${shape.id === g.id ? ' on' : ''}`} onClick={() => onGuitar(g.id)} title={g.about}>
+                    <GripPic frets={fit?.frets ?? [null]} root={g.degrees[0] === '1' ? g.strings[0] : -1} />
+                    <span>{SHORT[g.id] ?? g.name}</span>
+                  </button>
+                );
+              })
             )}
           </div>
           <div className="voicing-view">

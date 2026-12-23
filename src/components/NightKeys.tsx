@@ -6,12 +6,12 @@ import { keyLabel, mod12, pretty } from '../theory/keys';
 import { LineNote, noteAt } from '../theory/melody';
 import { keyboardRange, PlannedChord, planSpan, planVoicings, VOICING_MODES, VoicingMode } from '../theory/voicingPlan';
 import { chordColor, drawHighway, HighwayEvent, HighwayView } from './highway';
-import { MenuGroup, MenuTab, NightMenu } from './NightMenu';
+import { MenuGroup, MenuPage, MenuTab, NightMenu } from './NightMenu';
+import { More, Tiles } from './Pics';
 import { NightViewPanel } from './NightViewPanel';
 import { JobKey } from './JobKey';
 import { useRoadDrag } from './roadDrag';
 import { PausedLoop } from './PausedLoop';
-import { Pick } from './Pick';
 import { Player } from './Player';
 import { SheetMusic } from './SheetMusic';
 
@@ -92,6 +92,7 @@ export function NightKeys(p: Props) {
   const [tall, setTall] = useState(() => window.innerHeight >= 860);
   const [midi, setMidi] = useState<'off' | 'on' | 'none' | 'blocked'>('off');
   const [menu, setMenu] = useState<string | null>(null);
+  const [menuPage, setMenuPage] = useState(false);
   const [score, setScore] = useState({ hit: 0, seen: 0, streak: 0 });
   const held = useRef(new Set<number>());
   const results = useRef(new Map<string, 'hit' | 'miss'>());
@@ -317,48 +318,65 @@ export function NightKeys(p: Props) {
   const nameColor = (rootPc: number, light: number) => (byJob ? '#f1efff' : chordColor(rootPc, 1, light));
 
   const seg = (on: boolean) => (on ? 'on' : '');
-  const practice = (
+  const VOICING_SHORT: Record<VoicingMode, string> = { shell: 'Shells', rootless: 'One hand', lush: 'Two hands', shuffle1: 'Mix, one hand', shuffle2: 'Mix, two hands', shuffleAll: 'Mix it all up' };
+  const home = (
     <>
-      <MenuGroup label="Voicings" hint={VOICING_MODES.find((m) => m.id === mode)?.hint}>
-        <Pick value={mode} onChange={(e) => p.onMode(e.target.value as VoicingMode)} aria-label="Voicings">
-          {VOICING_MODES.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.label}
-            </option>
-          ))}
-        </Pick>
-        {shuffling && (
-          <button onClick={() => setSeed((x) => x + 1)}>⟳ Reshuffle</button>
-        )}
+      <MenuGroup label="Chords in your hands" hint={VOICING_MODES.find((m) => m.id === mode)?.hint}>
+        <Tiles label="Voicings" items={VOICING_MODES.map((m) => ({ id: m.id, label: VOICING_SHORT[m.id], pic: `v-${m.id}` as const, on: mode === m.id, onClick: () => p.onMode(m.id), title: `${m.label}. ${m.hint}` }))} />
+        {shuffling && <button onClick={() => setSeed((x) => x + 1)}>⟳ Reshuffle</button>}
       </MenuGroup>
-      <MenuGroup label="The tune, on top">
-        {(['bars', 'notes', 'off'] as const).map((v) => (
-          <button key={v} className={seg(p.melody === v)} onClick={() => p.onMelody(v)}>
-            {v === 'bars' ? 'Note bars' : v === 'notes' ? 'Sheet music' : 'Hidden'}
-          </button>
-        ))}
-      </MenuGroup>
-      <MenuGroup label="Sound and bass">
+      {p.changesMenu && (
+        <MenuGroup label="Or practise">
+          <Tiles label="Practise" cols={2} items={[{ id: 'changes', label: 'Chord swaps', pic: 'changes', onClick: () => setMenuPage(true), title: 'A short progression round and round, with its substitutions' }]} />
+        </MenuGroup>
+      )}
+      <More>
         <label className="nv-check">
           <input type="checkbox" checked={p.hear} onChange={() => p.onHear(!p.hear)} /> Hear the voicings
         </label>
         <label className="nv-check">
           <input type="checkbox" checked={p.showBass} onChange={() => p.onBass(!p.showBass)} /> Show the bass note
         </label>
-      </MenuGroup>
-      <MenuGroup label="MIDI keyboard" hint="Plug in a MIDI keyboard to have the chords you play checked.">
-        <button className={seg(midi === 'on')} onClick={connectMidi}>
-          {midi === 'on' ? `Connected · ${score.hit}/${score.seen}` : midi === 'none' ? 'No MIDI keyboard found' : midi === 'blocked' ? 'MIDI not allowed here' : 'Connect MIDI'}
-        </button>
-      </MenuGroup>
+        <MenuGroup label="MIDI keyboard" hint="Plug one in to have the chords you play checked.">
+          <button className={seg(midi === 'on')} onClick={connectMidi}>
+            {midi === 'on' ? `Connected · ${score.hit}/${score.seen}` : midi === 'none' ? 'No MIDI keyboard found' : midi === 'blocked' ? 'MIDI not allowed here' : 'Connect MIDI'}
+          </button>
+        </MenuGroup>
+      </More>
     </>
   );
   const menuTabs: MenuTab[] = [
-    { id: 'practice', label: 'Practice', content: practice },
-    ...(p.songMenu ? [{ id: 'song', label: 'Song', content: p.songMenu }] : []),
-    ...(p.changesMenu ? [{ id: 'changes', label: 'Changes', content: p.changesMenu }] : []),
-    ...(p.bandMenu ? [{ id: 'band', label: 'Band', content: p.bandMenu }] : []),
-    { id: 'look', label: 'Look', content: <NightViewPanel bare view={p.view} onView={p.onView} onClose={() => setMenu(null)} /> },
+    {
+      id: 'practice',
+      label: 'Play',
+      icon: 'play',
+      content:
+        menuPage && p.changesMenu ? (
+          <MenuPage title="Chord swaps" onBack={() => setMenuPage(false)}>
+            {p.changesMenu}
+          </MenuPage>
+        ) : (
+          home
+        ),
+    },
+    ...(p.songMenu ? [{ id: 'song', label: 'Song', icon: 'song' as const, content: p.songMenu }] : []),
+    ...(p.bandMenu ? [{ id: 'band', label: 'Band', icon: 'band' as const, content: p.bandMenu }] : []),
+    {
+      id: 'look',
+      label: 'Look',
+      icon: 'look',
+      content: (
+        <>
+          <MenuGroup label="The tune, on top">
+            <Tiles
+              label="The tune"
+              items={(['bars', 'notes', 'off'] as const).map((v) => ({ id: v, label: v === 'bars' ? 'Moving staff' : v === 'notes' ? 'Sheet music' : 'Hidden', pic: v === 'bars' ? ('l-staff' as const) : v === 'notes' ? ('l-sheet' as const) : ('hidden' as const), on: p.melody === v, onClick: () => p.onMelody(v) }))}
+            />
+          </MenuGroup>
+          <NightViewPanel bare view={p.view} onView={p.onView} onClose={() => setMenu(null)} />
+        </>
+      ),
+    },
   ];
 
   return (
@@ -411,8 +429,11 @@ export function NightKeys(p: Props) {
 
       <div className="night-stage">
         <canvas ref={canvas} className="night-canvas" />
-        {!p.playing && p.countIn === null && p.loopChart && <PausedLoop>{p.loopChart}</PausedLoop>}
-        {menu && <NightMenu tabs={menuTabs} tab={menu} onTab={(t) => setMenu(t)} onClose={() => setMenu(null)} />}
+        {!p.playing && p.countIn === null && p.loopChart && !menu && <PausedLoop>{p.loopChart}</PausedLoop>}
+        {menu && <NightMenu tabs={menuTabs} tab={menu} onTab={(t) => {
+            if (t === 'practice' && menu === 'practice') setMenuPage(false);
+            setMenu(t);
+          }} onClose={() => setMenu(null)} />}
 
         <div className="night-hud night-now">
           {p.countIn !== null ? (

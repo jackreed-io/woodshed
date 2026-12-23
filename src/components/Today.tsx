@@ -49,6 +49,8 @@ interface Props {
   /** What "Carry on" would play (the tune on the stand), and how. */
   title: string;
   playing: boolean;
+  /** The page has a play button of its own (so a phone doesn't need two). */
+  hasPlay?: boolean;
   onCarryOn: (night: boolean) => void;
 }
 
@@ -56,7 +58,7 @@ interface Props {
  * One line under the header: today's minutes against the goal, the week, the
  * streak, and a button to carry on where you left off. Tap it for the record.
  */
-export function TodayStrip({ title, playing, onCarryOn }: Props) {
+export function TodayStrip({ title, playing, onCarryOn, hasPlay }: Props) {
   const log = useLog();
   const [open, setOpen] = useState(false);
   const t = today();
@@ -67,7 +69,7 @@ export function TodayStrip({ title, playing, onCarryOn }: Props) {
   const fresh = !Object.keys(log.days).length;
   return (
     <>
-      <div className={`today${done ? ' done' : ''}${fresh ? ' fresh' : ''}`}>
+      <div className={`today${done ? ' done' : ''}${fresh ? ' fresh' : ''}${hasPlay ? ' has-play' : ''}`}>
         <button className="today-main" onClick={() => setOpen(true)} title="Your practice record">
           <Ring part={secs / goal} done={done} />
           <span className="today-words">

@@ -289,7 +289,7 @@ export function ListenPlayer(p: Props) {
   const tabs = [
     {
       id: 'view',
-      label: 'View',
+      label: 'View', icon: 'look' as const,
       content: (
         <>
           <MenuGroup label="Hear" hint="Turn the recording off to hear what the analysis transcribed, played on piano: every note, or just the melody it picked out. The best way to judge how well it did.">
@@ -332,7 +332,7 @@ export function ListenPlayer(p: Props) {
       ? [
           {
             id: 'parts',
-            label: 'Parts',
+            label: 'Parts', icon: 'band' as const,
             content: (
               <>
                 {stems.map((s, i) => (
@@ -355,7 +355,7 @@ export function ListenPlayer(p: Props) {
       : []),
     {
       id: 'play',
-      label: 'Play along',
+      label: 'Play along', icon: 'play' as const,
       content: (
         <>
           <MenuGroup label="Play on" hint="The part comes up on the staff in the key this instrument reads, moved into its range, with fingerings where Woodshed has them.">
@@ -392,7 +392,7 @@ export function ListenPlayer(p: Props) {
     },
     {
       id: 'chords',
-      label: 'Chords',
+      label: 'Chords', icon: 'look' as const,
       content: (
         <>
           <MenuGroup label="Chords" hint="Simple chords turns sevenths and sixths into plain major and minor, easier to strum along to.">
@@ -418,7 +418,7 @@ export function ListenPlayer(p: Props) {
     },
     {
       id: 'song',
-      label: 'Song',
+      label: 'Song', icon: 'song' as const,
       content: (
         <>
           <MenuGroup label={a.title} hint={`About ${Math.round(a.tempo)} beats a minute · ${a.keys.map((k) => keyLabel(keyOf(k))).join(' → ')} · worked out from the recording, so a chord or two may be off (faded chords are the least sure).`}>
