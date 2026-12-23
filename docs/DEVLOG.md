@@ -2,6 +2,18 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.59 — The guitar plays the chords, and root, 3rd, 7th in colour (23 Dec 2026)
+
+Jack: "on the guitar, you can't really hear it ... piano plays, so we should play the guitar sound when it's ... guitar", and earlier, about the neck: "we just need to do like roots, thirds, and sevenths ... and they should be color coded".
+
+- **Pick guitar and a guitar plays the chords**, not a piano. In Jam it strums the shape that is lit. Swing gets four short strums to the bar; ballads ring, with an answer in between; the other feels keep their own rhythm.
+- **Band menu:** the third player says Guitar when you're a guitarist, and turns off the same way the piano does.
+- **A new choice under Which notes: Root, 3rd, 7th.** Root red, 3rd gold, 7th violet, always. Only the next chord's roots show ahead of a change.
+- **3rds and 7ths no longer share a colour** when colouring by job. The 13th moved to blue.
+
+![Root, 3rd and 7th on the neck, with the shape the guitar is strumming lit](screenshots/v59-roots-3rds-7ths.png)
+![Who plays: drums, bass, guitar](screenshots/v59-guitar-band.png)
+
 ## v0.58 — Sax, trumpet and flute, and every horn in C (23 Dec 2026)
 
 Jack: "tenor sax, alto sax ... trumpet should be on there. Flute ... those should be in the app as well. And all of those B flat and E flat instruments should be able to be played, transcribed in C."

@@ -175,6 +175,19 @@ describe('more of the neck', () => {
   });
 });
 
+describe('root, 3rd and 7th', () => {
+  const degrees = (c: string) => materialTones(parseChord(c)!, parseKey('F major')!, 'shell').map((t) => t.degree).sort();
+  it('keeps three notes of a 7th chord, however far it is extended', () => {
+    expect(degrees('Fmaj9')).toEqual(['1', '3', '7']);
+    expect(degrees('Gm9')).toEqual(['1', '♭3', '♭7'].sort());
+    expect(degrees('C13')).toEqual(['1', '3', '♭7'].sort());
+  });
+  it('uses the 6th or the 5th when there is no 7th', () => {
+    expect(degrees('F')).toEqual(['1', '3', '5']);
+    expect(degrees('F6')).toHaveLength(3);
+  });
+});
+
 describe('roots and fifths', () => {
   it('keeps only the root and the 5th of each chord', () => {
     const tones = materialTones(parseChord('G7')!, parseKey('C major')!, 'rootFifth');

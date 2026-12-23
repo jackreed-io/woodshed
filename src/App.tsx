@@ -33,6 +33,8 @@ import { ScaleWarmup } from './components/ScaleWarmup';
 import { echoLine } from './theory/echo';
 import { buildSession, dayNumber, Routine, routineSteps } from './theory/session';
 import { jazzUp, JazzLevel } from './theory/jazzup';
+import { guitarStrum } from './audio/guitarComp';
+import { handSpan } from './theory/jam';
 import { CompFn, NightKeys } from './components/NightKeys';
 import { SubId, reharmoniseSome, reharmLevel } from './theory/subs';
 import { nearestShift, sliceChart, transposeChart } from './theory/arrange';
@@ -204,6 +206,8 @@ export function App() {
   const jamEcho = night && !nightKeys && lead.view !== 'fretboard' && settings.night.jam.play === 'echo';
   const echo = useMemo(() => (jamEcho ? echoLine(chart, settings.night.jam.echoLevel ?? 1, leadRegister.low - lead.transpose, leadRegister.high - lead.transpose) : undefined), [jamEcho, chart, settings.night.jam.echoLevel, leadRegister.low, leadRegister.high, lead.transpose]);
   const echoCalls = useMemo(() => (echo ? echo.filter((n) => n.role === 'call').map((n) => ({ start: n.start, beats: n.beats, midi: n.midi })) : []), [echo]);
+  const guitarSpan = handSpan(settings.night.jam.position, settings.night.jam.hands ?? 1);
+  const guitarHand = (guitarSpan[0] + guitarSpan[1]) / 2;
   const bandState = (): BandState => ({
     chart,
     style,
@@ -213,6 +217,8 @@ export function App() {
     // a song with no written tune: the guide tones are drawn to follow, not played over the chords
     line: nightKeys && !chart.melody.length ? [] : nightKeys || jamTune ? nightLine : jamEcho ? echoCalls : bandLine,
     comp: nightKeys ? (step) => nightComp.current?.(step) ?? null : null,
+    // guitar players hear the chords on a guitar: the shape that is lit in Jam, root-3rd-7th shapes elsewhere
+    guitar: lead.id === 'guitar' ? (step) => guitarStrum(chart, style, step, night ? settings.night.jam.grip : 'shells', night ? guitarHand : 8) : null,
     levels: settings.levels,
   });
   const live = useRef<BandState>(bandState());
@@ -954,6 +960,7 @@ export function App() {
 
   const nightBand = (
     <BandMenu
+      guitar={lead.id === 'guitar'}
       style={style}
       own={parsed.chart.style}
       chosen={settings.style !== null}

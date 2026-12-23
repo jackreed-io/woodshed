@@ -20,6 +20,8 @@ interface Props {
   jazz: JazzLevel;
   onJazz: (level: JazzLevel) => void;
   mix: Mix;
+  /** A guitar plays the chords, not a piano. */
+  guitar?: boolean;
   onMix: (mix: Mix) => void;
 }
 
@@ -27,7 +29,7 @@ interface Props {
  * How the band plays: its feel, how jazzy it makes the chords, and who is
  * playing. Everything here changes while the band is playing, without stopping it.
  */
-export function BandMenu({ style, own, chosen, onStyle, jazz, onJazz, mix, onMix }: Props) {
+export function BandMenu({ style, own, chosen, onStyle, jazz, onJazz, mix, onMix, guitar }: Props) {
   return (
     <div className="band-menu">
       <span className="nv-label">Feel</span>
@@ -44,7 +46,7 @@ export function BandMenu({ style, own, chosen, onStyle, jazz, onJazz, mix, onMix
           [
             ['drums', 'Drums', 'drums'],
             ['bass', 'Bass', 'bass'],
-            ['keys', 'Piano', 'piano'],
+            ['keys', guitar ? 'Guitar' : 'Piano', guitar ? 'guitar' : 'piano'],
           ] as const
         ).map(([part, label, pic]) => ({ id: part, label, pic, on: mix[part], toggle: true, onClick: () => onMix({ ...mix, [part]: !mix[part] }) }))}
       />

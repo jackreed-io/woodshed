@@ -2,6 +2,7 @@ import * as Tone from 'tone';
 import { Chart, StyleId } from '../theory/chart';
 import { LineNote } from '../theory/melody';
 import { eventsForStep } from './patterns';
+import { Strum } from './guitarComp';
 import { loadSet, SampleSet } from './samples';
 
 /** Who plays the player's own line and the notes they tap. */
@@ -29,6 +30,8 @@ export interface BandState {
    * (null = nothing) instead of comping — used when a voicing is being shown on screen.
    */
   comp?: ((step: number) => { midis: number[]; beats: number } | null) | null;
+  /** When set, a guitar plays the chords instead of the piano: what to strum on each 8th-note step. */
+  guitar?: ((step: number) => Strum | null) | null;
   /** Volume of each part, 0–1.5 (1 = normal). */
   levels?: Levels;
 }
@@ -80,6 +83,7 @@ export class Band {
   private bassOut!: Tone.Filter;
   private loading: Promise<void> | null = null;
   private piano!: Tone.Sampler;
+  private rhythmGuitar?: Tone.Sampler;
   private upright!: Tone.Sampler;
   private kit!: Tone.Sampler;
   private buses: { drums: Tone.Gain; bass: Tone.Gain; keys: Tone.Gain; lead: Tone.Gain } | null = null;
@@ -190,6 +194,7 @@ export class Band {
     try {
       const urls = await loadSet(v);
       this.leads[v] ??= new Tone.Sampler({ urls, ...LEAD_SOUND[v] }).connect(this.leadBus);
+      if (v === 'guitar') this.rhythmGuitar ??= new Tone.Sampler({ urls, release: 0.5, volume: -16 }).connect(this.buses!.keys);
     } catch {
       /* tried again next time */
     }
@@ -240,6 +245,7 @@ export class Band {
     this.running = false;
     if (this.ready) {
       this.piano?.releaseAll();
+      this.rhythmGuitar?.releaseAll();
       Object.values(this.leads).forEach((l) => l?.releaseAll());
       this.synthKeys.releaseAll();
     }
@@ -337,7 +343,11 @@ export class Band {
       else this.synthBass.triggerAttackRelease(hz(ev.bass.midi), dur, time, vel);
     }
 
-    if (st.mix.keys && ev.chord) {
+    if (st.mix.keys && st.guitar && this.rhythmGuitar) {
+      const hit = st.guitar(step);
+      // low string to high, as a pick crosses them
+      hit?.midis.forEach((m, i) => this.rhythmGuitar!.triggerAttackRelease(hz(m), hit.beats * beatSec, human(time, 0.004) + i * 0.018, vary(hit.velocity, 0.1)));
+    } else if (st.mix.keys && ev.chord) {
       const dur = ev.chord.beats * beatSec;
       const vel = ev.chord.velocity ?? 0.45;
       if (this.has.piano) {

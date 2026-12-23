@@ -71,6 +71,8 @@ export interface FretRoadOptions {
   shapeTrack?: ShapeSlot[];
   /** Jobs kept in colour (the rest a quiet grey); null = all. */
   focus?: DegreeSpec[] | null;
+  /** Keep the neck quiet: warn only of a real change of chord, and only on its roots. */
+  calm?: boolean;
   /** Name 9, 11, 13 as 2, 4, 6. */
   steps?: boolean;
 }
@@ -864,7 +866,7 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   for (const e of current) for (const v of e.dots ?? e.notes) if (v.soft && !lit.has(`${v.string}:${v.fret}`)) dot(v, hueOf(e.rootPc, v.spec), 'soft');
   if (next) {
     const soon = Math.max(0, Math.min(1, 1 - (next.start - now) / 4));
-    for (const v of next.dots ?? next.notes) if (!v.soft && !lit.has(`${v.string}:${v.fret}`)) dot(v, hueOf(next.rootPc, v.spec), 'ghost', soon);
+    for (const v of next.dots ?? next.notes) if (!v.soft && (!o.calm || v.spec === '1') && !lit.has(`${v.string}:${v.fret}`)) dot(v, hueOf(next.rootPc, v.spec), 'ghost', soon);
   }
   if (neckOnly) approach();
   for (const e of current) for (const v of e.dots ?? e.notes) if (!v.soft) dot(v, hueOf(e.rootPc, v.spec), 'on');
@@ -924,7 +926,9 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     const first = coming[0];
     const t = Math.max(0, Math.min(1, (first.start - now) / 2)); // starts two beats out
     if (t >= 1) return;
-    for (const v of first.dots && !line ? first.dots.filter((d) => !d.soft) : first.notes) {
+    if (o.calm && current.some((e) => e.symbol === first.symbol)) return;
+    const spots = first.dots && !line ? first.dots.filter((d) => !d.soft) : first.notes;
+    for (const v of o.calm ? spots.filter((d) => d.spec === '1') : spots) {
       if (v.fret > maxFret) continue;
       const x = cellMid(v.fret);
       const y = stringY(v.string);

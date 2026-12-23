@@ -161,8 +161,9 @@ export { gripBase };
 // ── what to practise over each chord ────────────────────────────────────
 
 /** Which notes of a chord's sound to work on. */
-export type Material = 'arpeggio' | 'triad' | 'scale' | 'rootFifth' | 'extended';
+export type Material = 'shell' | 'arpeggio' | 'triad' | 'scale' | 'rootFifth' | 'extended';
 export const MATERIALS: { id: Material; label: string; hint: string }[] = [
+  { id: 'shell', label: 'Root, 3rd, 7th', hint: 'The three notes that say what the chord is, each in its own colour.' },
   { id: 'arpeggio', label: '7th chords', hint: 'The chord tones: root, 3rd, 5th, 7th. The safest notes to land on.' },
   { id: 'extended', label: 'Extended (9, 11, 13)', hint: 'The chord tones plus the colours that suit the chord: the 9th, the 13th, and the 11th where it doesn\'t clash with a major 3rd.' },
   { id: 'triad', label: 'Triads', hint: 'Just root, 3rd and 5th, as three-note shapes.' },
@@ -175,6 +176,11 @@ export function materialTones(chord: ParsedChord, key: Key, material: Material):
   const all = fitTones(chord, key);
   if (material === 'scale') return all;
   const chordTones = all.filter((t) => !t.soft);
+  // a chord with no 7th keeps its 6th or 5th, so there are always three notes to find
+  if (material === 'shell') {
+    const top = chordTones.some((t) => t.spec === '7') ? '7' : chordTones.some((t) => t.degree === '6') ? '13' : '5';
+    return chordTones.filter((t) => t.spec === '1' || t.spec === '3' || t.spec === top);
+  }
   if (material === 'rootFifth') return chordTones.filter((t) => t.spec === '1' || t.spec === '5');
   if (material === 'extended') {
     // a natural 11 rubs against a major 3rd (it's the "avoid note"); a ♯11 doesn't
