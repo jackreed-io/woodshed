@@ -223,6 +223,7 @@ const PICS = {
   ),
   // which notes
   'm-arpeggio': beads(['1', '3', '5', '7']),
+  'm-shell': beads(['1', '3', '7']),
   'm-triad': beads(['1', '3', '5']),
   'm-root': beads(['1', '3', '5'], ['1']),
   'm-rootFifth': beads(['1', '5']),

@@ -2,6 +2,16 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## Next — Root, 3rd, 7th on the neck (23 Dec 2026)
+
+Jack, about the guitar film on the landing page: "I see too many notes and I feel like we need to color code them ... we just need to do like roots, thirds, and sevenths."
+
+- **A new choice under Which notes: Root, 3rd, 7th.** The three notes that say what a chord is. Root coral, 3rd gold, 7th violet, always.
+- **A quieter neck.** With it on, only the next chord's roots show ahead of a change, and nothing flashes when the chord stays the same.
+- **3rds and 7ths no longer share a colour** when colouring by job. The 7th is violet, as it already is outside the night views, and the 13th moved to blue.
+
+![Root, 3rd and 7th of Fmaj9 on the whole neck](screenshots/next-roots-3rds-7ths.png)
+
 ## v0.57 — Home, Jam, and tunes everyone knows (23 Dec 2026)
 
 Jack: "I look at this and I'm kind of like, dang, what do I even do?" and "we need a new name for night clarinet".

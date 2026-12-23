@@ -96,6 +96,7 @@ export const FOCUS_PRESETS: { id: string; label: string; specs: DegreeSpec[] | n
   { id: 'all', label: 'Everything', specs: null, hint: 'Every job in its own colour.' },
   { id: 'r3', label: 'Root + 3rd', specs: ['1', '3'], hint: 'Just where the chord is and whether it\'s major or minor.' },
   { id: 'triad', label: 'Root, 3rd, 5th', specs: ['1', '3', '5'], hint: 'The triad in colour; 7ths and colours go grey.' },
+  { id: 'shell', label: 'Root, 3rd, 7th', specs: ['1', '3', '7'], hint: 'What the chord is, in three colours; 5ths and extensions go grey.' },
   { id: 'guide', label: 'Guide tones', specs: ['3', '7'], hint: 'The 3rd and 7th: the two notes that say what the chord is. Voice-lead from one to the next.' },
   { id: 'chord', label: 'Chord tones', specs: ['1', '3', '5', '7'], hint: 'The 7th chord in colour; 9, 11 and 13 go grey.' },
   { id: 'colours', label: 'Colours only', specs: ['9', '11', '13'], hint: 'Just the extensions, to hear what each one adds.' },
@@ -150,10 +151,11 @@ export function cleanView(v: Partial<HighwayView> | undefined): HighwayView {
 }
 
 /**
- * Colour by job: the root is always coral, the 3rd and 7th (the two notes that
- * define the chord) always gold, the 5th green, and each extension its own hue.
+ * Colour by job: the root is always coral, the 3rd gold, the 7th violet (so the two
+ * notes that define the chord are easy to tell apart), the 5th green, and each
+ * extension its own hue.
  */
-export const JOB_HUES: Record<DegreeSpec, number> = { '1': 356, '3': 44, '7': 44, '5': 148, '9': 190, '11': 322, '13': 268 };
+export const JOB_HUES: Record<DegreeSpec, number> = { '1': 356, '3': 44, '7': 266, '5': 148, '9': 190, '11': 322, '13': 222 };
 export const jobColor = (spec: DegreeSpec, alpha = 1, light = 64) => `hsla(${JOB_HUES[spec]}, 92%, ${light}%, ${alpha})`;
 
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
