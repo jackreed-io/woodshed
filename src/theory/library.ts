@@ -212,9 +212,9 @@ export function readBackup(text: string): { data: Record<string, string>; made?:
   try {
     o = JSON.parse(text);
   } catch {
-    return { error: "That file isn't a Woodshed backup (it can't be read)." };
+    return { error: "That isn't a Woodshed backup (it can't be read)." };
   }
-  if (!o || o.app !== 'woodshed' || typeof o.data !== 'object' || !o.data) return { error: "That file isn't a Woodshed backup." };
+  if (!o || o.app !== 'woodshed' || typeof o.data !== 'object' || !o.data) return { error: "That isn't a Woodshed backup." };
   if (typeof o.backup === 'number' && o.backup > 1) return { error: 'That backup was made by a newer Woodshed. Update this one first.' };
   const data: Record<string, string> = {};
   for (const [k, v] of Object.entries(o.data as Record<string, unknown>)) if (k.startsWith(BACKUP_PREFIX) && typeof v === 'string') data[k] = v;

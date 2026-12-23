@@ -121,10 +121,17 @@ export function TodayStrip({ title, playing, onCarryOn }: Props) {
   );
 }
 
-/** Save everything kept on this device to a file, and put such a file back. */
+/**
+ * Save everything kept on this device, and put it back. In a browser tab it is
+ * a file. Inside an embedded viewer (the Claude link), where a page can't save
+ * files, it is text to copy and paste instead.
+ */
 function BackupRow() {
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const [ready, setReady] = useState<{ data: Record<string, string>; made?: string } | null>(null);
+  const [box, setBox] = useState<'copy' | 'paste' | null>(null);
+  const [text, setText] = useState('');
+  const embedded = import.meta.env.MODE === 'single' && location.protocol !== 'file:';
   const save = () => {
     try {
       const url = URL.createObjectURL(new Blob([backupText()], { type: 'application/json' }));
@@ -140,11 +147,23 @@ function BackupRow() {
       setMsg({ text: "This browser wouldn't save the file.", bad: true });
     }
   };
-  const open = async (file: File) => {
-    const r = readBackup(await file.text().catch(() => ''));
+  const copy = async () => {
+    const t = backupText();
+    setText(t);
+    setBox('copy');
+    setReady(null);
+    try {
+      await navigator.clipboard.writeText(t);
+      setMsg({ text: 'Copied. Paste it into a note or an email to yourself to keep it: it has your songs, stars, practice record and settings (not your recordings).' });
+    } catch {
+      setMsg({ text: 'Tap in the box, select all, and copy. Paste it into a note or an email to yourself to keep it.' });
+    }
+  };
+  const look = (t: string) => {
+    const r = readBackup(t);
     if ('error' in r) {
       setReady(null);
-      setMsg({ text: r.error, bad: true });
+      setMsg(t.trim() ? { text: r.error, bad: true } : null);
       return;
     }
     setReady(r);
@@ -153,21 +172,59 @@ function BackupRow() {
   return (
     <div className="pp-data">
       <span className="pp-label">Your data</span>
-      <button className="btn btn-small" onClick={save}>
-        Save a backup
-      </button>
+      {embedded ? (
+        <>
+          <button className="btn btn-small" onClick={() => void copy()}>
+            Copy a backup
+          </button>
+          <button
+            className="btn btn-small"
+            onClick={() => {
+              setBox('paste');
+              setText('');
+              setReady(null);
+              setMsg(null);
+            }}
+          >
+            Paste a backup
+          </button>
+        </>
+      ) : (
+        <button className="btn btn-small" onClick={save}>
+          Save a backup
+        </button>
+      )}
       <label className="btn btn-small file-btn">
-        Open a backup
+        Open a backup{embedded ? ' file' : ''}
         <input
           type="file"
-          accept=".json,application/json"
+          accept=".json,.txt,application/json,text/plain"
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) void open(f);
+            if (f)
+              void f
+                .text()
+                .catch(() => '')
+                .then((t) => look(t || ' '));
             e.target.value = '';
           }}
         />
       </label>
+      {box === 'copy' && <textarea className="pp-data-box" readOnly value={text} rows={3} onFocus={(e) => e.currentTarget.select()} aria-label="Your backup, as text" />}
+      {box === 'paste' && (
+        <textarea
+          className="pp-data-box"
+          value={text}
+          rows={3}
+          placeholder="Paste the backup text here"
+          aria-label="Paste a backup"
+          spellCheck={false}
+          onChange={(e) => {
+            setText(e.target.value);
+            look(e.target.value);
+          }}
+        />
+      )}
       {ready && (
         <button
           className="btn btn-small btn-primary"

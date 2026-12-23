@@ -28,13 +28,14 @@ Next four items from the [audit list](https://claude.ai/artifact/4YnFcHC31xduChs
 
 **Back up and restore**
 - In *Your practice* (tap the Today line): **Save a backup** writes one small file with your songs, stars, practice record and settings. **Open a backup** on another device, or after clearing the browser, puts them back.
+- **In the Claude link the backup is text, not a file**, because that viewer doesn't let a page save files: *Copy a backup*, paste it into a note or an email to yourself, and *Paste a backup* to put it back.
 - Recordings are not in the backup; they are far too big. They still move with the recordings pack.
 
 **Also**
 - A chart you type or bring in as MusicXML now goes into *My songs*, so it can be found again.
 - *Edit the chords* sits beside *Share this set-up*.
 
-**Not checked yet:** saving the backup file from inside the Claude link (some embedded views block downloads; it works in a normal browser tab), and a link copied from a real iPad running iReal Pro. If either misbehaves, tell me what you see.
+**Not checked yet:** the copy buttons from inside the Claude link (if the viewer blocks the clipboard, the text is shown in a box to select and copy by hand), and a link copied from a real iPad running iReal Pro. If either misbehaves, tell me what you see.
 
 ![The song list: played lately, my songs, stars, search](screenshots/v50-song-list.png)
 ![The song list on a phone](screenshots/v50-song-list-phone.png)
@@ -46,6 +47,7 @@ Next four items from the [audit list](https://claude.ai/artifact/4YnFcHC31xduChs
 ![Share this set-up](screenshots/v50-share.png)
 ![Share on a phone](screenshots/v50-share-phone.png)
 ![Back up and restore, in Your practice](screenshots/v50-backup-phone.png)
+![The backup as text, in the Claude link](screenshots/v50-backup-text-phone.png)
 
 ## v0.49 — A reason to come back, an icon, and a first look at marketing (22 Dec 2026)
 

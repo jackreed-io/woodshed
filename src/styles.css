@@ -1132,6 +1132,7 @@ details.also { background: var(--panel); }
 .song-menu-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .pp-data { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
 .pp-data .pp-label { flex: 1 1 100%; }
+.pp-data-box { flex: 1 1 100%; width: 100%; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; line-height: 1.4; resize: vertical; word-break: break-all; }
 .pp-data-msg { flex: 1 1 100%; font-size: 12.5px; color: var(--muted); margin: 0; }
 .pp-data-msg.bad { color: #ffb4a8; }
 @media (max-width: 700px) {
