@@ -45,24 +45,8 @@ function Week({ big }: { big?: boolean }) {
   );
 }
 
-interface Props {
-  /** What "Carry on" would play (the tune on the stand), and how. */
-  title: string;
-  playing: boolean;
-  /** The page has a play button of its own (so a phone doesn't need two). */
-  hasPlay?: boolean;
-  /** No button at all (the page below is the plan). */
-  bare?: boolean;
-  onCarryOn: (night: boolean) => void;
-  /** The next step of today's plan, when there is one left. */
-  next?: { label: string; go: () => void };
-}
-
-/**
- * One line under the header: today's minutes against the goal, the week, the
- * streak, and a button to carry on where you left off. Tap it for the record.
- */
-export function TodayStrip({ title, playing, onCarryOn, hasPlay, bare, next }: Props) {
+/** One line on Home: today's minutes against the goal, the week and the streak. Tap it for the record. */
+export function TodayStrip() {
   const log = useLog();
   const [open, setOpen] = useState(false);
   const t = today();
@@ -73,7 +57,7 @@ export function TodayStrip({ title, playing, onCarryOn, hasPlay, bare, next }: P
   const fresh = !Object.keys(log.days).length;
   return (
     <>
-      <div className={`today${done ? ' done' : ''}${fresh ? ' fresh' : ''}${hasPlay ? ' has-play' : ''}`}>
+      <div className={`today${done ? ' done' : ''}${fresh ? ' fresh' : ''}`}>
         <button className="today-main" onClick={() => setOpen(true)} title="Your practice record">
           <Ring part={secs / goal} done={done} />
           <span className="today-words">
@@ -115,12 +99,6 @@ export function TodayStrip({ title, playing, onCarryOn, hasPlay, bare, next }: P
           </span>
           <Week />
         </button>
-        {!playing && !bare && (
-          <button className={`today-go${next ? ' plan-next' : ''}`} onClick={() => (next ? next.go() : onCarryOn(!!log.last?.night))} title={next ? "The next step of today's plan" : log.last?.night ? 'Opens the night view and starts the band' : 'Starts the band'}>
-            ▶ <span>{next ? 'Next' : fresh ? 'Start' : 'Carry on'}: </span>
-            <em>{next ? next.label : title}</em>
-          </button>
-        )}
       </div>
       {open && <PracticePanel onClose={() => setOpen(false)} />}
     </>

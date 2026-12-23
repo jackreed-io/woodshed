@@ -28,6 +28,15 @@ Piano track; instrument-first tabs; Reharm Rush; Night Keys; Bye Bye Blackbird; 
 
 A three-step plan every day on every instrument, a ten-day course from three notes to plain notation, "how did that go?" after playing, tempos going up over time. Next here: set lists; the course's days 11–20; a lesson a teacher can send (a plan as a share code).
 
+## v0.57 — Home, Jam, and tunes everyone knows ✅ (Dec 2026)
+
+What a full test of every feature says is still missing, most useful first:
+1. **Chords from your own recording, inside the app.** Today the analysis is made outside it.
+2. **More written tunes.** Ten so far, plus the sight-reading pieces; anything older than 1929 is allowed.
+3. **Echo on guitar, bass and keys.** Clarinet only today.
+4. **Set lists.**
+5. **The course after day 10.**
+
 ## The queue (in order)
 
 **Listen (v0.34, started):** recordings with a chord grid, keys and modulations, falling notes and a melody guess, from an analysis made by `scripts/listen/analyze.py`. Next, in order: (1) the analysis inside the app (Basic Pitch has a browser version; chords and keys are light enough for the browser); (2) play along on any instrument with the recording as the band: turn the analysis into a chart with a beat map so the night views, the Jam Room and Echo follow the recording's clock; (3) fix a chord or note by hand; (4) slash chords and separating the voice before taking the melody; (5) loop a section, transpose the recording.

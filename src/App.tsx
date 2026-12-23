@@ -15,13 +15,14 @@ import { JamTab } from './components/JamTab';
 import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
 import { ReadingLane } from './components/ReadingLane';
-import { ShareSheet, SongPicker } from './components/SongPicker';
+import { ShareSheet, SongEntry, SongPicker } from './components/SongPicker';
 import { Pic, PicName, Tile, Tiles } from './components/Pics';
 import { importSongs, library, playedSong, starSong, useLibrary } from './state/libraryStore';
 import { readShare, shareCode, Shared } from './theory/library';
 import { LoopChart } from './components/LoopChart';
 import { ChangesMenu } from './components/ChangesMenu';
 import { TodayStrip } from './components/Today';
+import { Door, Doors } from './components/Home';
 import { Logo } from './components/Logo';
 import { Coach } from './components/Coach';
 import { practiceActive } from './state/practiceStore';
@@ -39,7 +40,7 @@ import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
 import { PRESETS } from './data/presets';
 import { sightById, sightLevels, sightPieceOf, sightReading } from './theory/sightread';
-import { changesChart, changesOf, nextInRotation } from './theory/changes';
+import { changesChart, changesOf, nextInRotation, PROGRESSIONS } from './theory/changes';
 import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS, registerOf, ClarinetReads, instrumentDef } from './instruments/defs';
 import { writtenContext } from './instruments/transpose';
 import { locate, nextChange, parseChart, StyleId } from './theory/chart';
@@ -73,6 +74,11 @@ interface Position {
 
 const LEGEND: Role[] = ['root', 'third', 'fifth', 'seventh', 'extension', 'blue', 'tonic'];
 
+/** The songs that come with the app, for the song list. */
+const BUILT_IN: SongEntry[] = PRESETS.map((x) => {
+  const { chart } = parseChart(x.text);
+  return { id: x.id, title: chart.title, tune: chart.melody.length > 0 };
+});
 /** Songs with chords worth jamming on, for the last step of an everyday plan. */
 const JAM_SONGS = ['jazz-blues-f', 'autumn-leaves', 'dorian-vamp', 'bye-bye-blackbird', 'minor-blues-c', 'pop-axis', 'rhythm-changes', 'misty', 'blues-a', 'all-the-things'];
 /** Seconds of one thing before asking how it went. */
@@ -191,7 +197,8 @@ export function App() {
     tempo,
     mix: nightKeys ? { ...settings.mix, keys: true } : jamTune ? { ...settings.mix, melody: settings.night.jam.hear } : jamEcho ? { ...settings.mix, melody: true } : settings.mix,
     countIn: settings.countIn,
-    line: nightKeys || jamTune ? nightLine : jamEcho ? echoCalls : bandLine,
+    // a song with no written tune: the guide tones are drawn to follow, not played over the chords
+    line: nightKeys && !chart.melody.length ? [] : nightKeys || jamTune ? nightLine : jamEcho ? echoCalls : bandLine,
     comp: nightKeys ? (step) => nightComp.current?.(step) ?? null : null,
     levels: settings.levels,
   });
@@ -465,6 +472,34 @@ export function App() {
       /* fullscreen not allowed here; the stage layout still fills the window */
     }
   };
+  /** The player's own song back on the stand, if a drill is there now. */
+  const songBack = (): Partial<Settings> => (settings.isDrill ? { chartText: settings.songText || PRESETS[0].text, isDrill: false, tempo: null, style: null } : {});
+  /** Jam: the notes that fit, over a song. Opens full screen and starts. */
+  const startJam = (jam: Partial<Settings['night']['jam']> = {}, more: Partial<Settings> = {}, mode = settings.night.mode) => {
+    band.stop();
+    setPlaying(false);
+    update({ ...songBack(), session: null, ...more, night: { ...settings.night, mode, jam: { ...settings.night.jam, play: 'free', ...jam } } });
+    enterNight();
+    setStartTick((t) => t + 1);
+  };
+  const startEcho = () => startJam({ play: 'echo', notation: 'staff', motion: 'scroll' });
+  /** The song that was open before chord swaps, put back on the way out. */
+  const beforeSwaps = useRef<Partial<Settings> | null>(null);
+  const startSwaps = () => {
+    const p = PROGRESSIONS[0];
+    const { chartText, tempo: was, style: feel, keyShift, loop, practice } = settings;
+    beforeSwaps.current = settings.isDrill ? { chartText: settings.songText || PRESETS[0].text, tempo: null, style: null, keyShift, loop, practice } : changesOf(chartText) ? null : { chartText, tempo: was, style: feel, keyShift, loop, practice };
+    startJam({ material: 'arpeggio' }, { chartText: changesChart(p.id, 'plain'), isDrill: false, loop: null, keyShift: 0, tempo: null, style: null, practice: { ...settings.practice, tempoStep: 0, keyStep: 0, nextVersion: true } });
+  };
+  const openJamRoom = () => {
+    update({ ...songBack(), source: 'band' });
+    setJamRoom(true);
+  };
+  /** Read the song: engraved notes across the whole screen. */
+  const startReading = () => {
+    enterStage();
+    setStartTick((t) => t + 1);
+  };
   const enterNight = () => {
     if (settings.source !== 'band') update({ source: 'band' });
     setNight(true);
@@ -481,18 +516,21 @@ export function App() {
     practiceActive('band', counting, practiceWhat, night);
     return () => practiceActive('band', false);
   }, [counting, practiceWhat, night]);
-  const carryOn = (inNight: boolean) => {
-    if (inNight) enterNight();
-    else goTab('play');
-    if (!playing) void togglePlay();
-  };
   const leaveNight = () => {
     if (running) return endRun();
+    setStartTick(0);
+    band.stop();
+    setPlaying(false);
+    if (beforeSwaps.current && changesOf(settings.chartText)) update(beforeSwaps.current);
+    beforeSwaps.current = null;
     setNight(false);
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   };
   const leaveStage = () => {
     if (running) return endRun();
+    setStartTick(0);
+    band.stop();
+    setPlaying(false);
     setStage(false);
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   };
@@ -567,7 +605,7 @@ export function App() {
     if (text === undefined) return;
     if (!beforeRun.current) {
       const { keyShift, loop, jazz: jz, subs, style: sty, tempo: tmp, practice } = settings;
-      beforeRun.current = { keyShift, loop, jazz: jz, subs, style: settings.isDrill ? null : sty, tempo: settings.isDrill ? null : tmp, practice, songText: settings.isDrill ? settings.songText : settings.chartText };
+      beforeRun.current = { keyShift, loop, jazz: jz, subs, style: settings.isDrill ? null : sty, tempo: settings.isDrill ? null : tmp, practice, songText: settings.isDrill ? settings.songText : settings.chartText, tab: settings.tab };
     }
     band.stop();
     setPlaying(false);
@@ -591,7 +629,7 @@ export function App() {
     }
     setStartTick((t) => t + 1);
   };
-  /** Back to the Practice tab, with the player's own song put back behind it. */
+  /** Back to where it was started (Home, or Practice), with the player's own song put back behind it. */
   const endRun = () => {
     band.stop();
     setPlaying(false);
@@ -600,9 +638,10 @@ export function App() {
     setStage(false);
     setNight(false);
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    const { songText: mine, tempo: _t, style: _s, ...rest } = beforeRun.current ?? {};
+    const { songText: mine, tab: from, tempo: was, style: feel, ...rest } = beforeRun.current ?? {};
     beforeRun.current = null;
-    update({ ...rest, ...(mine ? { songText: mine } : {}), tab: 'practice', chartText: drillText, isDrill: true, tempo: null, style: null });
+    if (from === 'practice') update({ ...rest, ...(mine ? { songText: mine } : {}), tab: 'practice', chartText: drillText, isDrill: true, tempo: null, style: null });
+    else update({ ...rest, tab: 'home', chartText: mine || PRESETS[0].text, isDrill: false, tempo: was ?? null, style: feel ?? null });
     window.scrollTo({ top: 0 });
   };
   const rateNow = (ref: Ref, target: number, at: number) => (feel: 0 | 1 | 2) => rate({ id: refId(lead.id, ref), inst: lead.id, title: refTitle(ref), ref, target }, { day: dayKey(new Date()), tempo: at, feel });
@@ -629,6 +668,22 @@ export function App() {
     });
   };
   const practiseItem = (x: Item) => startStep({ courseDay: null, title: '', steps: [{ id: x.id, kind: 'back', title: x.title, ref: x.ref, tempo: x.next, times: 2, help: null }] }, 0, { solo: true });
+  const songNow = parseChart(settings.isDrill ? settings.songText || PRESETS[0].text : settings.chartText).chart.title.replace(/ \([^)]*\)$/, '');
+  /** A fresh piece at the player's level, full screen, then "how did that go?". */
+  const readNew = () => {
+    const seed = Math.floor(Math.random() * 9000) + 1;
+    startStep({ courseDay: null, title: '', steps: [{ id: 'read-new', kind: 'learn', ref: { kind: 'song', id: `new-${settings.sessionLevel}-${seed}`, keyShift: 0, loop: null }, tempo: null, times: 2, help: null }] }, 0, { solo: true });
+  };
+  const doors: Door[] = [
+    { id: 'jam', label: 'Jam', what: `on ${songNow}`, pic: 'jam', go: () => startJam() },
+    { id: 'songs', label: 'Play a song', what: 'pick one, read it', pic: 'tune', go: () => goTab('play') },
+    { id: 'read', label: 'Sight-read', what: 'a new piece', pic: 'sight', go: readNew },
+    { id: 'scales', label: 'Scales', what: 'any key', pic: 'scale', go: () => goTab('practice') },
+    ...(lead.view === 'clarinet' ? [{ id: 'echo', label: 'Echo', what: 'hear it, copy it', pic: 'echo' as const, go: startEcho }] : [{ id: 'swaps', label: 'Chord swaps', what: 'richer every time', pic: 'changes' as const, go: startSwaps }]),
+    { id: 'friends', label: 'With friends', what: 'on one screen', pic: 'tv', go: openJamRoom },
+    { id: 'recordings', label: 'Recordings', what: 'play along', pic: 'recordings', go: () => goTab('listen') },
+    { id: 'voicings', label: 'Rich chords', what: 'voicings to learn', pic: 'chords', go: () => goTab('harmony') },
+  ];
   /** The plan's own help level, until the player picks another. */
   const [helpOff, setHelpOff] = useState<string | null>(null);
   const stepNow = running?.plan.steps[running.i];
@@ -679,11 +734,10 @@ export function App() {
   const beatDots = Array.from({ length: chart.beatsPerBar }, (_, i) => i);
 
   const TABS: { id: Settings['tab']; label: string; icon: PicName; hint: string }[] = [
+    { id: 'home', label: 'Home', icon: 'home', hint: "Today's plan, and everything you can play" },
     { id: 'play', label: 'Songs', icon: 'songs', hint: 'Play a song with the band: pick one, press play, see what to play' },
     { id: 'practice', label: 'Practice', icon: 'practice', hint: 'Warm-ups, scales, arpeggios and finger exercises' },
     { id: 'jam', label: 'Jam', icon: 'jamtab', hint: 'Learn to improvise, alone or with friends' },
-    { id: 'listen', label: 'Recordings', icon: 'recordings', hint: 'Real recordings with their chords, key, parts and notes' },
-    { id: 'harmony', label: 'Chords', icon: 'chords', hint: 'How to voice the chord playing now, and richer chords for the whole song' },
   ];
 
   if (!settings.chosen || picking) {
@@ -723,7 +777,7 @@ export function App() {
     );
   }
 
-  const songs: { id: string; title: string; group?: string }[] = [...PRESETS.map((x) => ({ id: x.id, title: parseChart(x.text).chart.title })), ...sightList.map((x) => ({ id: x.id, title: x.title, group: `Sight-reading · level ${x.level}` }))];
+  const songs: SongEntry[] = [...BUILT_IN, ...sightList.map((x) => ({ id: x.id, title: x.title, group: `Sight-reading · level ${x.level}` }))];
   const pickSong = (id: string) => {
     const text = PRESETS.find((x) => x.id === id)?.text ?? sightList.find((x) => x.id === id)?.text ?? library().songs.find((x) => x.id === id)?.text; // the shelf as it is now: a song may have been added a moment ago
     if (!text) return;
@@ -1032,8 +1086,6 @@ export function App() {
     'none found'
   );
   const fitSummary = [LAYERS.filter((l) => settings.layers.includes(l.id)).map((l) => l.label.toLowerCase()).join(', ') || 'nothing', settings.labelMode === 'names' ? 'note names' : 'numbers'].join(' · ');
-  const planAt = plan.steps.findIndex((s) => !planDone.includes(s.id));
-  const planNext = planAt >= 0 ? { label: plan.courseDay ? `Day ${plan.courseDay} · ${plan.title}` : stepTitle(plan.steps[planAt]), go: () => startStep(plan, planAt) } : undefined;
   const showTransport = tab === 'play' || tab === 'practice';
   /** The three pictures under the song: each opens its own settings, one at a time. */
   const tools: { id: 'song' | 'band' | 'chart'; label: string; pic: PicName; now: string }[] = [
@@ -1185,9 +1237,6 @@ export function App() {
           <h1>Woodshed</h1>
         </div>
         <div className="top-actions">
-        <button className="btn night-open top-night" onClick={enterNight} title={lead.view === 'keyboard' ? 'Full-screen piano: voicings coming at you on a 3D keyboard' : `Full-screen night view for ${lead.short.toLowerCase()}`}>
-          {lead.view === 'keyboard' ? '☾ Night keys' : `☾ Night ${lead.short.toLowerCase()}`}
-        </button>
         <button className="inst-switch" onClick={() => setPicking(true)} title="Change instrument">
           <small>Playing</small>
           <b>
@@ -1196,7 +1245,7 @@ export function App() {
         </button>
         </div>
       </header>
-      <TodayStrip bare={tab === 'practice'} title={chart.title} playing={playing} onCarryOn={carryOn} hasPlay={tab === 'practice' || (tab === 'play' && !planNext)} next={tab !== 'practice' ? planNext : undefined} />
+      {tab === 'home' && <TodayStrip />}
       <nav className="tabs" aria-label="Sections">
         {TABS.map((t) => (
           <button key={t.id} className={`tab${tab === t.id ? ' on' : ''}`} onClick={() => goTab(t.id)} title={t.hint}>
@@ -1247,20 +1296,37 @@ export function App() {
       )}
 
       <main>
-        {tab === 'play' && (
+        {tab === 'home' && (
           <>
             <Coach
-              playing={playing}
-              onPlay={() => void togglePlay()}
               onNew={() => {
                 setPath(planInput.inst, 'course');
                 startStep(coursePlan((prog.course[planInput.inst] ?? 0) + 1, planInput), 0);
               }}
-              onPlayer={() => {
-                setPath(planInput.inst, 'daily');
-                goTab('practice');
-              }}
+              onPlayer={() => setPath(planInput.inst, 'daily')}
             />
+            <PlanPanel
+              plan={plan}
+              done={planDone}
+              courseDays={prog.course[planInput.inst] ?? 0}
+              path={courseDone(prog, planInput.inst) ? 'daily' : pathOf(prog, planInput.inst)}
+              level={settings.sessionLevel}
+              titleOf={stepTitle}
+              onStart={(i) => startStep(plan, i)}
+              onMore={() => startStep(nextPlan(planInput), 0)}
+              onPath={(p) => setPath(planInput.inst, p)}
+              onLevel={(n) => update({ sessionLevel: n })}
+            />
+            <Doors doors={doors} />
+          </>
+        )}
+        {(tab === 'listen' || tab === 'harmony') && (
+          <button className="page-back" onClick={() => goTab('home')}>
+            ‹ Home
+          </button>
+        )}
+        {tab === 'play' && (
+          <>
             <div className="songs-flow">
             <section className="panel song-panel">
                 <div className="song-pick">
@@ -1274,6 +1340,18 @@ export function App() {
                     </button>
                   )}
                 </div>
+              {!settings.isDrill && (
+                <div className="song-go">
+                  <button className="btn go-read" onClick={startReading} title={hasMelody ? 'The notes on a stave, across the whole screen' : 'This song has chords but no written tune: read its chord notes, across the whole screen'}>
+                    <Pic name={hasMelody ? 'sight' : 'run'} />
+                    <b>{hasMelody ? 'Read it' : 'Run the chords'}</b>
+                  </button>
+                  <button className="btn go-jam" onClick={() => startJam()} title={isPiano ? 'Rich voicings coming at you on a keyboard' : 'Every note that fits each chord, coming at you'}>
+                    <Pic name="jam" />
+                    <b>Jam on it</b>
+                  </button>
+                </div>
+              )}
               {!settings.isDrill && (
                 <div className="tools" role="group" aria-label="Set the song up">
                   {tools.map((t) => (
@@ -1438,18 +1516,6 @@ export function App() {
 
         {tab === 'practice' && (
           <>
-            <PlanPanel
-              plan={plan}
-              done={planDone}
-              courseDays={prog.course[planInput.inst] ?? 0}
-              path={courseDone(prog, planInput.inst) ? 'daily' : pathOf(prog, planInput.inst)}
-              level={settings.sessionLevel}
-              titleOf={stepTitle}
-              onStart={(i) => startStep(plan, i)}
-              onMore={() => startStep(nextPlan(planInput), 0)}
-              onPath={(p) => setPath(planInput.inst, p)}
-              onLevel={(n) => update({ sessionLevel: n })}
-            />
             <GettingBetter items={planInput.items.filter((x) => x.inst === lead.id)} onPlay={practiseItem} />
             {laneAndSheet}
           </>
@@ -1480,19 +1546,20 @@ export function App() {
         {tab === 'jam' && (
           <JamTab
             players={settings.jamPlayers?.length ? settings.jamPlayers : DEFAULT_SETTINGS.jamPlayers}
-            echoOk={lead.view === 'clarinet'}
-            leadName={lead.short}
-            onJamRoom={() => {
-              if (settings.source !== 'band') update({ source: 'band' });
-              setJamRoom(true);
+            song={songNow}
+            keys={isPiano}
+            onEcho={lead.view === 'clarinet' ? startEcho : undefined}
+            onSwaps={lead.view === 'clarinet' ? undefined : startSwaps}
+            onJam={() => startJam()}
+            onSongs={() => {
+              goTab('play');
+              setSongSheet(true);
             }}
-            onEcho={() => {
-              update({ session: null, night: { ...settings.night, jam: { ...settings.night.jam, play: 'echo', notation: 'staff', motion: 'scroll' } } });
-              enterNight();
-            }}
-            onNight={() => {
-              update({ night: { ...settings.night, jam: { ...settings.night.jam, play: 'free', material: 'arpeggio' } } });
-              enterNight();
+            onJamRoom={openJamRoom}
+            onStep={(st) => {
+              if (st === 'space') startJam({ material: 'arpeggio' }, { chartText: PRESETS.find((x) => x.id === 'jazz-blues-f')!.text, isDrill: false, loop: null, keyShift: 0, tempo: 72, style: null });
+              else if (st === 'roots' || st === 'chords') startJam({ material: st === 'roots' ? 'rootFifth' : 'arpeggio' });
+              else startJam({}, {}, st);
             }}
           />
         )}

@@ -2,6 +2,30 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.57 — Home, Jam, and tunes everyone knows (23 Dec 2026)
+
+Jack: "I look at this and I'm kind of like, dang, what do I even do?" and "we need a new name for night clarinet".
+
+- **Home.** Every visit starts here: today's plan, then eight pictures of what you can do. Jam, Sight-read, Echo and Chord swaps start playing in one tap. Those used to be behind "Night clarinet", then behind Menu.
+- **Night is now Jam.** The button at the top is gone. Every song has two buttons: **Read it** and **Jam on it**.
+- **Four tabs, not five:** Home, Songs, Practice, Jam. Recordings and Rich chords open from Home.
+- **Eight tunes with the melody written out:** Happy Birthday, Amazing Grace, Auld Lang Syne, Silent Night, We Wish You a Merry Christmas, Joy to the World, Deck the Halls, and O Come, All Ye Faithful. Before this, only 2 of the 17 songs had a tune.
+- **The song list** now separates songs with the tune from chords to jam on.
+- **The Jam tab's first steps now play** when you tap them. On keys they are three notes, one hand, two hands.
+- **Keys:** a song with no written tune no longer has a plain line playing over the chords.
+- **Fixed:** chord swaps gives your song back when you leave. Numbers on the guitar neck are white on blue, so you can read them. A chord name no longer loses its first letters when there's a stave.
+
+How it was tested: every button in the app was pressed, on all four instruments, with no errors.
+
+![Home](screenshots/v57-home.png)
+![Home on a phone](screenshots/v57-home-phone.png)
+![Read it, or jam on it](screenshots/v57-song.png)
+![The Jam tab](screenshots/v57-jam-tab.png)
+![Songs with the tune](screenshots/v57-songs.png)
+![Silent Night on keys](screenshots/v57-silent-night.png)
+![Deck the Halls on clarinet](screenshots/v57-deck-the-halls.png)
+![Jam on guitar](screenshots/v57-guitar-jam.png)
+
 ## v0.56 — Practice that shows you improving (23 Dec 2026)
 
 Jack: keep auditing, and make it "habit-forming by musicians, for musicians, improvement-oriented".

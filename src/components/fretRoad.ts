@@ -11,6 +11,9 @@ import { chordHue, ColourMode, degreeName, FONT, hslx, MarkMode, NameMode, nameS
  * arrives already in the shape of its grip.
  */
 
+/** Writing on a coloured dot: white on blues and violets, dark on everything lighter. */
+const inkOn = (hue: number) => (hue >= 215 && hue <= 292 ? '#fff' : 'rgba(5, 6, 26, 0.95)');
+
 export interface FretNote {
   /** Index into the tuning, 0 = lowest string. */
   string: number;
@@ -505,7 +508,7 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
       ctx.font = `700 ${small ? 10 : 11}px ${FONT}`;
       ctx.fillStyle = 'rgba(200, 196, 240, 0.75)';
       ctx.textAlign = 'right';
-      ctx.fillText(`${lo}fr`, gx0 - (lo === 1 ? 6 : 4), gy1 + 1);
+      if (lo > 1) ctx.fillText(`${lo}fr`, gx0 + 12, gy1 + 11);
       // muted strings
       const used = new Set(g.notes.map((v) => v.string));
       ctx.textAlign = 'center';
@@ -530,7 +533,7 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
         const t = jobText(dg(v.degree));
         ctx.font = `800 ${Math.min(rd * (t.length > 2 ? 0.82 : 1.05), 18)}px ${FONT}`;
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = 'rgba(5, 6, 26, 0.95)';
+        ctx.fillStyle = inkOn(hue);
         ctx.fillText(t, x, y + 0.5);
         ctx.textBaseline = 'alphabetic';
       }
@@ -818,7 +821,7 @@ export function drawFretRoad(ctx: CanvasRenderingContext2D, W: number, H: number
       const size = Math.min(r * (text.length > 2 ? 0.84 : 1.08), 16);
       ctx.font = `800 ${size}px ${FONT}`;
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = mode === 'soft' ? 'rgba(255,255,255,0.82)' : 'rgba(5, 6, 26, 0.95)';
+      ctx.fillStyle = mode === 'soft' ? 'rgba(255,255,255,0.82)' : inkOn(hue);
       ctx.fillText(text, x, y + size * 0.05);
       ctx.textBaseline = 'alphabetic';
     }

@@ -10,6 +10,8 @@ export interface SongEntry {
   title: string;
   /** Set for sight-reading pieces ("Sight-reading · level 2"). */
   group?: string;
+  /** The melody is written out (not only the chords). */
+  tune?: boolean;
 }
 
 interface Props {
@@ -110,7 +112,8 @@ export function SongPicker({ builtIn, currentId, onPick, onShared, onEdit, onClo
     return [
       { label: 'Played lately', rows: recent },
       { label: 'My songs', rows: rows.filter((r) => r.kind === 'mine') },
-      { label: 'Songs', rows: rows.filter((r) => r.kind === 'tune') },
+      { label: 'Songs with the tune', rows: rows.filter((r) => r.kind === 'tune' && r.tune) },
+      { label: 'Chords to jam on', rows: rows.filter((r) => r.kind === 'tune' && !r.tune) },
       { label: 'Sight-reading', rows: rows.filter((r) => r.kind === 'sight') },
     ].filter((s) => s.rows.length);
   }, [rows, q, filter, lib.recent, byId]);

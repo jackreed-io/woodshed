@@ -47,9 +47,11 @@ export function DrillBar({ options, def, active, onChange, onStart }: Props) {
           </option>
         ))}
       </Pick>
-      <button className={`btn${active ? '' : ' btn-primary'}`} onClick={onStart}>
-        {active ? 'Drill loaded ✓' : 'Load drill'}
-      </button>
+      {!active && (
+        <button className="btn btn-primary" onClick={onStart}>
+          Load drill
+        </button>
+      )}
       </div>
       <Fold id="drill-more" label="How it goes" summary={howSummary} className="fold-inline">
         <div className="drill-pics">

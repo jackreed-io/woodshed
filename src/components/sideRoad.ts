@@ -257,8 +257,14 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
       ctx.textAlign = 'left';
       const text = pretty(e.label ?? e.plan.symbol);
       // the chord being played stays pinned at the play line until the next one pushes it out
-      const tw = ctx.measureText(text).width;
-      const x = page ? xOf(Math.max(e.start, pageStart)) + 8 : playing ? Math.min(playX + 8, xOf(e.end) - tw - 14) : xOf(e.start) + 8;
+      let tw = ctx.measureText(text).width;
+      // a short chord gets a smaller name, so the whole of it can be read
+      const fit = Math.max(0.6, Math.min(1, (xOf(e.end) - xOf(e.start) - 18) / tw));
+      if (fit < 1) {
+        ctx.font = `800 ${size * fit}px ${FONT}`;
+        tw *= fit;
+      }
+      const x = page ? xOf(Math.max(e.start, pageStart)) + 8 : playing ? Math.min(playX + 8, xOf(e.end) - tw - 8) : xOf(e.start) + 8;
       const na = playing ? 1 : gone ? 0.4 : e.start >= pageEnd && page ? 0.45 : 0.75;
       ctx.fillStyle = byJob ? `rgba(236, 234, 255, ${na})` : `hsla(${chordHue(e.plan.chord.rootPc)}, 100%, 78%, ${na})`;
       ctx.fillText(text, x, topPad - 14);

@@ -5,19 +5,17 @@ import { Pic } from './Pics';
 const KEY = 'woodshed.coach.v1';
 
 interface Props {
-  playing: boolean;
   /** Today's first step of the ten-day course. */
   onNew: () => void;
   /** An everyday plan, for someone who plays already. */
   onPlayer: () => void;
-  onPlay: () => void;
 }
 
 /**
  * The first visit: three pictures of how it works, then the one question that matters: new to this, or a player already?
  * Goes away for good once dismissed, or once anything has been played.
  */
-export function Coach({ playing, onNew, onPlayer, onPlay }: Props) {
+export function Coach({ onNew, onPlayer }: Props) {
   const [gone, setGone] = useState(() => {
     try {
       return localStorage.getItem(KEY) === 'done' || Object.keys(practiceLog().days).length > 0;
@@ -78,13 +76,9 @@ export function Coach({ playing, onNew, onPlayer, onPlay }: Props) {
         </button>
         <button
           className="btn coach-just"
-          onClick={() => {
-            if (!playing) onPlay();
-            done();
-            document.querySelector('.play-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }}
+          onClick={done}
         >
-          Just start the band
+          Let me look around
         </button>
       </div>
     </section>

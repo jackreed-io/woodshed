@@ -103,7 +103,7 @@ export interface Settings {
   /** Has the player picked their instrument yet (shows the welcome screen until then). */
   chosen: boolean;
   /** Which part of the app is open. */
-  tab: 'play' | 'practice' | 'harmony' | 'jam' | 'listen';
+  tab: 'home' | 'play' | 'practice' | 'harmony' | 'jam' | 'listen';
   /** Jam Room: who is playing what, and how much help each gets. */
   jamPlayers: { part: string; help: 'roots' | 'fifths' | 'chord' | 'scale'; notes?: 'staff' | 'boxes'; show?: 'fits' | 'tune'; fingers?: boolean }[];
   /** The song chart, kept while a drill is loaded in its place. */
@@ -161,7 +161,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hands: 'right',
   pianoFingers: true,
   chosen: false,
-  tab: 'play',
+  tab: 'home',
   jamPlayers: [
     { part: 'clarinet', help: 'chord' },
     { part: 'guitar', help: 'chord' },
@@ -184,7 +184,7 @@ function load(): Settings {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const saved = JSON.parse(raw) as Partial<Settings>;
-    const tab = (saved.tab as string) === 'games' ? 'practice' : saved.tab ?? DEFAULT_SETTINGS.tab;
+    const tab = 'home' as const; // every visit starts by asking what you feel like playing
     return { ...DEFAULT_SETTINGS, ...saved, tab, source: 'band', mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) }, drill: { ...DEFAULT_DRILL, ...(saved.drill ?? {}) }, night: { ...DEFAULT_SETTINGS.night, ...(saved.night ?? {}), view: cleanView(saved.night?.view), jam: cleanJam(saved.night?.jam) }, levels: { ...DEFAULT_LEVELS, ...(saved.levels ?? {}) } };
   } catch {
     // Storage can be unavailable (private mode, sandboxed previews) — just use defaults.

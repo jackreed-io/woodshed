@@ -1,3 +1,5 @@
+import { TUNES } from './tunes';
+
 export interface Preset {
   id: string;
   text: string;
@@ -46,6 +48,7 @@ style: swing
 > r [C4 D4] [F4 D4] [C4 Ab3] | [Bb3 Ab3] [F3 .] . r | r [C4 D4] [F4 D4] [C4 Ab3] | [A3 F#3] . . r |
 > r [Bb3 C4] [D4 F4] [D4 Bb3] | [C4 Bb3] [G3 E3] . r | F3 . r [A3 C4] | [D4 Bb3] [G3 .] [E3 G3] [Bb3 .] |`,
   },
+  ...TUNES,
   {
     // "Fazon" — Sopwith Camel (1973). Changes only (no melody, per the bundled-tunes rule),
     // typed in from the Chordify chord sheet Jack exported (♩ = 86). Chordify works the chords

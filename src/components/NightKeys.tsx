@@ -411,7 +411,7 @@ export function NightKeys(p: Props) {
         <button className={`night-btn night-menu-btn${menu ? ' on' : ''}`} onClick={() => setMenu((m) => (m ? null : 'practice'))} aria-expanded={!!menu} title="Everything else: voicings, the tune, song, band, how it looks">
           ☰ Menu
         </button>
-        <span className="night-title">{chart.title}</span>
+        <span className="night-title">{chart.title.replace('Changes lab', 'Chord swaps')}</span>
         <button className="night-btn night-exit" onClick={p.onExit} aria-label="Exit">
           ✕<span className="nb-label"> Exit</span>
         </button>

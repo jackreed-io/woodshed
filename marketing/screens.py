@@ -33,7 +33,8 @@ def start(ctx, inst):
 
 
 def night(pg):
-    pg.click('header button:has-text("Night")')
+    pg.click('.tabs button:has-text("Songs")')
+    pg.click('.go-jam')
     pg.wait_for_selector('.night-canvas')
     pg.wait_for_timeout(300)
     hide_loop(pg)

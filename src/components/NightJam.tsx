@@ -1066,7 +1066,7 @@ export function NightJam(p: Props) {
           </span>
         )}
         <span className="night-title">
-          {chart.title}
+          {chart.title.replace('Changes lab', 'Chord swaps')}
           {def.transposingLabel ? ` · written ${def.transposingLabel}` : shift ? ' · read in C' : ''}
         </span>
         <button className="night-btn night-exit" onClick={p.onExit} aria-label="Exit">

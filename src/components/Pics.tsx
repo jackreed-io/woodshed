@@ -419,6 +419,13 @@ const PICS = {
       ))}
     </>
   ),
+  home: (
+    <>
+      <path d="M12 20 32 5l20 15" {...S} strokeWidth={3.2} />
+      <path d="M18 18v17h28V18" {...S} strokeWidth={3.2} />
+      <path d="M28 35V25h8v10" {...S} strokeWidth={2.6} />
+    </>
+  ),
   // how it went
   'f-rough': (
     <>

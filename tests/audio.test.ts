@@ -12,7 +12,8 @@ describe('band patterns', () => {
       const { chart } = parseChart(preset.text);
       for (const style of ['swing', 'shuffle', 'straight', 'bossa'] as const) {
         chart.bars.forEach((bar, b) => {
-          const symbol = bar.spans[0].symbol!;
+          const symbol = bar.spans[0].symbol;
+          if (!symbol) return; // a pickup bar: the band waits
           const ev = eventsForStep(chart, style, b * chart.beatsPerBar * 2);
           expect(ev.bass, `${preset.id}/${style} bar ${b + 1}`).toBeDefined();
           expect(pc(ev.bass!.midi), `${preset.id}/${style} bar ${b + 1}`).toBe(parseChord(symbol)!.rootPc);
