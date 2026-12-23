@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Note } from 'tonal';
-import { CLARINET_HIGH, CLARINET_LOW, clarinetFingerings } from '../instruments/clarinetFingerings';
-import { ClarinetReads, InstrumentDef } from '../instruments/defs';
+import { windFingerings, windRange } from '../instruments/windFingerings';
+import { ClarinetReads, InstrumentDef, INSTRUMENTS, readsAs } from '../instruments/defs';
 import { analyseCadences } from '../theory/cadence';
 import { Chart } from '../theory/chart';
 import { boxPool, fitTones, FitTone, GRIP_STYLES, gripChoices, gripFret, GripStyle, handSpan, jamChords, JamChord, jobOf, Material, MATERIALS, materialTones, nearestGrip, neckSpots, neckTour, placeOnNeck, triadShapes } from '../theory/jam';
@@ -9,7 +9,7 @@ import { Pace, PACES, PatternId, PATTERNS, PracticeChord, practiceLine } from '.
 import { keyLabel, mod12, pretty, transposeKey, keySignature } from '../theory/keys';
 import { LineNote, noteAt } from '../theory/melody';
 import { spellVoiced } from '../theory/voicings';
-import { ClarinetDiagram } from './ClarinetDiagram';
+import { WindDiagram } from './WindDiagram';
 import { drawFretRoad, FretEvent, FretNote, ShapeSlot } from './fretRoad';
 import { chordColor, HighwayEvent, HighwayView, jobColor, RoadNote } from './highway';
 import { MenuGroup, MenuPage, MenuTab, NightMenu } from './NightMenu';
@@ -187,8 +187,9 @@ export function NightJam(p: Props) {
   const fretted = def.view === 'fretboard';
   // A clarinet read in concert pitch: notes are named as read, fingered a whole step higher.
   const shift = def.fingerShift ?? 0;
-  const lowest = CLARINET_LOW - shift;
-  const highest = CLARINET_HIGH - shift;
+  const [bottom, top] = windRange(def.id);
+  const lowest = bottom - shift;
+  const highest = top - shift;
   const strings = useMemo(() => def.strings ?? [], [def]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [trail, setTrail] = useState<string[]>([]);
@@ -540,6 +541,7 @@ export function NightJam(p: Props) {
     chords,
     fretted,
     tuning,
+    clarinet: def.id === 'clarinet',
     notation: jam.notation,
     layout: jam.layout,
     shift,
@@ -556,6 +558,7 @@ export function NightJam(p: Props) {
     chords,
     fretted,
     tuning,
+    clarinet: def.id === 'clarinet',
     notation: jam.notation,
     layout: jam.layout,
     shift,
@@ -642,7 +645,7 @@ export function NightJam(p: Props) {
               steps: v.steps,
               chordNames: v.chordNames,
               keySig: s.chords[0] ? keySignature(s.chords[0].key) : 0,
-              marker: { above: 70 - s.shift, label: 'the break' },
+              marker: s.clarinet ? { above: 70 - s.shift, label: 'the break' } : undefined,
             });
             const single = events.find((e) => e.label === null && e.start <= now && e.end > now);
             const after = events.filter((e) => e.label === null && e.start > now).sort((a, b) => a.start - b.start)[0];
@@ -794,9 +797,10 @@ export function NightJam(p: Props) {
             : null;
   const tint = (t: FitTone) => (byJob ? jobColor(t.spec) : cur ? chordColor(cur.chord.rootPc, 1, 66) : '#fff');
 
+  const own = readsAs(def.id);
   const switchReads = (to: ClarinetReads) => {
     p.onReads?.(to);
-    setToast(to === 'c' ? 'Reading in C: notes, keys and chords in concert pitch. Fingerings follow.' : 'Reading B♭ clarinet parts: written a whole step above what sounds.');
+    setToast(to === 'c' ? 'Reading in C: notes, keys and chords in concert pitch. Fingerings follow.' : `Reading ${own} parts, as printed for the ${INSTRUMENTS[def.id].name.toLowerCase().replace('b♭', 'B♭')}.`);
   };
   const seg = (on: boolean) => (on ? 'on' : '');
   const sess = p.session;
@@ -1054,10 +1058,10 @@ export function NightJam(p: Props) {
         <button className={`night-btn night-menu-btn${menu ? ' on' : ''}`} onClick={() => setMenu((m) => (m ? null : 'practice'))} aria-expanded={!!menu} title="Everything else: what to practise, pieces, song, band, how it looks">
           ☰ Menu
         </button>
-        {p.onReads && (
-          <button className="night-btn night-reads" onClick={() => switchReads(p.reads === 'c' ? 'bb' : 'c')} title="Tap to switch how you read the clarinet">
+        {p.onReads && own && (
+          <button className="night-btn night-reads" onClick={() => switchReads(p.reads === 'c' ? 'bb' : 'c')} title={`Tap to read ${p.reads === 'c' ? `${own} parts` : 'concert pitch, in C'}`}>
             <span className="nb-label">Reads </span>
-            <b>{p.reads === 'c' ? 'C' : 'B♭'}</b>
+            <b>{p.reads === 'c' ? 'C' : own}</b>
           </button>
         )}
         {byJob && fretted && !cards && (
@@ -1181,20 +1185,20 @@ export function NightJam(p: Props) {
                   ] as const
                 ).map(([label, midi, size]) => {
                   if (midi !== null && midi < 0) {
-                    const hint = midi <= -1000 ? clarinetFingerings(-1000 - midi + shift)[0] : null;
+                    const hint = midi <= -1000 ? windFingerings(def.id, -1000 - midi + shift)[0] : null;
                     return (
                       <div key={label} className={`jam-finger ${size} jf-hidden`}>
                         <span className="nh-label">{label}</span>
                         <div className="jf-name">
                           <b>?</b>
                         </div>
-                        {hint && <ClarinetDiagram fingering={hint} width={size === 'big' ? (vh < 860 ? 96 : 124) : vh < 860 ? 54 : 62} />}
+                        {hint && <WindDiagram fingering={hint} width={size === 'big' ? (vh < 860 ? 96 : 124) : vh < 860 ? 54 : 62} />}
                         <span className="jf-memory">{hint ? 'from memory · fingering hint' : 'from memory'}</span>
                       </div>
                     );
                   }
                   const t = midi !== null ? toneOf(midi) : null;
-                  const all = midi !== null ? clarinetFingerings(midi + shift) : [];
+                  const all = midi !== null ? windFingerings(def.id, midi + shift) : [];
                   const pick = size === 'big' && alt.midi === midi ? alt.i % Math.max(1, all.length) : 0;
                   const f = all[pick] ?? null;
                   return (
@@ -1206,7 +1210,7 @@ export function NightJam(p: Props) {
                           <i style={{ background: tint(t) }}>{t.degree}</i>
                         </div>
                       )}
-                      {f && <ClarinetDiagram fingering={f} width={size === 'big' ? (vh < 860 ? 96 : 124) : vh < 860 ? 54 : 62} />}
+                      {f && <WindDiagram fingering={f} width={size === 'big' ? (vh < 860 ? 96 : 124) : vh < 860 ? 54 : 62} />}
                       {size === 'big' && all.length > 1 && midi !== null && (
                         <button className="jf-alt" onClick={() => setAlt({ midi, i: pick + 1 })} title="Other ways to finger this note">
                           {pick === 0 ? `or… (${all.length - 1} more)` : `${pick + 1} of ${all.length} ›`}
@@ -1220,14 +1224,14 @@ export function NightJam(p: Props) {
             ) : (
               <div className="jam-grid">
                 {chordNotes.slice(0, 9).map(([midi, t]) => {
-                  const f = clarinetFingerings(midi + shift)[0];
+                  const f = windFingerings(def.id, midi + shift)[0];
                   return (
                     <div key={midi} className="jam-finger tiny">
                       <div className="jf-name">
                         <b>{t.name}</b>
                         <i style={{ background: tint(t) }}>{t.degree}</i>
                       </div>
-                      {f && <ClarinetDiagram fingering={f} width={chordNotes.length > 6 ? 46 : 58} />}
+                      {f && <WindDiagram fingering={f} width={chordNotes.length > 6 ? 46 : 58} />}
                     </div>
                   );
                 })}

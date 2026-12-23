@@ -2,6 +2,20 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.58 — Sax, trumpet and flute, and every horn in C (23 Dec 2026)
+
+Jack: "tenor sax, alto sax ... trumpet should be on there. Flute ... those should be in the app as well. And all of those B flat and E flat instruments should be able to be played, transcribed in C."
+
+- **Four new instruments:** flute, alto sax, tenor sax and trumpet. Each has its own recorded sound, its own fingerings under every note, and the same songs, scales, sight-reading, ten-day course, Echo and Jam as the clarinet.
+- **Read your horn in C.** Clarinet, trumpet and tenor can read B♭ parts or C. Alto can read E♭ parts or C. In C, the page says what the piano and guitar say, and the fingering under each note does the transposing. It sounds the same either way.
+- **The welcome screen** has one card for each instrument, with both ways of reading on it. The separate "read in C" clarinet card is gone.
+- **Not yet:** trombone (it needs bass clef and slide positions), and the clarinet's guided session.
+
+![Pick an instrument, and how you read it](screenshots/v58-pick.png)
+![Alto sax, read in C](screenshots/v58-alto-c.png)
+![Trumpet, reading its own part](screenshots/v58-trumpet.png)
+![Jamming on alto, read in C](screenshots/v58-jam.png)
+
 ## v0.57 — Home, Jam, and tunes everyone knows (23 Dec 2026)
 
 Jack: "I look at this and I'm kind of like, dang, what do I even do?" and "we need a new name for night clarinet".

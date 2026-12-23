@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo } from 'react';
-import { InstrumentDef, InstrumentId, registerOf, ClarinetReads } from '../instruments/defs';
+import { InstrumentDef, InstrumentId, readsAs, registerOf, ClarinetReads } from '../instruments/defs';
 import { soundingMidi, writtenContext } from '../instruments/transpose';
 import { parseChord } from '../theory/chords';
 import { Key, keyLabel, pretty } from '../theory/keys';
@@ -38,6 +38,15 @@ const POSITIONS: { label: string; value: number | null }[] = [
   { label: '12th position', value: 12 },
 ];
 
+const HANDS = 'Top three holes are your left hand, bottom three your right.';
+const DIAGRAM_KEY: Partial<Record<InstrumentId, string>> = {
+  clarinet: `${HANDS} The circle on the left is the left-thumb hole (on the back), with the register key above it.`,
+  flute: `${HANDS} The circle on the left is the left-thumb key; the small oval at the bottom right is the E♭ key, for your right little finger.`,
+  'alto-sax': `${HANDS} The oval on the left is the octave key, for your left thumb.`,
+  'tenor-sax': `${HANDS} The oval on the left is the octave key, for your left thumb.`,
+  trumpet: 'Valve 1 is the one nearest your mouth.',
+};
+
 function InstrumentPanelImpl({ def, concertKey, concertSymbol, layers, labelMode, registerId, focusFret, highlight, onRegister, onFocusFret, onPlay, reads, onReads }: Props) {
   const ctx = useMemo(() => writtenContext(def, concertKey, concertSymbol), [def, concertKey, concertSymbol]);
   const chord = useMemo(() => (ctx.symbol ? parseChord(ctx.symbol) : null), [ctx.symbol]);
@@ -45,6 +54,7 @@ function InstrumentPanelImpl({ def, concertKey, concertSymbol, layers, labelMode
   const register = registerOf(def, registerId);
   const placed = useMemo(() => placeInRange(toneSet.tones, register.low, register.high), [toneSet, register]);
   const clef = register.clef ?? def.clef;
+  const own = readsAs(def.id);
   const showWhy = chord && toneSet.chordScale && layers.includes('chordScale');
   const onPlayWritten = useCallback((written: number) => onPlay(soundingMidi(def, written)), [onPlay, def]);
 
@@ -54,10 +64,10 @@ function InstrumentPanelImpl({ def, concertKey, concertSymbol, layers, labelMode
         <div>
           <h2>
             {def.name}
-            {def.view === 'clarinet' && onReads ? (
-              <span className="seg reads-seg" role="group" aria-label="How you read the clarinet">
-                <button className={reads !== 'c' ? 'on' : ''} onClick={() => onReads('bb')} title="Read B♭ clarinet parts: the notes are written a whole step above what sounds">
-                  Read B♭
+            {own && onReads ? (
+              <span className="seg reads-seg" role="group" aria-label="How you read">
+                <button className={reads !== 'c' ? 'on' : ''} onClick={() => onReads('bb')} title={`Read ${own} parts, as printed for this instrument`}>
+                  Read {own}
                 </button>
                 <button className={reads === 'c' ? 'on' : ''} onClick={() => onReads('c')} title="Read concert pitch, like a guitar or piano chart. Every note shows the fingering that makes it sound.">
                   Read C
@@ -104,7 +114,8 @@ function InstrumentPanelImpl({ def, concertKey, concertSymbol, layers, labelMode
             clef={clef}
             rangeLow={register.low}
             rangeHigh={register.high}
-            fingerings={def.view === 'clarinet'}
+            fingerings={def.view === 'wind'}
+            inst={def.id}
             fingerShift={def.fingerShift}
             highlight={highlight === null ? null : highlight + def.transpose}
             onPlay={onPlayWritten}
@@ -114,9 +125,9 @@ function InstrumentPanelImpl({ def, concertKey, concertSymbol, layers, labelMode
         )}
       </div>
 
-      {def.view === 'clarinet' && placed.length > 0 && (
+      {def.view === 'wind' && placed.length > 0 && (
         <p className="diagram-key">
-          <b>Reading the diagrams:</b> filled = pressed. Top three holes are your left hand, bottom three your right. The circle on the left is the left-thumb hole (on the back), with the register key above it. Tap a note to hear it at concert pitch.
+          <b>Reading the diagrams:</b> filled = pressed. {DIAGRAM_KEY[def.id]} Tap a note to hear it at concert pitch.
         </p>
       )}
 

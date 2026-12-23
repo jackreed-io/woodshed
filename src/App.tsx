@@ -39,9 +39,9 @@ import { nearestShift, sliceChart, transposeChart } from './theory/arrange';
 import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
 import { PRESETS } from './data/presets';
-import { sightById, sightLevels, sightPieceOf, sightReading } from './theory/sightread';
+import { SightReads, sightById, sightLevels, sightPieceOf, sightReading } from './theory/sightread';
 import { changesChart, changesOf, nextInRotation, PROGRESSIONS } from './theory/changes';
-import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS, registerOf, ClarinetReads, instrumentDef } from './instruments/defs';
+import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS, readsAs, registerOf, ClarinetReads, instrumentDef, InstrumentDef } from './instruments/defs';
 import { writtenContext } from './instruments/transpose';
 import { locate, nextChange, parseChart, StyleId } from './theory/chart';
 import { buildExercise, LINE_KINDS, LineKind } from './theory/exercises';
@@ -85,6 +85,18 @@ const JAM_SONGS = ['jazz-blues-f', 'autumn-leaves', 'dorian-vamp', 'bye-bye-blac
 const ASK_AFTER = 40;
 const shareLoopOf = (l: [number, number] | null): [number, number] | null => (l ? [Math.min(...l), Math.max(...l)] : null);
 
+const CARD_PIC: Record<InstrumentId, PicName> = { clarinet: 'clarinet', flute: 'flute', 'alto-sax': 'sax', 'tenor-sax': 'sax', trumpet: 'trumpet', guitar: 'guitar', bass: 'bassguitar', piano: 'keysinst' };
+const CARD_WORDS: Record<InstrumentId, string> = {
+  clarinet: 'A fingering under every note.',
+  flute: 'A fingering under every note.',
+  'alto-sax': 'A fingering under every note.',
+  'tenor-sax': 'A fingering under every note.',
+  trumpet: 'The valves under every note.',
+  guitar: 'Chord shapes and the whole neck.',
+  bass: 'Roots, 5ths and walking lines.',
+  piano: 'Light-up keys for both hands.',
+};
+
 export function App() {
   const [settings, update] = useSettings();
   const parsed = useMemo(() => parseChart(settings.chartText), [settings.chartText]);
@@ -124,7 +136,8 @@ export function App() {
   const reads: ClarinetReads = settings.clarinetReads === 'c' ? 'c' : 'bb';
   const lead = instrumentDef(settings.instruments[0] ?? 'clarinet', reads);
   // Sight-reading pieces are worded for the way this player reads: a B♭ part, or concert pitch.
-  const sightWords = lead.transpose % 12 === 0 ? 'c' : 'bb';
+  const wordsFor = (d: InstrumentDef): SightReads => (d.transpose % 12 === 0 ? 'c' : d.transpose % 12 === 9 ? 'eb' : 'bb');
+  const sightWords = wordsFor(lead);
   const sightList = sightReading(sightWords);
   const leadRegister = registerOf(lead, settings.registers[lead.id]);
   const hasMelody = chart.melody.length > 0;
@@ -132,7 +145,7 @@ export function App() {
   // A tune written for another instrument is moved by octaves to where this one plays (worked out over the whole song, so a loop stays put).
   const tuneShift = useMemo(() => {
     if (settings.isDrill || !parsed.chart.melody.length) return 0;
-    const full = lead.id === 'clarinet' ? lead.registers : [leadRegister];
+    const full = lead.view === 'wind' ? lead.registers : [leadRegister];
     // the course keeps a guitar in one place: its tunes sit where its scales do, on the low strings
     if (running?.plan.courseDay && lead.id === 'guitar') return -12;
     return octaveShift(transposeChart(parsed.chart, settings.keyShift).melody, Math.min(...full.map((r) => r.low)) - lead.transpose, Math.max(...full.map((r) => r.high)) - lead.transpose);
@@ -307,7 +320,7 @@ export function App() {
   }, [band]);
 
   // The player's line, and the notes they tap, sound like their own instrument.
-  const voice: LeadVoice = lead.id === 'clarinet' || lead.id === 'guitar' || lead.id === 'bass' ? lead.id : 'piano';
+  const voice: LeadVoice = lead.id;
   useEffect(() => band.setLead(voice), [band, voice]);
 
   const togglePlay = async () => {
@@ -679,7 +692,7 @@ export function App() {
     { id: 'songs', label: 'Play a song', what: 'pick one, read it', pic: 'tune', go: () => goTab('play') },
     { id: 'read', label: 'Sight-read', what: 'a new piece', pic: 'sight', go: readNew },
     { id: 'scales', label: 'Scales', what: 'any key', pic: 'scale', go: () => goTab('practice') },
-    ...(lead.view === 'clarinet' ? [{ id: 'echo', label: 'Echo', what: 'hear it, copy it', pic: 'echo' as const, go: startEcho }] : [{ id: 'swaps', label: 'Chord swaps', what: 'richer every time', pic: 'changes' as const, go: startSwaps }]),
+    ...(lead.view === 'wind' ? [{ id: 'echo', label: 'Echo', what: 'hear it, copy it', pic: 'echo' as const, go: startEcho }] : [{ id: 'swaps', label: 'Chord swaps', what: 'richer every time', pic: 'changes' as const, go: startSwaps }]),
     { id: 'friends', label: 'With friends', what: 'on one screen', pic: 'tv', go: openJamRoom },
     { id: 'recordings', label: 'Recordings', what: 'play along', pic: 'recordings', go: () => goTab('listen') },
     { id: 'voicings', label: 'Rich chords', what: 'voicings to learn', pic: 'chords', go: () => goTab('harmony') },
@@ -748,24 +761,31 @@ export function App() {
           <h1>{settings.chosen ? 'Switch instrument' : 'Welcome to Woodshed'}</h1>
           <p className="welcome-sub">What are you playing today?</p>
           <div className="inst-cards">
-            {INSTRUMENT_ORDER.flatMap((id): { id: InstrumentId; r?: ClarinetReads }[] => (id === 'clarinet' ? [{ id, r: 'bb' }, { id, r: 'c' }] : [{ id }])).map(({ id, r }) => (
-              <button key={`${id}${r ?? ''}`} className={`inst-card ic-${id}${r === 'c' ? ' ic-clarinet-c' : ''}${settings.chosen && lead.id === id && (!r || r === reads) ? ' on' : ''}`} onClick={() => chooseInstrument(id, r)}>
-<span className="ic-glyph" aria-hidden="true">
-                  <Pic name={({ clarinet: 'clarinet', guitar: 'guitar', bass: 'bassguitar', piano: 'keysinst' } as const)[id as 'clarinet' | 'guitar' | 'bass' | 'piano'] ?? 'song'} />
-                </span>
-                <span className="ic-name">{instrumentDef(id, r).name}</span>
-                <span className="ic-what">
-                  {
-                    {
-                      clarinet: r === 'c' ? 'Read concert pitch, like a piano chart.' : 'A fingering under every note.',
-                      guitar: 'Chord shapes and the whole neck.',
-                      bass: 'Roots, 5ths and walking lines.',
-                      piano: 'Light-up keys for both hands.',
-                    }[id]
-                  }
-                </span>
-              </button>
-            ))}
+            {INSTRUMENT_ORDER.map((id) => {
+              const own = readsAs(id);
+              const on = settings.chosen && lead.id === id;
+              return (
+                <div key={id} className={`inst-card ic-${id}${on ? ' on' : ''}`}>
+                  <button className="ic-main" onClick={() => chooseInstrument(id)}>
+                    <span className="ic-glyph" aria-hidden="true">
+                      <Pic name={CARD_PIC[id]} />
+                    </span>
+                    <span className="ic-name">{INSTRUMENTS[id].name}</span>
+                    <span className="ic-what">{CARD_WORDS[id]}</span>
+                  </button>
+                  {own && (
+                    <span className="ic-reads" role="group" aria-label={`How you read the ${INSTRUMENTS[id].short.toLowerCase()}`}>
+                      <button className={on && reads === 'bb' ? 'on' : ''} onClick={() => chooseInstrument(id, 'bb')} title={`Read ${own} parts, as printed for this instrument`}>
+                        Read {own}
+                      </button>
+                      <button className={on && reads === 'c' ? 'on' : ''} onClick={() => chooseInstrument(id, 'c')} title="Read concert pitch, like a piano chart. Every note shows the fingering that makes it sound.">
+                        Read C
+                      </button>
+                    </span>
+                  )}
+                </div>
+              );
+            })}
           </div>
           {settings.chosen && (
             <button className="btn" onClick={() => setPicking(false)}>
@@ -801,7 +821,7 @@ export function App() {
   // Sight-reading pieces go on the stand as the tune, on a staff; the player can switch back to boxes.
   // ── Today's session (night clarinet) ──────────────────────────────────
   const loadSessionStep = (level: number, day: number, step: number, auto: boolean, routine: Routine = 'session') => {
-    const steps = routineSteps(routine, sightList, level, day, sightWords);
+    const steps = routineSteps(routine, sightList, level, day, sightWords === 'c' ? 'c' : 'bb');
     const st = steps[step];
     const jamFor = (play: 'tune' | 'free') => ({ ...settings.night.jam, play, notation: play === 'tune' ? ('staff' as const) : ('boxes' as const) });
     if (!st) {
@@ -822,12 +842,12 @@ export function App() {
     const s = settings.session;
     if (s) loadSessionStep(s.level, s.day, s.step + 1, true, s.routine ?? 'session');
   };
-  const sessionSteps = settings.session ? routineSteps(settings.session.routine ?? 'session', sightList, settings.session.level, settings.session.day, sightWords) : [];
+  const sessionSteps = settings.session ? routineSteps(settings.session.routine ?? 'session', sightList, settings.session.level, settings.session.day, sightWords === 'c' ? 'c' : 'bb') : [];
   const startWarmup = (level: number) => loadSessionStep(level, dayNumber(new Date()), 0, true, 'warmup');
   const session =
     lead.id === 'clarinet'
       ? {
-          plan: (level: number) => buildSession(sightList, level, dayNumber(new Date()), sightWords),
+          plan: (level: number) => buildSession(sightList, level, dayNumber(new Date()), sightWords === 'c' ? 'c' : 'bb'),
           level: settings.session?.level ?? settings.sessionLevel,
           at: settings.session ? settings.session.step : null,
           steps: sessionSteps,
@@ -835,7 +855,7 @@ export function App() {
           onStart: (level: number) => loadSessionStep(level, dayNumber(new Date()), 0, true),
           onWarmup: startWarmup,
           routine: settings.session?.routine ?? 'session',
-          warmups: (level: number) => routineSteps('warmup', sightList, level, dayNumber(new Date()), sightWords),
+          warmups: (level: number) => routineSteps('warmup', sightList, level, dayNumber(new Date()), sightWords === 'c' ? 'c' : 'bb'),
           onSkip: () => {
             band.stop();
             setPlaying(false);
@@ -851,7 +871,7 @@ export function App() {
 
   // Scale warm-up (night clarinet): a drill with note lengths, rests and looping, changed as it plays.
   const scaleWarmup =
-    lead.id === 'clarinet' ? (onStarted: () => void) => (
+    lead.view === 'wind' ? (onStarted: () => void) => (
       <ScaleWarmup
         drill={settings.drill}
         loop={settings.choruses === 0}
@@ -871,7 +891,7 @@ export function App() {
     ) : undefined;
 
   const sight =
-    lead.id === 'clarinet'
+    lead.view === 'wind'
       ? {
           pieces: sightList,
           levels: sightLevels(sightWords),
@@ -895,7 +915,7 @@ export function App() {
   /** Read the clarinet in B♭ or in C. A sight-reading piece on the stand is reworded to match (same music). */
   const setReads = (to: ClarinetReads) => {
     const on = settings.isDrill ? undefined : sightPieceOf(settings.chartText);
-    const text = on ? sightById(on.id, to)?.text : undefined;
+    const text = on ? sightById(on.id, wordsFor(instrumentDef(lead.id, to)))?.text : undefined;
     update({ clarinetReads: to, ...(text && text !== settings.chartText ? { chartText: text } : {}) });
   };
   const nightSong = settings.isDrill ? null : (
@@ -958,7 +978,7 @@ export function App() {
           stems={listening.stems}
           readsName={lead.transposingLabel ? `${lead.short} (${lead.transposingLabel})` : lead.short}
           readsTranspose={lead.transpose}
-          myPart={lead.id === 'clarinet' ? (reads === 'c' ? 'clarinet-c' : 'clarinet') : (['flute', 'violin', 'alto-sax', 'tenor-sax', 'trumpet'] as string[]).includes(lead.id) ? (lead.id as PartId) : 'keys'}
+          myPart={lead.id === 'clarinet' ? (reads === 'c' ? 'clarinet-c' : 'clarinet') : lead.view === 'wind' ? (lead.id as PartId) : 'keys'}
           onExit={() => setListening(null)}
           onDelete={() => {
             rememberRemoved(listening.id);
@@ -1019,7 +1039,7 @@ export function App() {
           scaleWarmup={scaleWarmup}
           echo={echo}
           reads={reads}
-          onReads={lead.id === 'clarinet' ? setReads : undefined}
+          onReads={readsAs(lead.id) ? setReads : undefined}
           onPickBar={(b) => selectSpan(b, 0)}
           onScrub={scrubTo}
           loopChart={nightLoop}
@@ -1099,7 +1119,7 @@ export function App() {
   const roomy = stage && size.w > 700 && size.h > size.w; // an iPad held upright: the scrolling music, and the page under it
   const showLane = partView !== 'sheet';
   const showSheet = roomy || partView === 'sheet' || (partView === 'both' && !stage);
-  const partBits = [isPiano ? (settings.hands === 'right' ? 'right hand' : settings.hands === 'left' ? 'left hand' : 'both hands') : null, isPiano && settings.pianoFingers ? 'finger numbers' : null, lead.view === 'clarinet' && settings.laneFingerings ? 'fingering under every note' : null, lead.transpose % 12 !== 0 && settings.concertGhost ? 'concert pitch faded' : null].filter(Boolean);
+  const partBits = [isPiano ? (settings.hands === 'right' ? 'right hand' : settings.hands === 'left' ? 'left hand' : 'both hands') : null, isPiano && settings.pianoFingers ? 'finger numbers' : null, lead.view === 'wind' && settings.laneFingerings ? 'fingering under every note' : null, lead.transpose % 12 !== 0 && settings.concertGhost ? 'concert pitch faded' : null].filter(Boolean);
   const partSummary = [partView === 'sheet' ? 'sheet music' : partView === 'both' ? 'moving staff and sheet music' : 'moving staff', ...partBits].join(' · ');
 
   const laneAndSheet = (
@@ -1121,7 +1141,7 @@ export function App() {
                 </button>
               ))}
             </div>
-            {lead.view === 'clarinet' && (
+            {lead.view === 'wind' && (
               <div className="read-set">
                 <button className={settings.laneFingerings ? 'on' : ''} aria-pressed={settings.laneFingerings} aria-label="Fingerings under the notes" title="Fingerings under the notes" onClick={() => update({ laneFingerings: !settings.laneFingerings })}>
                   <Pic name="fingering" />
@@ -1210,7 +1230,7 @@ export function App() {
             Finger numbers
           </label>
         )}
-        {lead.view === 'clarinet' && (
+        {lead.view === 'wind' && (
           <label className={`check${settings.laneFingerings ? ' on' : ''}`} title="Draw the fingering under every note in the lane">
             <input type="checkbox" checked={settings.laneFingerings} onChange={() => update({ laneFingerings: !settings.laneFingerings })} />
             Fingering under every note
@@ -1486,7 +1506,7 @@ export function App() {
                 key={id}
                 def={instrumentDef(id, reads)}
                 reads={reads}
-                onReads={id === 'clarinet' ? setReads : undefined}
+                onReads={readsAs(id) ? setReads : undefined}
                 concertKey={barKey}
                 concertSymbol={current.symbol}
                 layers={settings.layers}
@@ -1548,8 +1568,8 @@ export function App() {
             players={settings.jamPlayers?.length ? settings.jamPlayers : DEFAULT_SETTINGS.jamPlayers}
             song={songNow}
             keys={isPiano}
-            onEcho={lead.view === 'clarinet' ? startEcho : undefined}
-            onSwaps={lead.view === 'clarinet' ? undefined : startSwaps}
+            onEcho={lead.view === 'wind' ? startEcho : undefined}
+            onSwaps={lead.view === 'wind' ? undefined : startSwaps}
             onJam={() => startJam()}
             onSongs={() => {
               goTab('play');

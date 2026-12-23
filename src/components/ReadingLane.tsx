@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Glyph, RenderContext, Renderer, Stave } from 'vexflow';
-import { clarinetFingerings } from '../instruments/clarinetFingerings';
+import { windFingerings } from '../instruments/windFingerings';
 import { InstrumentDef } from '../instruments/defs';
 import { writtenContext } from '../instruments/transpose';
 import { Chart, totalBeats } from '../theory/chart';
@@ -8,7 +8,7 @@ import { beamGroups, Dur, DUR_BEATS, engraveBar, Piece } from '../theory/engrave
 import { keySignature, pretty, signatureAlter } from '../theory/keys';
 import { LineNote, noteAt } from '../theory/melody';
 import { INK } from '../theme';
-import { ClarinetDiagram } from './ClarinetDiagram';
+import { WindDiagram } from './WindDiagram';
 import { laneChords, laneNotes } from './laneNotes';
 import { useRoadDrag } from './roadDrag';
 
@@ -99,7 +99,7 @@ function ReadingLaneImpl({ chart, line, def, clef: clefOverride, getBeat, onNote
   const clef = clefOverride ?? def.clef;
   const bpb = chart.beatsPerBar;
   const total = totalBeats(chart);
-  const showFingers = fingerings && def.view === 'clarinet';
+  const showFingers = fingerings && def.view === 'wind';
   const showNames = help === 'names';
   const sig = useMemo(() => keySignature(writtenContext(def, chart.key, null).key), [def, chart.key]);
 
@@ -310,7 +310,7 @@ function ReadingLaneImpl({ chart, line, def, clef: clefOverride, getBeat, onNote
           for (let s = -2; s >= note.step; s -= 2) ledgers.push(s);
           for (let s = 10; s <= note.step; s += 2) ledgers.push(s);
           const mine = Math.min(fingerW, fw(px, music.room[q.note]));
-          const f = q.first && showFingers && x - lastFinger >= mine + 1 ? clarinetFingerings(note.written + (def.fingerShift ?? 0))[0] : undefined;
+          const f = q.first && showFingers && x - lastFinger >= mine + 1 ? windFingerings(def.id, note.written + (def.fingerShift ?? 0))[0] : undefined;
           if (f) lastFinger = x;
           const flag = !beam && FLAGS[q.p.dur];
           const tieTo = x + DUR_BEATS[q.p.dur] * px * (q.p.triplet ? 2 / 3 : 1) - HEAD - 1;
@@ -340,7 +340,7 @@ function ReadingLaneImpl({ chart, line, def, clef: clefOverride, getBeat, onNote
                   </text>
                 </g>
               )}
-              {f && <ClarinetDiagram fingering={f} width={mine} x={x - mine / 2} y={fingerY} />}
+              {f && <WindDiagram fingering={f} width={mine} x={x - mine / 2} y={fingerY} />}
             </g>
           );
         })}

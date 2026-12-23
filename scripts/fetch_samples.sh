@@ -14,11 +14,15 @@ for n in E1 G1 Bb1 Db2 E2 G2 Bb2 Db3 E3 G3 Bb3; do curl -sf -o bass/$n.mp3 $F/$n
 D=https://raw.githubusercontent.com/paulrosen/midi-js-soundfonts/gh-pages/MusyngKite/percussion-mp3
 for n in C2 Db2 D2 Gb2 Ab2 Bb2 Db3 Eb3 F3; do curl -sf -o drums/$n.mp3 $D/$n.mp3; done
 
-# Clarinet and jazz guitar for the player's own line: Musyng Kite (CC-BY-SA 3.0), via gleitz. Changes made: mixed to mono,
-# levels matched, and the clarinet's held part looped out to 8 seconds (scripts/make_lead_samples.py; needs ffmpeg and numpy).
+# Clarinet, flute, saxes, trumpet and jazz guitar for the player's own line: Musyng Kite (CC-BY-SA 3.0), via gleitz. Changes made: mixed to mono,
+# levels matched, and the horns' held part looped out to 8 seconds (scripts/make_lead_samples.py; needs ffmpeg and numpy).
 M=https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/gh-pages/MusyngKite
 T=$(mktemp -d)
 for n in D3 F3 Ab3 B3 D4 F4 Ab4 B4 D5 F5 Ab5 C6; do curl -sf -o "$T/cl-$n.mp3" $M/clarinet-mp3/$n.mp3; done
+for n in C4 Eb4 Gb4 A4 C5 Eb5 Gb5 A5 C6 Eb6; do curl -sf -o "$T/fl-$n.mp3" $M/flute-mp3/$n.mp3; done
+for n in Db3 E3 G3 Bb3 Db4 E4 G4 Bb4 Db5 E5; do curl -sf -o "$T/as-$n.mp3" $M/alto_sax-mp3/$n.mp3; done
+for n in Ab2 B2 D3 F3 Ab3 B3 D4 F4 Ab4 C5; do curl -sf -o "$T/ts-$n.mp3" $M/tenor_sax-mp3/$n.mp3; done
+for n in E3 G3 Bb3 Db4 E4 G4 Bb4 Db5 E5 G5; do curl -sf -o "$T/tp-$n.mp3" $M/trumpet-mp3/$n.mp3; done
 for n in E2 Ab2 C3 E3 Ab3 C4 E4 Ab4 C5 E5; do curl -sf -o "$T/gt-$n.mp3" $M/electric_guitar_jazz-mp3/$n.mp3; done
 HERE=$(pwd); SCRIPT="$HERE/../../scripts/make_lead_samples.py"
-(cd "$T" && python3 "$SCRIPT"); mkdir -p clarinet guitar; cp "$T"/out/clarinet/*.mp3 clarinet/; cp "$T"/out/guitar/*.mp3 guitar/
+(cd "$T" && python3 "$SCRIPT"); for d in clarinet flute alto-sax tenor-sax trumpet guitar; do mkdir -p $d; cp "$T"/out/$d/*.mp3 $d/; done

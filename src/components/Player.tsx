@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Renderer, Stave } from 'vexflow';
 import { Note } from 'tonal';
-import { clarinetFingerings } from '../instruments/clarinetFingerings';
+import { windFingerings } from '../instruments/windFingerings';
 import { InstrumentDef } from '../instruments/defs';
 import { Chart, totalBeats } from '../theory/chart';
 import { parseChord } from '../theory/chords';
@@ -9,7 +9,7 @@ import { Key, mod12, octaveForSpelling, pretty, spellPcInKey } from '../theory/k
 import { buildToneSet } from '../theory/layers';
 import { LineNote, noteAt } from '../theory/melody';
 import { INK } from '../theme';
-import { ClarinetDiagram, extraKeyWords } from './ClarinetDiagram';
+import { WindDiagram, windWords } from './WindDiagram';
 import { laneChords, laneNotes, LETTER_STEPS, staffBottom, symbolAt } from './laneNotes';
 
 interface Props {
@@ -72,7 +72,7 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, clef: clefOverri
   const width = outerWidth / zoom;
   const [active, setActive] = useState(-1);
   const [, setBeatTick] = useState(0);
-  const showFingers = fingerRow && def.view === 'clarinet';
+  const showFingers = fingerRow && def.view === 'wind';
   const total = totalBeats(chart);
   const px = size === 'stage' ? 78 : width < 560 ? 54 : 66;
   const nowX = Math.max(GUTTER + 34, Math.round(width * 0.24));
@@ -248,8 +248,8 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, clef: clefOverri
                         const abs = k * total * px + x;
                         if (abs - lastFingerX < fingerW + 1) return null;
                         lastFingerX = abs;
-                        const f = clarinetFingerings(n.written + (def.fingerShift ?? 0))[0];
-                        return f ? <ClarinetDiagram fingering={f} width={fingerW} x={x - 2} y={fingerY} /> : null;
+                        const f = windFingerings(def.id, n.written + (def.fingerShift ?? 0))[0];
+                        return f ? <WindDiagram fingering={f} width={fingerW} x={x - 2} y={fingerY} /> : null;
                       })()}
                       {ledger(n, x)}
                       <rect x={x} y={n.y - 5} width={w} height={10} rx={5} fill={n.color} opacity={on ? 1 : 0.9} stroke={on ? INK : 'none'} strokeWidth={on ? 2 : 0} />
@@ -298,7 +298,7 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, clef: clefOverri
       />
       <div className="nownext" style={{ ['--nn' as string]: panelScale * (size === 'stage' ? 1.6 : 1) }}>
         {[{ label: 'Play now', n: current }, { label: 'Next', n: upcoming }].map(({ label, n }) => {
-          const fingering = n && def.view === 'clarinet' ? clarinetFingerings(n.written + (def.fingerShift ?? 0))[0] : undefined;
+          const fingering = n && def.view === 'wind' ? windFingerings(def.id, n.written + (def.fingerShift ?? 0))[0] : undefined;
           return (
             <div key={label} className={`nn${label === 'Next' ? ' nn-next' : ''}`}>
               <span className="nn-label">{label}</span>
@@ -322,8 +322,8 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, clef: clefOverri
                   {n.ghostName && <span className="nn-concert">sounds {pretty(n.ghostName)}</span>}
                   {fingering && (
                     <>
-                      <ClarinetDiagram fingering={fingering} width={(label === 'Next' ? 40 : 54) * panelScale * (size === 'stage' ? 1.6 : 1)} />
-                      <span className="key-words">{extraKeyWords(fingering).join(' + ') || ' '}</span>
+                      <WindDiagram fingering={fingering} width={(label === 'Next' ? 40 : 54) * panelScale * (size === 'stage' ? 1.6 : 1)} />
+                      <span className="key-words">{windWords(fingering).join(' + ') || ' '}</span>
                     </>
                   )}
                 </>

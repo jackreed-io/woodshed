@@ -71,7 +71,9 @@ export function degreesToNotes(line: string, key: string, one: number): string {
 }
 
 /** How the pieces are worded: for a B♭ clarinet reading its own part, or for anyone reading concert pitch. */
-export type SightReads = 'bb' | 'c';
+export type SightReads = 'bb' | 'c' | 'eb';
+/** Half steps from the note a B♭ clarinet reads to the note this player reads. */
+const WORD_SHIFT: Record<SightReads, number> = { bb: 0, c: -2, eb: 7 };
 
 /**
  * Note names in titles and hints are written in braces as the B♭ clarinet reads
@@ -79,7 +81,7 @@ export type SightReads = 'bb' | 'c';
  * step lower, which is what the same fingering sounds.
  */
 export function noteWords(text: string, reads: SightReads): string {
-  return text.replace(/\{([A-G][b#]?)\}/g, (_, name: string) => pretty(reads === 'bb' ? name : tonicFor(pcOf(name) - 2, 'major')));
+  return text.replace(/\{([A-G][b#]?)\}/g, (_, name: string) => pretty(WORD_SHIFT[reads] ? tonicFor(((pcOf(name) + WORD_SHIFT[reads]) % 12 + 12) % 12, 'major') : name));
 }
 
 function build(s: Spec, reads: SightReads): SightPiece {
@@ -640,7 +642,7 @@ for (const m of MORE) SPECS.push(m);
 // stable: within a level, the earlier pieces keep their places
 SPECS.sort((a, b) => a.level - b.level);
 
-const LISTS: Record<SightReads, SightPiece[]> = { bb: SPECS.map((s) => build(s, 'bb')), c: SPECS.map((s) => build(s, 'c')) };
+const LISTS: Record<SightReads, SightPiece[]> = { bb: SPECS.map((s) => build(s, 'bb')), c: SPECS.map((s) => build(s, 'c')), eb: SPECS.map((s) => build(s, 'eb')) };
 
 /** The pieces as a B♭ clarinet reads them (the levels are checked against these). */
 export const SIGHT_READING: SightPiece[] = LISTS.bb;
@@ -651,7 +653,7 @@ export const sightLevels = (reads: SightReads): Record<number, string> => Object
 export const SIGHT_LEVELS = sightLevels('bb');
 
 /** The piece this chart text is (in either wording), if it is one of them. */
-export const sightPieceOf = (chartText: string): SightPiece | undefined => LISTS.bb.find((x) => x.text === chartText) ?? LISTS.c.find((x) => x.text === chartText) ?? newPieceOf(chartText);
+export const sightPieceOf = (chartText: string): SightPiece | undefined => LISTS.bb.find((x) => x.text === chartText) ?? LISTS.c.find((x) => x.text === chartText) ?? LISTS.eb.find((x) => x.text === chartText) ?? newPieceOf(chartText);
 
 // ── New pieces, made fresh at each level ───────────────────────────────
 //

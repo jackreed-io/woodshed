@@ -1,4 +1,6 @@
-export type InstrumentId = 'clarinet' | 'guitar' | 'bass' | 'piano';
+export type InstrumentId = 'clarinet' | 'flute' | 'alto-sax' | 'tenor-sax' | 'trumpet' | 'guitar' | 'bass' | 'piano';
+/** The instruments you blow: one note at a time, each with a fingering. */
+export type WindId = 'clarinet' | 'flute' | 'alto-sax' | 'tenor-sax' | 'trumpet';
 
 export interface Register {
   id: string;
@@ -27,13 +29,19 @@ export interface InstrumentDef {
    */
   fingerShift?: number;
   clef: 'treble' | 'bass';
-  view: 'clarinet' | 'fretboard' | 'keyboard';
+  view: 'wind' | 'fretboard' | 'keyboard';
   registers: Register[];
   defaultRegister: string;
   /** Open strings as sounding MIDI numbers, lowest string first. */
   strings?: number[];
   frets?: number;
 }
+
+const SHARPS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const nameOf = (midi: number) => `${SHARPS[midi % 12]}${Math.floor(midi / 12) - 1}`;
+/** A stretch of the instrument, named by its lowest and highest note as read. */
+const reg = (id: string, words: string, low: number, high: number): Register => ({ id, label: `${words} (${nameOf(low)}–${nameOf(high)})`, low, high });
+const SAX_REGISTERS = [reg('mid', 'Middle', 62, 84), reg('low', 'Low', 58, 73), reg('high', 'High', 74, 89), reg('full', 'Full range', 58, 89)];
 
 export const INSTRUMENTS: Record<InstrumentId, InstrumentDef> = {
   clarinet: {
@@ -43,7 +51,7 @@ export const INSTRUMENTS: Record<InstrumentId, InstrumentDef> = {
     transpose: 2,
     transposingLabel: 'in B♭',
     clef: 'treble',
-    view: 'clarinet',
+    view: 'wind',
     registers: [
       { id: 'low', label: 'Low register · chalumeau (E3–B♭4)', low: 52, high: 70 },
       { id: 'mid', label: 'Middle register · clarion (B4–C6)', low: 71, high: 84 },
@@ -52,6 +60,49 @@ export const INSTRUMENTS: Record<InstrumentId, InstrumentDef> = {
       { id: 'full', label: 'Full range (E3–G6)', low: 52, high: 91 },
     ],
     defaultRegister: 'low',
+  },
+  flute: {
+    id: 'flute',
+    name: 'Flute',
+    short: 'Flute',
+    transpose: 0,
+    clef: 'treble',
+    view: 'wind',
+    registers: [reg('mid', 'Middle', 62, 86), reg('low', 'Low', 60, 74), reg('high', 'High', 74, 91), reg('full', 'Full range', 60, 91)],
+    defaultRegister: 'mid',
+  },
+  'alto-sax': {
+    id: 'alto-sax',
+    name: 'Alto sax',
+    short: 'Alto sax',
+    transpose: 9,
+    transposingLabel: 'in E♭',
+    clef: 'treble',
+    view: 'wind',
+    registers: SAX_REGISTERS,
+    defaultRegister: 'mid',
+  },
+  'tenor-sax': {
+    id: 'tenor-sax',
+    name: 'Tenor sax',
+    short: 'Tenor sax',
+    transpose: 14,
+    transposingLabel: 'in B♭',
+    clef: 'treble',
+    view: 'wind',
+    registers: SAX_REGISTERS,
+    defaultRegister: 'mid',
+  },
+  trumpet: {
+    id: 'trumpet',
+    name: 'Trumpet',
+    short: 'Trumpet',
+    transpose: 2,
+    transposingLabel: 'in B♭',
+    clef: 'treble',
+    view: 'wind',
+    registers: [reg('mid', 'Middle', 60, 79), reg('low', 'Low', 54, 67), reg('high', 'High', 72, 84), reg('full', 'Full range', 54, 84)],
+    defaultRegister: 'mid',
   },
   guitar: {
     id: 'guitar',
@@ -120,14 +171,38 @@ export const CLARINET_IN_C: InstrumentDef = {
   ],
 };
 
+/** How a horn player reads: their own part ('bb', whatever key the horn is in) or concert pitch. Kept under its first name so saved settings still work. */
 export type ClarinetReads = 'bb' | 'c';
 
-/** The definition to use for an instrument, given how the player has chosen to read the clarinet. */
-export function instrumentDef(id: InstrumentId, clarinetReads: ClarinetReads = 'bb'): InstrumentDef {
-  return id === 'clarinet' && clarinetReads === 'c' ? CLARINET_IN_C : INSTRUMENTS[id];
+/**
+ * Any horn that isn't in C, learned as if it were: the page says what sounds,
+ * and each note shows the fingering that makes it. A tenor sax sounds an octave
+ * (and a step) below its part, so its page stays an octave up, on the staff.
+ */
+function readInC(def: InstrumentDef): InstrumentDef {
+  if (def.id === 'clarinet') return CLARINET_IN_C;
+  const octaves = def.transpose >= 12 ? 12 : 0;
+  const shift = def.transpose - octaves;
+  return {
+    ...def,
+    name: `${def.name}, read in C`,
+    transpose: octaves,
+    transposingLabel: undefined,
+    fingerShift: shift,
+    registers: def.registers.map((r) => reg(r.id, r.label.replace(/ \(.*$/, ''), r.low - shift, r.high - shift)),
+  };
+}
+const IN_C = Object.fromEntries(Object.values(INSTRUMENTS).filter((d) => d.view === 'wind' && d.transpose).map((d) => [d.id, readInC(d)])) as Partial<Record<InstrumentId, InstrumentDef>>;
+
+/** Whether a player of this instrument can choose between its own part and concert pitch, and the note its part is "in". */
+export const readsAs = (id: InstrumentId): string | undefined => (IN_C[id] ? INSTRUMENTS[id].transposingLabel?.replace('in ', '') : undefined);
+
+/** The definition to use for an instrument, given how the player has chosen to read ('bb' = the instrument's own part, 'c' = concert pitch). */
+export function instrumentDef(id: InstrumentId, reads: ClarinetReads = 'bb'): InstrumentDef {
+  return (reads === 'c' && IN_C[id]) || INSTRUMENTS[id];
 }
 
-export const INSTRUMENT_ORDER: InstrumentId[] = ['clarinet', 'guitar', 'bass', 'piano'];
+export const INSTRUMENT_ORDER: InstrumentId[] = ['clarinet', 'flute', 'alto-sax', 'tenor-sax', 'trumpet', 'guitar', 'bass', 'piano'];
 
 export function registerOf(def: InstrumentDef, id: string | undefined): Register {
   return def.registers.find((r) => r.id === id) ?? def.registers.find((r) => r.id === def.defaultRegister)!;

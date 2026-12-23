@@ -1,3 +1,4 @@
+import { InstrumentId } from '../instruments/defs';
 import { dayNumber } from './session';
 import { dueItems, Item, Ref, refId } from './progress';
 
@@ -9,7 +10,9 @@ import { dueItems, Item, Ref, refId } from './progress';
  * their own record: a scale, something that is due back, and something to enjoy.
  * Pure: the app turns each step into music and plays it.
  */
-export type PlanInst = 'clarinet' | 'guitar' | 'bass' | 'piano';
+export type PlanInst = InstrumentId;
+/** Written = concert + this, for a horn reading its own part. */
+const HORN: Partial<Record<PlanInst, number>> = { clarinet: 2, 'alto-sax': 9, 'tenor-sax': 2, trumpet: 2 };
 export type Help = 'names' | 'colour' | 'plain';
 export interface PlanStep {
   id: string;
@@ -32,12 +35,15 @@ export interface Plan {
 
 export const COURSE_DAYS = 10;
 
-/** The course tunes are written in concert B♭ (a clarinet's C). Keys play them in C, guitar and bass in open G. */
-export const COURSE_SHIFT: Record<PlanInst, number> = { clarinet: 0, piano: 2, guitar: -3, bass: -3 };
+/** The course tunes are written in concert B♭ (a clarinet's C, and a trumpet's and a tenor's). Alto plays them in its own C, flute and keys in C, guitar and bass in open G. */
+export const COURSE_SHIFT: Record<PlanInst, number> = { clarinet: 0, trumpet: 0, 'tenor-sax': 0, 'alto-sax': 5, flute: 2, piano: 2, guitar: -3, bass: -3 };
 /** Jam songs, moved to a friendly key: concert B♭ for a clarinet, C for keys; guitar and bass play them where they are. */
-const JAM_SHIFT: Record<string, Partial<Record<PlanInst, number>>> = { 'one-chord-e': { clarinet: 6, piano: -4 }, 'pop-axis': { clarinet: 3, piano: 5 } };
+const JAM_SHIFT: Record<string, Partial<Record<PlanInst, number>>> = {
+  'one-chord-e': { clarinet: 6, trumpet: 6, 'tenor-sax': 6, 'alto-sax': -1, flute: -4, piano: -4 },
+  'pop-axis': { clarinet: 3, trumpet: 3, 'tenor-sax': 3, 'alto-sax': -4, flute: 5, piano: 5 },
+};
 /** The same home note, as the player reads it: where the course's scales start. */
-const courseTonic = (inst: PlanInst, readsInC: boolean) => (inst === 'piano' ? 0 : inst === 'clarinet' ? (readsInC ? 10 : 0) : 7);
+const courseTonic = (inst: PlanInst, readsInC: boolean) => (10 + COURSE_SHIFT[inst] + (readsInC ? 0 : HORN[inst] ?? 0) + 12) % 12;
 
 interface Day {
   title: string;
@@ -100,6 +106,10 @@ export function coursePlan(day: number, p: PlanInput): Plan {
 /** Scale keys as read, in the order they are met: the easy ones for each instrument first. */
 const KEYS: Record<PlanInst, number[]> = {
   clarinet: [0, 7, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
+  flute: [0, 7, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
+  'alto-sax': [0, 7, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
+  'tenor-sax': [0, 7, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
+  trumpet: [0, 7, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
   piano: [0, 7, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
   guitar: [7, 0, 2, 9, 4, 5, 10, 11, 3, 6, 8, 1],
   bass: [7, 0, 2, 9, 4, 5, 10, 11, 3, 6, 8, 1],
@@ -117,7 +127,7 @@ export function everydayPlan(p: PlanInput): Plan {
   const tempoOf = (ref: Ref) => p.items.find((x) => x.id === refId(p.inst, ref))?.next ?? null;
 
   const dueDrill = due.find((x) => x.ref.kind === 'drill');
-  const keys = KEYS[p.inst].slice(0, 2 + level * 2).map((pc) => (p.inst === 'clarinet' && p.readsInC ? (pc + 10) % 12 : pc));
+  const keys = KEYS[p.inst].slice(0, 2 + level * 2).map((pc) => (p.readsInC ? (pc - (HORN[p.inst] ?? 0) + 12) % 12 : pc));
   const mats = SCALES.slice(0, level < 2 ? 1 : level * 2 - 1);
   // the next scale never rated yet, walking the keys first and the kinds of scale after
   const fresh = mats.flatMap((m) => keys.map((k) => drillRef(m, k, level >= 2 ? 8 : 4, level >= 4 ? '2' : '1'))).find((r) => tempoOf(r) === null);
