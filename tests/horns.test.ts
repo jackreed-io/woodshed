@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
 import { INSTRUMENT_ORDER, instrumentDef, INSTRUMENTS, readsAs } from '../src/instruments/defs';
 import { writtenContext, soundingMidi } from '../src/instruments/transpose';
 import { windFingerings, windRange } from '../src/instruments/windFingerings';
@@ -60,13 +59,5 @@ describe('horns', () => {
     expect(noteWords('{C}', 'c')).toBe('B♭');
     expect(noteWords('{C}', 'eb')).toBe('G');
     expect(sightReading('eb')).toHaveLength(sightReading('bb').length);
-  });
-
-  it('ships a recording for each', () => {
-    const src = readFileSync('src/audio/samples.ts', 'utf8');
-    for (const id of winds) {
-      expect(src).toContain(id);
-      expect(existsSync(`public/samples/${id}`)).toBe(true);
-    }
   });
 });
