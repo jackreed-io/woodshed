@@ -5,6 +5,8 @@ export interface RoadDragOptions {
   axis: 'x' | 'y';
   /** Beats shown between the play line and the far edge. */
   lookahead: number;
+  /** Exactly how many pixels a beat is, where the view knows it. */
+  ppb?: number;
   playing: boolean;
   getBeat: () => number;
   /** A drag while paused moves the music: the beat now under the play line, and `done` once let go. */
@@ -68,7 +70,7 @@ export function useRoadDrag(el: RefObject<HTMLElement | null>, o: RoadDragOption
       }
       if (dragging) {
         e.preventDefault();
-        last = dragBeat(start.beat, dx, dy, s.axis, pxPerBeat(s.axis, node.clientWidth, node.clientHeight, s.lookahead));
+        last = dragBeat(start.beat, dx, dy, s.axis, s.ppb ?? pxPerBeat(s.axis, node.clientWidth, node.clientHeight, s.lookahead));
         s.onScrub?.(last, false);
       }
     };

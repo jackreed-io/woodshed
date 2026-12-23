@@ -2,6 +2,26 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.54 — Full screen for reading music (22 Dec 2026)
+
+Jack: full screen for a sideways iPad, more of the music coming at the line, fingerings only under the notes, and "we ultimately want to get people looking into reading music".
+
+- **One wide line of printed music.** Full screen now uses the whole width: about four bars are coming at the play line on an iPad on its side. The *Play now* / *Next* panel is gone, because the fingering under each note already says it.
+- **Real notation, not bars.** Noteheads, stems, beams, rests, ties, sharps and flats, with the clef, key and time at the left. It is the same music the sheet view prints.
+- **Three steps towards reading**, as pictures along the top: *names and colours*, *colours only*, *just notes*. Start with help and take it away.
+- **Fingerings on or off**, one tap. Turn them off to test yourself.
+- **Small note / big note**: show more music, or bigger notes. It remembers.
+- **Tap the music to play or pause; drag it while paused to look ahead.**
+- The note you're on is lit, with its name and fingering.
+- **Upright**, the page of sheet music sits underneath. Guitar and bass keep the neck below the music, and keys keep the keyboard, with finger numbers under each note.
+
+![iPad on its side: names, colours and fingerings](screenshots/v54-ipad-names.png)
+![Just notes, with fingerings](screenshots/v54-ipad-plain.png)
+![Rests, beams and ties](screenshots/v54-ipad-blues.png)
+![Keys, with finger numbers](screenshots/v54-ipad-keys.png)
+![Upright iPad](screenshots/v54-ipad-upright.png)
+![A phone on its side](screenshots/v54-phone-sideways.png)
+
 ## v0.53 — Real instruments from the first note (22 Dec 2026)
 
 Jack: "The default sound should be like real band instruments", not a wave sound.

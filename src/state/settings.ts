@@ -70,6 +70,9 @@ export interface Settings {
   lineKind: LineKind;
   /** Show faded concert-pitch chords and notes in the lane (transposing instruments only). */
   concertGhost: boolean;
+  /** Full screen: how much help the notes give, and how much music shows (1 = normal, higher = more). */
+  readHelp: 'names' | 'colour' | 'plain';
+  readMore: number;
   /** Drill builder choices, and whether the current chart was generated from them. */
   drill: DrillOptions;
   isDrill: boolean;
@@ -140,6 +143,8 @@ export const DEFAULT_SETTINGS: Settings = {
   keyNumerals: true,
   lineKind: 'melody',
   concertGhost: true,
+  readHelp: 'names',
+  readMore: 1,
   drill: DEFAULT_DRILL,
   isDrill: false,
   laneFingerings: true,

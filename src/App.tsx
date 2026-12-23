@@ -13,6 +13,7 @@ import { JamRoom } from './components/JamRoom';
 import { JamTab } from './components/JamTab';
 import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
+import { ReadingLane } from './components/ReadingLane';
 import { ShareSheet, SongPicker } from './components/SongPicker';
 import { Pic, PicName, Tile, Tiles } from './components/Pics';
 import { importSongs, library, playedSong, starSong, useLibrary } from './state/libraryStore';
@@ -132,6 +133,13 @@ export function App() {
   const [lineIdx, setLineIdx] = useState(-1);
   const lineNote = lineIdx >= 0 && lineIdx < laneLine.length ? laneLine[lineIdx].midi : null;
   const [stage, setStage] = useState(false);
+  // the window's shape, for the full-screen view (an iPad turned on its side gets one wide line of music)
+  const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
+  useEffect(() => {
+    const on = () => setSize({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
 
   // The audio callbacks read the latest state through this ref.
   // ── Night Keys: the piano voicing highway ─────────────────────────────
@@ -858,9 +866,9 @@ export function App() {
 
   const partView = settings.partView === 'sheet' || settings.partView === 'both' ? settings.partView : 'lane';
   // full screen shows everything where there is room; a phone keeps to what the player chose
-  const roomy = stage && window.innerWidth > 700;
-  const showLane = roomy || partView !== 'sheet';
-  const showSheet = roomy || partView !== 'lane';
+  const roomy = stage && size.w > 700 && size.h > size.w; // an iPad held upright: the scrolling music, and the page under it
+  const showLane = partView !== 'sheet';
+  const showSheet = roomy || partView === 'sheet' || (partView === 'both' && !stage);
   const partBits = [isPiano ? (settings.hands === 'right' ? 'right hand' : settings.hands === 'left' ? 'left hand' : 'both hands') : null, isPiano && settings.pianoFingers ? 'finger numbers' : null, lead.view === 'clarinet' && settings.laneFingerings ? 'fingering under every note' : null, lead.transpose % 12 !== 0 && settings.concertGhost ? 'concert pitch faded' : null].filter(Boolean);
   const partSummary = [partView === 'sheet' ? 'sheet music' : partView === 'both' ? 'moving staff and sheet music' : 'moving staff', ...partBits].join(' · ');
 
@@ -868,8 +876,40 @@ export function App() {
     <section className="panel play-panel">
       <div className="panel-head">
         <h2>{tab === 'practice' ? 'Your drill' : 'Play your part'}</h2>
+        {stage && showLane && (
+          <div className="read-tools">
+            <div className="read-set" role="group" aria-label="How much help the notes give">
+              {(
+                [
+                  ['names', 'Names', 'Every note named and coloured by its job in the chord'],
+                  ['colour', 'Colours', 'The same music without the names: read the note, the colour is a hint'],
+                  ['plain', 'Just notes', 'Plain printed music'],
+                ] as const
+              ).map(([id, name, why]) => (
+                <button key={id} className={settings.readHelp === id ? 'on' : ''} aria-pressed={settings.readHelp === id} aria-label={name} title={why} onClick={() => update({ readHelp: id })}>
+                  <Pic name={`read-${id}`} />
+                </button>
+              ))}
+            </div>
+            {lead.view === 'clarinet' && (
+              <div className="read-set">
+                <button className={settings.laneFingerings ? 'on' : ''} aria-pressed={settings.laneFingerings} aria-label="Fingerings under the notes" title="Fingerings under the notes" onClick={() => update({ laneFingerings: !settings.laneFingerings })}>
+                  <Pic name="fingering" />
+                </button>
+              </div>
+            )}
+            <div className="read-set" role="group" aria-label="How much music shows">
+              <button className="read-size small" aria-label="More music" title="Smaller notes, more music" disabled={settings.readMore >= 2} onClick={() => update({ readMore: Math.min(2, Math.round((settings.readMore + 0.2) * 10) / 10) })}>
+                ♪
+              </button>
+              <button className="read-size big" aria-label="Bigger notes" title="Bigger notes" disabled={settings.readMore <= 0.6} onClick={() => update({ readMore: Math.max(0.6, Math.round((settings.readMore - 0.2) * 10) / 10) })}>
+                ♪
+              </button>
+            </div>
+          </div>
+        )}
         <button className="btn stage-btn" onClick={stage ? leaveStage : enterStage} title="Space bar plays and stops">
-          {stage ? 'Exit full screen' : <>⛶<span className="nb-label"> Full screen</span></>}
+          {stage ? <>✕<span className="nb-label"> Exit</span></> : <>⛶<span className="nb-label"> Full screen</span></>}
         </button>
       </div>
       {tab === 'practice' && <DrillBar options={settings.drill} def={lead} active={settings.isDrill} onChange={(drill) => update({ drill })} onStart={startDrill} />}
@@ -890,9 +930,14 @@ export function App() {
           )}
         />
       )}
-      {showLane && (
+      {showLane && stage && (
       <div className="paper lane-paper">
-        <Player chart={chart} line={laneLine} def={lead} clef={hands === 'left' ? 'bass' : undefined} fingers={laneFingers} hand={hands === 'left' ? 'L' : 'R'} getBeat={getBeat} onNote={setLineIdx} ghost={settings.concertGhost} size={roomy ? 'stage' : 'normal'} fingerRow={settings.laneFingerings} panelScale={settings.fingerScale} onPanelScale={onPanelScale} />
+        <ReadingLane chart={chart} line={laneLine} def={lead} clef={hands === 'left' ? 'bass' : undefined} fingers={laneFingers} getBeat={getBeat} onNote={setLineIdx} help={settings.readHelp} fingerings={settings.laneFingerings} more={settings.readMore} playing={playing} onTap={() => void togglePlay()} onScrub={scrubTo} />
+      </div>
+      )}
+      {showLane && !stage && (
+      <div className="paper lane-paper">
+        <Player chart={chart} line={laneLine} def={lead} clef={hands === 'left' ? 'bass' : undefined} fingers={laneFingers} hand={hands === 'left' ? 'L' : 'R'} getBeat={getBeat} onNote={setLineIdx} ghost={settings.concertGhost} fingerRow={settings.laneFingerings} panelScale={settings.fingerScale} onPanelScale={onPanelScale} />
       </div>
       )}
       {stage && lead.view === 'keyboard' && (

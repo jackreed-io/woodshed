@@ -384,6 +384,40 @@ const PICS = {
   'c-colours': beads(['1', '3', '5', '7', '9', '11', '13'], ['9', '11', '13']),
   'k-names': pill('F♯'),
   'k-degrees': pill('3'),
+  'read-names': (
+    <>
+      {staff(4, 5)}
+      {note(16, 19, jobColor('1'))}
+      {note(48, 14, jobColor('3'))}
+      {label(16, 38, 'G', 11)}
+      {label(48, 38, 'B', 11)}
+    </>
+  ),
+  'read-colour': (
+    <>
+      {staff()}
+      {note(16, 25, jobColor('1'))}
+      {note(32, 20, jobColor('3'))}
+      {note(48, 15, jobColor('5'))}
+    </>
+  ),
+  'read-plain': (
+    <>
+      {staff()}
+      {note(16, 25)}
+      {note(32, 20)}
+      {note(48, 15)}
+    </>
+  ),
+  fingering: (
+    <>
+      {[6, 13, 20].map((y) => dot(32, y, 2.9, F, y))}
+      <path d="M25 25H39" {...S} strokeWidth={1.6} />
+      {[30, 37].map((y) => (
+        <circle key={y} cx={32} cy={y} r={2.5} {...S} strokeWidth={1.5} />
+      ))}
+    </>
+  ),
   hidden: (
     <>
       <g opacity={0.35}>{staff()}{note(24, 22.5)}{note(40, 20)}</g>

@@ -3,14 +3,14 @@ import { Renderer, Stave } from 'vexflow';
 import { Note } from 'tonal';
 import { clarinetFingerings } from '../instruments/clarinetFingerings';
 import { InstrumentDef } from '../instruments/defs';
-import { writtenContext } from '../instruments/transpose';
 import { Chart, totalBeats } from '../theory/chart';
 import { parseChord } from '../theory/chords';
 import { Key, mod12, octaveForSpelling, pretty, spellPcInKey } from '../theory/keys';
-import { buildToneSet, Role } from '../theory/layers';
+import { buildToneSet } from '../theory/layers';
 import { LineNote, noteAt } from '../theory/melody';
-import { INK, toneColor } from '../theme';
+import { INK } from '../theme';
 import { ClarinetDiagram, extraKeyWords } from './ClarinetDiagram';
+import { laneChords, laneNotes, LETTER_STEPS, staffBottom, symbolAt } from './laneNotes';
 
 interface Props {
   chart: Chart;
@@ -56,8 +56,6 @@ interface Drawn {
 }
 
 const GUTTER = 44;
-const OUTSIDE = '#3f3b33';
-const LETTER_STEPS: Record<string, number> = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
 
 /**
  * The play-along lane: real staff lines, with each note drawn as a bar whose
@@ -95,17 +93,7 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, clef: clefOverri
 
   // Everything about the notes that doesn't change while scrolling.
   const layout = useMemo(() => {
-    const bottom = clef === 'treble' ? 4 * 7 + 2 : 2 * 7 + 4; // E4 / G2
-    const cache = new Map<string, Map<number, { name: string; role: Role; color: string; degree: string }>>();
-    const tonesFor = (symbol: string | null, key: Key) => {
-      const k = `${symbol ?? ''}|${key.tonic}${key.mode}`;
-      if (!cache.has(k)) {
-        const w = writtenContext(def, key, symbol);
-        const set = buildToneSet({ chord: w.symbol ? parseChord(w.symbol) : null, key: w.key, layers: ['chordTones', 'chordScale', 'blues'] });
-        cache.set(k, new Map(set.tones.map((t) => [t.pc, { name: t.name, role: t.role, color: toneColor(t), degree: (t.chordDegree ?? t.keyDegree).replace(/b/g, '♭').replace(/#/g, '♯') }])));
-      }
-      return cache.get(k)!;
-    };
+    const bottom = staffBottom(clef);
     const concertCache = new Map<string, Map<number, string>>();
     const concertName = (symbol: string | null, key: Key, midi: number) => {
       const k = `${symbol ?? ''}|${key.tonic}${key.mode}`;
@@ -115,41 +103,28 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, clef: clefOverri
       }
       return concertCache.get(k)!.get(mod12(midi)) ?? spellPcInKey(midi, key);
     };
-    const symbolAt = (beat: number) => {
-      const bar = chart.bars[Math.min(chart.bars.length - 1, Math.floor(beat / chart.beatsPerBar))];
-      const inBar = beat - Math.floor(beat / chart.beatsPerBar) * chart.beatsPerBar;
-      return [...bar.spans].reverse().find((s) => s.start <= inBar + 1e-6)?.symbol ?? null;
-    };
     let maxStep = 8;
     let minStep = 0;
-    const raw = line.map((n) => {
-      const written = n.midi + def.transpose;
+    const raw = laneNotes(chart, line, def, clef).map((base, i) => {
+      const n = line[i];
+      const { step } = base;
       const key = chart.bars[Math.min(chart.bars.length - 1, Math.floor(n.start / chart.beatsPerBar))].key;
-      const tone = tonesFor(symbolAt(n.start), key).get(mod12(written));
-      const name = tone?.name ?? spellPcInKey(written, writtenContext(def, key, null).key);
-      const step = octaveForSpelling(written, name) * 7 + LETTER_STEPS[Note.get(name).letter] - bottom;
       maxStep = Math.max(maxStep, step);
       minStep = Math.min(minStep, step);
       // The same note at concert pitch: what the band (and a piano) would call it.
-      const ghostName = showGhost ? concertName(symbolAt(n.start), key, n.midi) : undefined;
+      const ghostName = showGhost ? concertName(symbolAt(chart, n.start), key, n.midi) : undefined;
       const ghostStep = ghostName ? octaveForSpelling(n.midi, ghostName) * 7 + LETTER_STEPS[Note.get(ghostName).letter] - bottom : undefined;
       if (ghostStep !== undefined) {
         maxStep = Math.max(maxStep, ghostStep);
         minStep = Math.min(minStep, ghostStep);
       }
-      return { start: n.start, beats: n.beats, written, name, step, ghostName, ghostStep, color: tone ? tone.color : OUTSIDE, degree: tone?.degree ?? '' };
+      return { ...base, ghostName, ghostStep };
     });
     const padAbove = 26 + (maxStep - 8) * 5;
     const padBelow = (showGhost ? 26 : 14) + -minStep * 5;
     const top = chordLane + padAbove;
     const notes: Drawn[] = raw.map((n) => ({ ...n, y: top + 40 - n.step * 5, ghostY: n.ghostStep === undefined ? undefined : top + 40 - n.ghostStep * 5 }));
-    const chords = chart.bars.flatMap((bar, b) =>
-      bar.spans.map((s) => ({
-        beat: b * chart.beatsPerBar + s.start,
-        label: s.symbol ? pretty(writtenContext(def, bar.key, s.symbol).symbol ?? s.symbol) : 'N.C.',
-        concert: s.symbol ? pretty(s.symbol) : 'N.C.',
-      })),
-    );
+    const chords = laneChords(chart, def);
     // Room for a row of fingering diagrams under the staff.
     const gaps = raw.slice(1).map((n, i) => n.start - raw[i].start).filter((g) => g > 1e-6);
     const fingerW = showFingers ? Math.max(18, Math.min(34, Math.min(...gaps, 1) * px - 3)) : 0;
