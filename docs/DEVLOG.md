@@ -2,6 +2,51 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.50 — Your own songs: iReal Pro charts, one song list, share and back up (22 Dec 2026)
+
+Next four items from the [audit list](https://claude.ai/artifact/4YnFcHC31xduChsBQ22M8p): reading iReal Pro charts, a proper song list, a way to send a set-up to someone, and a backup.
+
+**One song list, in place of the drop-down**
+- **Tap the song's name to open the list.** It is the same list on the Songs tab and in the night views' menu.
+- **Search** by any part of the title or the composer. Accents and capitals don't matter.
+- **Stars.** Tap the star beside a song (or beside its name on the Songs tab) and it is kept under *Starred*.
+- **Played lately** is at the top of the list, so yesterday's tune is one tap away.
+- **My songs** holds everything you bring in. *Sight-reading* has its own filter.
+- A big book stays quick: 1,500 songs were read in a quarter of a second, and the list draws the first 150 and asks you to type a few letters.
+
+**Bring in iReal Pro charts**
+- **+ Add songs**, then paste a link from iReal Pro (Share, then Copy Link) or open the file it saves. One song or a whole playlist.
+- **Chords only, written out as they are played**: repeats, first and second endings, D.C. and D.S. are unfolded, because the band here plays a chart straight through and round again. Key, tempo, style, time signature and section letters come across.
+- **Chord names are turned into this app's spelling.** A few rare alterations are written more simply, and the app says how many.
+- Songs you bring in stay on your device. None are stored in the app or the project.
+- Checked on 216 charts from an open-source reader's test set: every one came out as a chart this app reads without a warning, and nearly half have the 32 bars a standard should. They were not compared chord for chord with another reader, so a wrong chord in an unusual chart is possible.
+
+**Share a set-up**
+- **Share this set-up** (under *Key, loop, reharmonise*, and in the night menu's Song tab) makes a short code holding the chords, the key, the tempo and the loop. Nothing else is in it.
+- Whoever gets it taps the song's name, *Add songs*, and pastes it. A teacher can send "this tune, in this key, these four bars, at 96".
+- Once the app has an address of its own, the same thing works as a link that opens straight into the song.
+
+**Back up and restore**
+- In *Your practice* (tap the Today line): **Save a backup** writes one small file with your songs, stars, practice record and settings. **Open a backup** on another device, or after clearing the browser, puts them back.
+- Recordings are not in the backup; they are far too big. They still move with the recordings pack.
+
+**Also**
+- A chart you type or bring in as MusicXML now goes into *My songs*, so it can be found again.
+- *Edit the chords* sits beside *Share this set-up*.
+
+**Not checked yet:** saving the backup file from inside the Claude link (some embedded views block downloads; it works in a normal browser tab), and a link copied from a real iPad running iReal Pro. If either misbehaves, tell me what you see.
+
+![The song list: played lately, my songs, stars, search](screenshots/v50-song-list.png)
+![The song list on a phone](screenshots/v50-song-list-phone.png)
+![Searching](screenshots/v50-search-phone.png)
+![Adding a playlist from iReal Pro](screenshots/v50-add-songs.png)
+![Adding songs on a phone](screenshots/v50-add-songs-phone.png)
+![An imported chart on the Songs tab, with its key centres](screenshots/v50-imported.png)
+![The same list from the night view's menu](screenshots/v50-night-song-list.png)
+![Share this set-up](screenshots/v50-share.png)
+![Share on a phone](screenshots/v50-share-phone.png)
+![Back up and restore, in Your practice](screenshots/v50-backup-phone.png)
+
 ## v0.49 — A reason to come back, an icon, and a first look at marketing (22 Dec 2026)
 
 Jack asked for an audit against the leading music apps and to start on making the app stickier, friendlier and ready to show. The audit is a Claude Doc: [Woodshed: audit and launch list](https://claude.ai/artifact/4YnFcHC31xduChsBQ22M8p). This update builds the first items on its list.

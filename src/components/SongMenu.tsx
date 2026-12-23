@@ -13,10 +13,12 @@ interface Props {
   settings: Settings;
   tempo: number;
   update: (patch: Partial<Settings>) => void;
-  /** Show a song chooser at the top (for the full-screen views, which have no other one). */
-  songs?: { id: string; title: string; group?: string }[];
-  songId?: string;
-  onSong?: (id: string) => void;
+  /** Show the song at the top with a way to the song list (for the full-screen views, which have no other one). */
+  onSongs?: () => void;
+  /** Send this set-up to someone. */
+  onShare?: () => void;
+  /** Open the chord editor. */
+  onEdit?: () => void;
   /** Bar playing now (in the whole song), to mark it on the loop chart. */
   nowBar?: number;
   /** Show the loop chart's chords this many semitones up (as a transposing instrument reads them). */
@@ -41,7 +43,7 @@ export function sectionsOf(chart: Chart): { label: string; from: number; to: num
  * reharmonise. Used under the song on the Play tab and, with a song chooser,
  * inside the full-screen night views, so it can all be done from there.
  */
-export function SongMenu({ written, settings, tempo, update, songs, songId, onSong, nowBar, readShift = 0, dark }: Props) {
+export function SongMenu({ written, settings, tempo, update, onSongs, onShare, onEdit, nowBar, readShift = 0, dark }: Props) {
   const bars = written.bars.length;
   const songKeys = useMemo(() => (settings.keyColours ? keyCentres(written) : null), [written, settings.keyColours]);
   const loop = settings.loop;
@@ -51,31 +53,14 @@ export function SongMenu({ written, settings, tempo, update, songs, songId, onSo
   const isLoop = (from: number, to: number) => looping && loop !== null && Math.min(loop[0], loop[1]) === from && Math.max(loop[0], loop[1]) === to;
   return (
     <div className="song-menu">
-      {songs && onSong && (
-        <label className="song-menu-pick">
+      {onSongs && (
+        <div className="song-menu-pick">
           <span>Song</span>
-          <Pick value={songId ?? ''} onChange={(e) => onSong(e.target.value)} aria-label="Choose a song">
-            {!songId && <option value="">{written.title}</option>}
-            {songs
-              .filter((s) => !s.group)
-              .map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}
-                </option>
-              ))}
-            {[...new Set(songs.map((s) => s.group).filter(Boolean))].map((g) => (
-              <optgroup key={g} label={g}>
-                {songs
-                  .filter((s) => s.group === g)
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-          </Pick>
-        </label>
+          <button className="btn song-open" onClick={onSongs} aria-label={`Song: ${written.title}. Choose another`}>
+            <span className="song-open-title">{written.title}</span>
+            <i>All songs ▾</i>
+          </button>
+        </div>
       )}
       <div className="arrange-row">
         <label title="Play the whole song in another key. The band, the chart and every view follow.">
@@ -160,6 +145,20 @@ export function SongMenu({ written, settings, tempo, update, songs, songId, onSo
         </div>
         <span className="reharm-hint">{level === null ? 'Your own mix (set under Chords & harmony).' : REHARM_LEVELS[level].hint}</span>
       </div>
+      {(onShare || onEdit) && (
+        <div className="song-menu-acts">
+          {onShare && (
+            <button className="btn" onClick={onShare} title="A code or link that sets this song up the same way for someone else: key, tempo and loop">
+              Share this set-up
+            </button>
+          )}
+          {onEdit && (
+            <button className="btn" onClick={onEdit}>
+              Edit the chords
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

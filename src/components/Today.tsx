@@ -1,6 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { dayKey, GOALS, lastWeek, secsOn, streak, timeWords, totals } from '../theory/practiceLog';
 import { onGoalReached, practiceLog, setGoal, subscribePractice } from '../state/practiceStore';
+import { backupText, restoreBackup } from '../state/libraryStore';
+import { readBackup } from '../theory/library';
 
 const useLog = () => useSyncExternalStore(subscribePractice, practiceLog, practiceLog);
 const today = () => dayKey(new Date());
@@ -119,6 +121,69 @@ export function TodayStrip({ title, playing, onCarryOn }: Props) {
   );
 }
 
+/** Save everything kept on this device to a file, and put such a file back. */
+function BackupRow() {
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [ready, setReady] = useState<{ data: Record<string, string>; made?: string } | null>(null);
+  const save = () => {
+    try {
+      const url = URL.createObjectURL(new Blob([backupText()], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `woodshed-backup-${dayKey(new Date())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setMsg({ text: 'Saved to your downloads. Keep it somewhere safe: it has your songs, stars, practice record and settings (not your recordings).' });
+    } catch {
+      setMsg({ text: "This browser wouldn't save the file.", bad: true });
+    }
+  };
+  const open = async (file: File) => {
+    const r = readBackup(await file.text().catch(() => ''));
+    if ('error' in r) {
+      setReady(null);
+      setMsg({ text: r.error, bad: true });
+      return;
+    }
+    setReady(r);
+    setMsg({ text: `A backup${r.made ? ` from ${new Date(r.made).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}. Putting it back replaces the songs, practice record and settings on this device.` });
+  };
+  return (
+    <div className="pp-data">
+      <span className="pp-label">Your data</span>
+      <button className="btn btn-small" onClick={save}>
+        Save a backup
+      </button>
+      <label className="btn btn-small file-btn">
+        Open a backup
+        <input
+          type="file"
+          accept=".json,application/json"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void open(f);
+            e.target.value = '';
+          }}
+        />
+      </label>
+      {ready && (
+        <button
+          className="btn btn-small btn-primary"
+          onClick={() => {
+            if (restoreBackup(ready.data)) location.reload();
+            else setMsg({ text: "This browser wouldn't keep it.", bad: true });
+          }}
+        >
+          Put it back
+        </button>
+      )}
+      {msg && <p className={`pp-data-msg${msg.bad ? ' bad' : ''}`} role="status">{msg.text}</p>}
+    </div>
+  );
+}
+
 export function PracticePanel({ onClose }: { onClose: () => void }) {
   const log = useLog();
   const t = today();
@@ -186,6 +251,7 @@ export function PracticePanel({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         )}
+        <BackupRow />
         <p className="pp-note">The clock runs while the band or a recording is playing. A day counts when you reach your goal. One day off a week doesn't break a streak. Kept on this device only.</p>
       </div>
     </div>

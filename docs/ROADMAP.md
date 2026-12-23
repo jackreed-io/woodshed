@@ -44,7 +44,7 @@ Open on the night views: which guitar layout to keep as the default (Tab or High
 
 **Practice, not yet here (asked for 8 Dec):** inversion practice on piano in Night Keys (closed 7th chords and rootless shapes through their inversions); altered and other extended guitar shapes (7♯9, 7♭9, 6/9, m11, quartal); chord shapes for bass; more patterns (enclosures from above and below, triad pairs, three-notes-per-string scales across the neck); a guided pathway that moves you up the levels day by day and remembers what you have done; looping by tapping bars on the chart or the road; editing or importing a song from inside the night views; scoring what you play.
 
-**From iReal Pro, not yet here:** opening iReal Pro charts (the community's shared chord charts, `irealb://` links), which would bring in thousands of standards as chords; playlists / set lists; exporting a chart as PDF or MusicXML and the band as audio or MIDI; more styles (latin, funk, waltz); tap a chord in the chart to see its piano and guitar shapes. Already here: backing band with styles and a mixer, count-in, transposing-instrument charts, chord voicings, scale suggestions, a chart editor, and (v0.16) any key, tempo, loop, times round, and tempo/key steps each time round.
+**From iReal Pro, not yet here:** set lists; exporting a chart as PDF or MusicXML and the band as audio or MIDI; more styles (latin, funk, waltz); tap a chord in the chart to see its piano and guitar shapes. Already here: backing band with styles and a mixer, count-in, transposing-instrument charts, chord voicings, scale suggestions, a chart editor, and (v0.16) any key, tempo, loop, times round, and tempo/key steps each time round.
 
 **Party split-screen (Jack's idea, not urgent):** cast the app to a TV or projector and give every friend their own view of the same chart, like split-screen in a video game. Each pane is the night road for one instrument, all following the same band. Wanted to start: clarinet, violin, guitar, flute, trumpet, alto saxophone, piano. Needs new instruments first (violin and flute in concert pitch, trumpet in B♭, alto sax in E♭, each with a fingering or position picture), then a pane layout for two to six players.
 
@@ -66,7 +66,7 @@ Mic listening is parked. Next up: **guitar track** (scale and arpeggio box shape
 
 1. **It listens (clarinet first).** Microphone pitch detection → tuner, live "you're playing ___" on the lane and fingering chart, right/wrong colouring, then **wait mode** (the lane pauses until you play the note) and a per-chorus score.
 2. **Lane interactions.** Tap the lane to jump there, drag to loop a few bars, tempo trainer (start slow, +5 bpm each pass), swing-aware note positions.
-3. **Direct iReal Pro import.** Paste an `irealb://` link or load a playlist file → the standards library, chords only. (iReal Pro's own MusicXML export already imports today.)
+3. ~~**Direct iReal Pro import.**~~ Done in v0.50: paste an `irealb://` link or open a playlist file; the songs go to *My songs*.
 4. **Chart library.** Save, rename and search your charts; remember tempo and key per chart.
 5. **MIDI keyboard input** for keys — same feedback and wait mode without the mic.
 6. **Falling-notes keyboard view** with the chord name always shown, driven by the same lane data.
@@ -81,7 +81,7 @@ Mic listening is parked. Next up: **guitar track** (scale and arpeggio box shape
 
 Make it the app that's open during every practice session.
 
-- [ ] **iReal Pro import** (paste an `irealb://` link or load a playlist file) → instant library of standards
+- [x] **iReal Pro import** (paste an `irealb://` link or load a playlist file) → your own library of standards (v0.50, with search, stars, recents, share codes and backup)
 - [ ] Chart library: save, rename, search your own charts
 - [ ] Play any chart in any key (transpose the chart itself; "all 12 keys" practice mode)
 - [ ] Look-ahead: ghost the next chord's notes a beat or two early

@@ -75,7 +75,7 @@ def capture(scenes):
 
         # 4 the chart with its keys coloured
         ctx = new(); pg = start(ctx, 'piano')
-        pg.select_option('.panel select >> nth=0', label='All The Things You Are'); pg.wait_for_timeout(500)
+        pg.click('.song-pick .song-open'); pg.click('.lib-row:has-text("All The Things You Are") .lib-song'); pg.wait_for_timeout(500)
         pg.click('.play'); pg.wait_for_timeout(3600)
         pg.screenshot(path=str(RAW / 'chart.png')); ctx.close()
 

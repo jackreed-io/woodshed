@@ -12,6 +12,9 @@ import { JamRoom } from './components/JamRoom';
 import { JamTab } from './components/JamTab';
 import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
+import { ShareSheet, SongPicker } from './components/SongPicker';
+import { importSongs, library, playedSong, starSong, useLibrary } from './state/libraryStore';
+import { readShare, shareCode, Shared } from './theory/library';
 import { LoopChart } from './components/LoopChart';
 import { ChangesMenu } from './components/ChangesMenu';
 import { TodayStrip } from './components/Today';
@@ -85,6 +88,9 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [pos, setPos] = useState<Position>({ bar: 0, span: 0, beatInBar: 0, countIn: null });
   const [editing, setEditing] = useState(false);
+  const [songSheet, setSongSheet] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const lib = useLibrary();
 
   // The scrolling player is written for the first instrument that is switched on.
   const reads: ClarinetReads = settings.clarinetReads === 'c' ? 'c' : 'bb';
@@ -352,7 +358,28 @@ export function App() {
   latest.current = settings;
   const onRegister = useCallback((id: InstrumentId, reg: string) => update({ registers: { ...latest.current.registers, [id]: reg } }), [update]);
   const onFocusFret = useCallback((id: InstrumentId, fret: number | null) => update({ focusFret: { ...latest.current.focusFret, [id]: fret } }), [update]);
-  const loadChart = (text: string) => update({ session: null, choruses: settings.session ? 0 : settings.choruses, chartText: text, tempo: null, style: null, barOneAt: 0, isDrill: false, keyShift: 0, loop: null });
+  const loadChart = (text: string, how: Partial<Settings> = {}) => update({ session: null, choruses: settings.session ? 0 : settings.choruses, chartText: text, tempo: null, style: null, barOneAt: 0, isDrill: false, keyShift: 0, loop: null, ...how });
+  /** A set-up another player shared: the song (kept in My songs unless it is a built-in one), its key, tempo and loop. */
+  const loadShared = (sh: Shared) => {
+    const known = PRESETS.find((x) => x.text === sh.text)?.id;
+    const id = known ?? importSongs([{ title: parseChart(sh.text).chart.title, text: sh.text, from: 'share' }]).ids[0];
+    const bars = parseChart(sh.text).chart.bars.length;
+    const loop = sh.loop && Math.max(...sh.loop) < bars ? sh.loop : null;
+    loadChart(sh.text, { keyShift: sh.keyShift, tempo: sh.tempo, loop, tab: 'play' });
+    if (id) playedSong(id);
+  };
+  // A link that ends #s=<share code> opens that set-up (then the code is taken out of the address).
+  useEffect(() => {
+    if (!location.hash.startsWith('#s=')) return;
+    const sh = readShare(location.hash);
+    try {
+      history.replaceState(null, '', location.pathname + location.search);
+    } catch {
+      /* the address stays as it is */
+    }
+    if (sh) loadShared(sh);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ── Drills: a generated chart for the lead instrument ─────────────────
   const drillInstrument = useMemo(
@@ -457,7 +484,7 @@ export function App() {
     () => buildToneSet({ chord: leadCtx.symbol ? parseChord(leadCtx.symbol) : null, key: leadCtx.key, layers: settings.layers }).tones,
     [leadCtx.symbol, leadCtx.key, settings.layers],
   );
-  const presetId = PRESETS.find((p) => p.text === settings.chartText)?.id ?? sightPieceOf(settings.chartText)?.id ?? '';
+  const presetId = PRESETS.find((p) => p.text === settings.chartText)?.id ?? sightPieceOf(settings.chartText)?.id ?? lib.songs.find((x) => x.text === settings.chartText)?.id ?? '';
   const beatDots = Array.from({ length: chart.beatsPerBar }, (_, i) => i);
 
   const TABS: { id: Settings['tab']; label: string; short?: string; hint: string }[] = [
@@ -507,9 +534,25 @@ export function App() {
 
   const songs: { id: string; title: string; group?: string }[] = [...PRESETS.map((x) => ({ id: x.id, title: parseChart(x.text).chart.title })), ...sightList.map((x) => ({ id: x.id, title: x.title, group: `Sight-reading · level ${x.level}` }))];
   const pickSong = (id: string) => {
-    const text = PRESETS.find((x) => x.id === id)?.text ?? sightList.find((x) => x.id === id)?.text;
-    if (text) loadChart(text);
+    const text = PRESETS.find((x) => x.id === id)?.text ?? sightList.find((x) => x.id === id)?.text ?? library().songs.find((x) => x.id === id)?.text; // the shelf as it is now: a song may have been added a moment ago
+    if (!text) return;
+    loadChart(text);
+    playedSong(id);
   };
+  const shareLoop = settings.loop && !(Math.min(...settings.loop) <= 0 && Math.max(...settings.loop) >= parsed.chart.bars.length - 1) ? ([Math.min(...settings.loop), Math.max(...settings.loop)] as [number, number]) : null;
+  const songSheets = (
+    <>
+      {songSheet && <SongPicker builtIn={songs} currentId={settings.isDrill ? '' : presetId} onPick={pickSong} onShared={loadShared} onEdit={night ? undefined : () => setEditing(true)} onClose={() => setSongSheet(false)} />}
+      {sharing && (
+        <ShareSheet
+          code={shareCode({ text: settings.chartText, keyShift: settings.keyShift, tempo: settings.tempo, loop: shareLoop })}
+          title={parsed.chart.title}
+          detail={[`in ${keyLabel(chart.key)}`, `${tempo} bpm`, shareLoop ? `bars ${shareLoop[0] + 1}–${shareLoop[1] + 1}` : 'the whole tune'].join(' · ')}
+          onClose={() => setSharing(false)}
+        />
+      )}
+    </>
+  );
   // Sight-reading pieces go on the stand as the tune, on a staff; the player can switch back to boxes.
   // ── Today's session (night clarinet) ──────────────────────────────────
   const loadSessionStep = (level: number, day: number, step: number, auto: boolean, routine: Routine = 'session') => {
@@ -610,18 +653,10 @@ export function App() {
     update({ clarinetReads: to, ...(text && text !== settings.chartText ? { chartText: text } : {}) });
   };
   const nightSong = settings.isDrill ? null : (
-    <SongMenu
-      written={parsed.chart}
-      settings={settings}
-      tempo={tempo}
-      update={update}
-      songs={songs}
-      songId={presetId}
-      onSong={pickSong}
-      nowBar={songBar}
-      readShift={nightKeys ? 0 : lead.transpose}
-      dark
-    />
+    <>
+      <SongMenu written={parsed.chart} settings={settings} tempo={tempo} update={update} onSongs={() => setSongSheet(true)} onShare={() => setSharing(true)} nowBar={songBar} readShift={nightKeys ? 0 : lead.transpose} dark />
+      {songSheets}
+    </>
   );
   /** The changes lab (Night Keys and guitar/bass): a progression round and round, its substitutions, and the key. */
   const changesMenu = (
@@ -993,23 +1028,15 @@ export function App() {
                   <span className="step-num">1</span> Choose a song
                 </h2>
                 <div className="song-pick">
-                  <select value={presetId} onChange={(e) => pickSong(e.target.value)} aria-label="Choose a song">
-                    {!presetId && <option value="">{chart.title}</option>}
-                    {PRESETS.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {parseChart(p.text).chart.title}
-                      </option>
-                    ))}
-                    {[1, 2, 3, 4, 5].map((level) => (
-                      <optgroup key={level} label={`Sight-reading · level ${level}`}>
-                        {sightList.filter((x) => x.level === level).map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.title}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
+                  <button className="btn song-open" onClick={() => setSongSheet(true)} aria-label={`Song: ${parsed.chart.title}. Choose another`}>
+                    <span className="song-open-title">{settings.isDrill ? chart.title : parsed.chart.title}</span>
+                    <i>All songs ▾</i>
+                  </button>
+                  {presetId && !settings.isDrill && (
+                    <button className={`btn song-star${lib.favs.includes(presetId) ? ' on' : ''}`} aria-pressed={lib.favs.includes(presetId)} aria-label={lib.favs.includes(presetId) ? 'Remove the star from this song' : 'Star this song'} title="Starred songs are kept together in the song list" onClick={() => starSong(presetId)}>
+                      {lib.favs.includes(presetId) ? '★' : '☆'}
+                    </button>
+                  )}
                 </div>
               </div>
               {transposer && (
@@ -1028,10 +1055,7 @@ export function App() {
               )}
               {!settings.isDrill && (
                 <Fold id="song-options" label="Key, loop, reharmonise" summary={songSummary}>
-                  <SongMenu written={parsed.chart} settings={settings} tempo={tempo} update={update} nowBar={songBar} readShift={showWritten && transposer ? transposer.transpose : 0} />
-                  <button className="btn fold-extra" onClick={() => setEditing(true)}>
-                    Edit the chords, or import a song or lead sheet
-                  </button>
+                  <SongMenu written={parsed.chart} settings={settings} tempo={tempo} update={update} nowBar={songBar} readShift={showWritten && transposer ? transposer.transpose : 0} onShare={() => setSharing(true)} onEdit={() => setEditing(true)} />
                 </Fold>
               )}
               {parsed.warnings.length > 0 && <p className="warn">{parsed.warnings[0]}</p>}
@@ -1261,11 +1285,15 @@ export function App() {
           text={settings.chartText}
           onClose={() => setEditing(false)}
           onApply={(text) => {
+            // a chart of the player's own goes on the shelf, so it can be found again
+            const mine = PRESETS.some((x) => x.text === text) || sightPieceOf(text) ? '' : importSongs([{ title: parseChart(text).chart.title, text, from: 'typed' }]).ids[0];
             loadChart(text);
+            if (mine) playedSong(mine);
             setEditing(false);
           }}
         />
       )}
+      {songSheets}
     </div>
   );
 }
