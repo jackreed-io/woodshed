@@ -2,6 +2,41 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.49 — A reason to come back, an icon, and a first look at marketing (22 Dec 2026)
+
+Jack asked for an audit against the leading music apps and to start on making the app stickier, friendlier and ready to show. The audit is a Claude Doc: [Woodshed: audit and launch list](https://claude.ai/artifact/4YnFcHC31xduChsBQ22M8p). This update builds the first items on its list.
+
+**Your practice, kept**
+- **A Today line under the header.** It shows today's minutes against a goal, the last seven days as dots, your streak, and a *Carry on* button that starts the band on the tune you left on the stand (in the night view, if that's where you were).
+- **The clock runs while the band or a recording plays.** Not during the count-in, and not while paused.
+- **Tap the line for the record**: today, the streak, total time, a bar for each of the last seven days, your most-played tunes, and the daily goal (5, 10, 20 or 30 minutes).
+- **A day counts when you reach the goal.** One day off a week doesn't break a streak; two in a row does.
+- **A small cheer when you reach the goal**, over whatever view is open.
+- Kept on this device only, like the rest of your settings.
+
+**The first visit**
+- **A short guide on the Songs tab**: press play, follow the coloured notes, go full screen. Two buttons start the band or open the night view. It goes away once you've played or closed it.
+
+**Icon and logo**
+- **A new mark: a shed with a note in the doorway**, in the header, the browser tab and the home-screen icon. Three directions were drawn; this one keeps the app's amber and reads at the smallest size. The other two are in `marketing/icon/` if you prefer one.
+
+**Install and offline (ready for when the app has its own address)**
+- The app now carries what a phone or iPad needs to add it to the home screen and open it full screen, and it keeps itself and the band's samples on the device so it works with no connection. Tested on a local copy with the network switched off.
+- This does not work from the Claude link. It needs the app hosted at an address of its own, which is a decision for Jack (see the audit).
+
+**Marketing, first pass**
+- **Six store screenshots** (iPhone 6.7-inch size) made from the real app, each under a headline, and a **share card** for link previews. `python3 marketing/screens.py` remakes them all after any change to the app.
+
+![The Today line: minutes, the week, the streak, Carry on](screenshots/v49-today.png)
+![Your practice: today, streak, total, the week, most played](screenshots/v49-practice-panel.png)
+![Reaching the goal on a phone](screenshots/v49-goal-phone.png)
+![The first visit on a phone](screenshots/v49-first-visit-phone.png)
+![The first visit on a computer](screenshots/v49-first-visit.png)
+![Three icon directions; B is in the app](screenshots/v49-icon-directions.png)
+![Six store screenshots](screenshots/v49-store-screenshots.png)
+![The share card](screenshots/v49-social-card.png)
+![Your practice on a phone](screenshots/v49-practice-panel-phone.png)
+
 ## v0.48 — Five standards, and key colours on the chart (20 Dec 2026)
 
 Jack: "i want these tunes in the app for me to practice" (Autumn Leaves, All The Things You Are, Laura, Rhythm changes, "and MISTY"). "For these jazz tunes, it would be great to color code certain keys. There's a 2, 5, 1 … and then we have a modulation. It'd be great to have those be seen on the tune overview." He also asked for the melodies.

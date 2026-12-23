@@ -1,3 +1,4 @@
+import { practiceActive } from '../state/practiceStore';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { parseChord } from '../theory/chords';
 import { Key, keyLabel, pretty } from '../theory/keys';
@@ -108,6 +109,11 @@ export function ListenPlayer(p: Props) {
     };
     return () => engine.dispose();
   }, [engine]);
+  // time with a recording counts as practice
+  useEffect(() => {
+    practiceActive('recording', playing, a.title, true);
+    return () => practiceActive('recording', false);
+  }, [playing, a.title]);
   // the clock everything reads: the recording's position in seconds
   const audio = useRef<{ currentTime: number } | null>(null);
   audio.current = {

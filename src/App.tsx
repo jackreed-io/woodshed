@@ -14,6 +14,11 @@ import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
 import { LoopChart } from './components/LoopChart';
 import { ChangesMenu } from './components/ChangesMenu';
+import { TodayStrip } from './components/Today';
+import { Logo } from './components/Logo';
+import { Coach } from './components/Coach';
+import { practiceActive } from './state/practiceStore';
+import { practiceLabel } from './theory/practiceLog';
 import { BandMenu } from './components/BandMenu';
 import { Fold } from './components/Fold';
 import { ScaleWarmup } from './components/ScaleWarmup';
@@ -398,6 +403,18 @@ export function App() {
       /* fine without */
     }
   };
+  // the practice record: the clock runs while the band plays (not during the count-in)
+  const practiceWhat = practiceLabel(parsed.chart.title, settings.isDrill);
+  const counting = playing && pos.countIn === null;
+  useEffect(() => {
+    practiceActive('band', counting, practiceWhat, night);
+    return () => practiceActive('band', false);
+  }, [counting, practiceWhat, night]);
+  const carryOn = (inNight: boolean) => {
+    if (inNight) enterNight();
+    else goTab('play');
+    if (!playing) void togglePlay();
+  };
   const leaveNight = () => {
     setNight(false);
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
@@ -455,9 +472,7 @@ export function App() {
     return (
       <div className="app">
         <div className="welcome">
-          <span className="logo big" aria-hidden="true">
-            ♪
-          </span>
+          <Logo big />
           <h1>{settings.chosen ? 'Switch instrument' : 'Welcome to Woodshed'}</h1>
           <p className="welcome-sub">What are you playing today?</p>
           <div className="inst-cards">
@@ -900,9 +915,7 @@ export function App() {
     <div className={`app${stage ? ' stage' : ''}`}>
       <header className="top">
         <div className="brand">
-          <span className="logo" aria-hidden="true">
-            ♪
-          </span>
+          <Logo />
           <h1>Woodshed</h1>
         </div>
         <div className="top-actions">
@@ -917,6 +930,7 @@ export function App() {
         </button>
         </div>
       </header>
+      <TodayStrip title={chart.title} playing={playing} onCarryOn={carryOn} />
       <nav className="tabs" aria-label="Sections">
         {TABS.map((t) => (
           <button key={t.id} className={`tab${tab === t.id ? ' on' : ''}`} onClick={() => goTab(t.id)} title={t.hint}>
@@ -972,6 +986,7 @@ export function App() {
       <main>
         {tab === 'play' && (
           <>
+            <Coach nightName={lead.view === 'keyboard' ? 'Night keys' : `Night ${lead.short.toLowerCase()}`} playing={playing} onPlay={() => void togglePlay()} onNight={enterNight} />
             <section className="panel">
               <div className="panel-head">
                 <h2>

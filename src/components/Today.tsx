@@ -1,0 +1,213 @@
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { dayKey, GOALS, lastWeek, secsOn, streak, timeWords, totals } from '../theory/practiceLog';
+import { onGoalReached, practiceLog, setGoal, subscribePractice } from '../state/practiceStore';
+
+const useLog = () => useSyncExternalStore(subscribePractice, practiceLog, practiceLog);
+const today = () => dayKey(new Date());
+
+/** The ring that fills as today's minutes approach the goal. */
+function Ring({ part, size = 30, done }: { part: number; size?: number; done: boolean }) {
+  const r = size / 2 - 3;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className={`today-ring${done ? ' done' : ''}`} aria-hidden="true">
+      <circle cx={size / 2} cy={size / 2} r={r} className="tr-track" />
+      <circle cx={size / 2} cy={size / 2} r={r} className="tr-fill" strokeDasharray={`${c * Math.min(1, part)} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      {done && (
+        <path d={`M${size * 0.3} ${size * 0.52} l${size * 0.14} ${size * 0.14} l${size * 0.26} -${size * 0.28}`} className="tr-tick" />
+      )}
+    </svg>
+  );
+}
+
+function Week({ big }: { big?: boolean }) {
+  const log = useLog();
+  const w = lastWeek(log, today());
+  const top = Math.max(log.goal, ...w.map((d) => d.mins));
+  return (
+    <span className={`today-week${big ? ' big' : ''}`} aria-label="The last seven days">
+      {w.map((d, i) => (
+        <span key={d.day} className={`tw-day${d.met ? ' met' : d.mins ? ' some' : ''}${i === 6 ? ' tw-today' : ''}`} title={`${d.mins} min`}>
+          {big ? (
+            <>
+              <i style={{ height: `${Math.max(d.mins ? 8 : 3, (d.mins / top) * 100)}%` }} />
+              <small>{d.mins || ''}</small>
+              <b>{d.letter}</b>
+            </>
+          ) : (
+            <b>{d.letter}</b>
+          )}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+interface Props {
+  /** What "Carry on" would play (the tune on the stand), and how. */
+  title: string;
+  playing: boolean;
+  onCarryOn: (night: boolean) => void;
+}
+
+/**
+ * One line under the header: today's minutes against the goal, the week, the
+ * streak, and a button to carry on where you left off. Tap it for the record.
+ */
+export function TodayStrip({ title, playing, onCarryOn }: Props) {
+  const log = useLog();
+  const [open, setOpen] = useState(false);
+  const t = today();
+  const secs = secsOn(log, t);
+  const goal = log.goal * 60;
+  const s = streak(log, t);
+  const done = secs >= goal;
+  const fresh = !Object.keys(log.days).length;
+  return (
+    <>
+      <div className={`today${done ? ' done' : ''}${fresh ? ' fresh' : ''}`}>
+        <button className="today-main" onClick={() => setOpen(true)} title="Your practice record">
+          <Ring part={secs / goal} done={done} />
+          <span className="today-words">
+            <b>
+              {fresh ? (
+                <>
+                  <span className="tail">Today's goal: </span>
+                  {log.goal} minutes<span className="tail"> of playing</span>
+                </>
+              ) : done ? (
+                <>
+                  Done<span className="tail"> for today</span> · {timeWords(secs)}
+                </>
+              ) : (
+                <>
+                  {Math.floor(secs / 60)} of {log.goal} min<span className="tail"> today</span>
+                </>
+              )}
+            </b>
+            <small>
+              {s.days > 1 ? (
+                <>
+                  {s.days}-day streak{!done && <span className="tail"> · play today to keep it</span>}
+                </>
+              ) : s.days === 1 ? (
+                done ? (
+                  'Day 1 of a streak'
+                ) : (
+                  <>
+                    1 day so far<span className="tail"> · play today to make it 2</span>
+                  </>
+                )
+              ) : fresh ? (
+                "Today's goal"
+              ) : (
+                'Start a streak today'
+              )}
+            </small>
+          </span>
+          <Week />
+        </button>
+        {!playing && (
+          <button className="today-go" onClick={() => onCarryOn(!!log.last?.night)} title={log.last?.night ? 'Opens the night view and starts the band' : 'Starts the band'}>
+            ▶ <span>{fresh ? 'Start' : 'Carry on'}: </span>
+            <em>{title}</em>
+          </button>
+        )}
+      </div>
+      {open && <PracticePanel onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+export function PracticePanel({ onClose }: { onClose: () => void }) {
+  const log = useLog();
+  const t = today();
+  const secs = secsOn(log, t);
+  const s = streak(log, t);
+  const all = totals(log);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
+  return (
+    <div className="sheet-back" onClick={onClose}>
+      <div className="sheet practice-panel" role="dialog" aria-label="Your practice" onClick={(e) => e.stopPropagation()}>
+        <button className="sheet-close" onClick={onClose} aria-label="Close">
+          ×
+        </button>
+        <h2>Your practice</h2>
+        <div className="pp-top">
+          <div className="pp-stat">
+            <Ring part={secs / (log.goal * 60)} size={64} done={secs >= log.goal * 60} />
+            <span>
+              <b>{timeWords(secs)}</b>
+              <small>today, of {log.goal} min</small>
+            </span>
+          </div>
+          <div className="pp-stat">
+            <span className="pp-flame" aria-hidden="true">
+              {s.days ? '🔥' : '·'}
+            </span>
+            <span>
+              <b>{s.days} day{s.days === 1 ? '' : 's'}</b>
+              <small>{s.restUsed ? 'in a row · rest day used this week' : 'in a row'}</small>
+            </span>
+          </div>
+          <div className="pp-stat">
+            <span>
+              <b>{timeWords(all.secs)}</b>
+              <small>
+                in all, over {all.days} day{all.days === 1 ? '' : 's'}
+              </small>
+            </span>
+          </div>
+        </div>
+        <Week big />
+        <div className="pp-row">
+          <span className="pp-label">Daily goal</span>
+          <div className="seg" role="group" aria-label="Daily goal in minutes">
+            {GOALS.map((g) => (
+              <button key={g} className={`seg-btn${log.goal === g ? ' on' : ''}`} onClick={() => setGoal(g)}>
+                {g} min
+              </button>
+            ))}
+          </div>
+        </div>
+        {all.top.length > 0 && (
+          <div className="pp-top-list">
+            <span className="pp-label">Most played</span>
+            {all.top.map((x) => (
+              <div key={x.what} className="pp-item">
+                <span>{x.what}</span>
+                <i style={{ width: `${Math.max(4, (x.secs / all.top[0].secs) * 100)}%` }} />
+                <b>{timeWords(x.secs)}</b>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="pp-note">The clock runs while the band or a recording is playing. A day counts when you reach your goal. One day off a week doesn't break a streak. Kept on this device only.</p>
+      </div>
+    </div>
+  );
+}
+
+/** A small cheer when today's goal is reached, shown over whatever view is open. */
+export function GoalToast() {
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(
+    () =>
+      onGoalReached((log) => {
+        const s = streak(log, today());
+        setMsg(s.days > 1 ? `${log.goal} minutes done · ${s.days} days in a row` : `${log.goal} minutes done · that's today's goal`);
+        setTimeout(() => setMsg(null), 6000);
+      }),
+    [],
+  );
+  if (!msg) return null;
+  return (
+    <div className="goal-toast" role="status">
+      <span aria-hidden="true">🔥</span> {msg}
+    </div>
+  );
+}
