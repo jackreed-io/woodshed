@@ -851,8 +851,10 @@ export function App() {
   ];
 
   const partView = settings.partView === 'sheet' || settings.partView === 'both' ? settings.partView : 'lane';
-  const showLane = stage || partView !== 'sheet';
-  const showSheet = stage || partView !== 'lane';
+  // full screen shows everything where there is room; a phone keeps to what the player chose
+  const roomy = stage && window.innerWidth > 700;
+  const showLane = roomy || partView !== 'sheet';
+  const showSheet = roomy || partView !== 'lane';
   const partBits = [isPiano ? (settings.hands === 'right' ? 'right hand' : settings.hands === 'left' ? 'left hand' : 'both hands') : null, isPiano && settings.pianoFingers ? 'finger numbers' : null, lead.view === 'clarinet' && settings.laneFingerings ? 'fingering under every note' : null, lead.transpose % 12 !== 0 && settings.concertGhost ? 'concert pitch faded' : null].filter(Boolean);
   const partSummary = [partView === 'sheet' ? 'sheet music' : partView === 'both' ? 'moving staff and sheet music' : 'moving staff', ...partBits].join(' · ');
 
@@ -884,7 +886,7 @@ export function App() {
       )}
       {showLane && (
       <div className="paper lane-paper">
-        <Player chart={chart} line={laneLine} def={lead} clef={hands === 'left' ? 'bass' : undefined} fingers={laneFingers} hand={hands === 'left' ? 'L' : 'R'} getBeat={getBeat} onNote={setLineIdx} ghost={settings.concertGhost} size={stage ? 'stage' : 'normal'} fingerRow={settings.laneFingerings} panelScale={settings.fingerScale} onPanelScale={onPanelScale} />
+        <Player chart={chart} line={laneLine} def={lead} clef={hands === 'left' ? 'bass' : undefined} fingers={laneFingers} hand={hands === 'left' ? 'L' : 'R'} getBeat={getBeat} onNote={setLineIdx} ghost={settings.concertGhost} size={roomy ? 'stage' : 'normal'} fingerRow={settings.laneFingerings} panelScale={settings.fingerScale} onPanelScale={onPanelScale} />
       </div>
       )}
       {stage && lead.view === 'keyboard' && (

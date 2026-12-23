@@ -281,13 +281,15 @@ footer { text-align: center; color: #6f7686; font-size: 12px; padding: 22px 8px 
 .stage-instrument { margin-top: 10px; background: var(--panel-2); border-radius: 12px; padding: 10px; }
 
 .app.stage { position: fixed; inset: 0; max-width: none; margin: 0; padding: 10px 14px; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; z-index: 30; }
-.stage .top, .stage footer, .stage main > .panel:not(.play-panel), .stage .empty-app { display: none; }
+/* full screen: only the transport and the play panel, whatever else is on the tab */
+.stage .top, .stage .today, .stage footer, .stage .empty-app, .stage main > :not(.songs-flow):not(.play-panel), .stage .songs-flow > :not(.play-panel) { display: none; }
+.stage .songs-flow { flex: 1; min-width: 0; min-height: 0; }
 .stage .now { position: static; margin-bottom: 10px; }
 .stage .now-tempo { display: flex; }
 .stage .now-symbol { font-size: 44px; }
 .stage .next-symbol { font-size: 26px; }
 .stage main { flex: 1; min-height: 0; display: flex; }
-.stage .play-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.stage .play-panel { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .stage .sheet-paper { flex: 1; min-height: 120px; display: flex; }
 .stage .sheet { max-height: none; flex: 1; }
 .stage .nn { width: 150px; }
@@ -1031,8 +1033,8 @@ details.also { background: var(--panel); }
 
 /* Sheets: a panel over the page */
 .sheet-back { position: fixed; inset: 0; z-index: 60; background: rgba(8, 9, 12, 0.66); display: grid; place-items: center; padding: 14px; }
-.sheet { position: relative; width: min(520px, 100%); max-height: calc(100vh - 28px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px 20px 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
-.sheet h2 { font-size: 20px; margin: 0 0 14px; }
+.pop-sheet { position: relative; width: min(520px, 100%); max-height: calc(100vh - 28px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px 20px 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
+.pop-sheet h2 { font-size: 20px; margin: 0 0 14px; }
 .sheet-close { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--panel-2); color: var(--text); font-size: 20px; cursor: pointer; }
 .pp-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
 .pp-stat { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 12px; background: var(--panel-2); min-width: 0; }
@@ -1259,3 +1261,11 @@ details.also { background: var(--panel); }
 .nm-body .scale-card { padding: 0; background: none; border: 0; }
 .scale-card .session-go { position: sticky; bottom: -8px; box-shadow: 0 -10px 18px 6px rgba(10, 12, 36, 0.9); }
 .inst-card { align-content: start; }
+@media (max-width: 700px) {
+  .stage .now { flex-wrap: nowrap; }
+  .stage .now-symbol { font-size: 26px; }
+  .stage .next-symbol { font-size: 18px; }
+  .stage .play-panel { overflow-y: auto; }
+  .stage .sheet-paper { min-height: 50vh; }
+}
+@media (max-width: 700px) { .now-tempo > span { white-space: nowrap; } .now-tempo .btn { padding: 0; width: 36px; } }

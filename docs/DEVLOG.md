@@ -2,6 +2,17 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.52 — Full screen works again (22 Dec 2026)
+
+Jack: play with the band, choose Arpeggios, and full screen doesn't work.
+
+- **Full screen on *Play your part* is fixed.** The v0.51 menu rework broke it: the song and chart panels stayed on screen, squeezed your part into a sliver and covered the Exit button. Checked with Arpeggios on clarinet, guitar and keys, at phone, iPad and computer sizes: opens, plays, exits.
+- **Sheet music is readable again on the main screen.** Since v0.49 it was dark on dark, because the practice panel shared its style name.
+- **On a phone, full screen fits.** It shows the moving staff or the sheet music, whichever you chose under *Show*, instead of both running off the bottom. Bigger screens still show both.
+
+![Full screen with arpeggios: clarinet on an iPad](screenshots/v52-fullscreen-ipad.png)
+![Full screen on a phone: clarinet, guitar, keys](screenshots/v52-fullscreen-phone.png)
+
 ## v0.51 — Menus in pictures (22 Dec 2026)
 
 Jack: hone the simplicity and ease of navigation; "it's just a lot of settings and text. We need icons. We need it to be more image driven."

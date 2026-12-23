@@ -256,7 +256,7 @@ export function PracticePanel({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   return (
     <div className="sheet-back" onClick={onClose}>
-      <div className="sheet practice-panel" role="dialog" aria-label="Your practice" onClick={(e) => e.stopPropagation()}>
+      <div className="pop-sheet practice-panel" role="dialog" aria-label="Your practice" onClick={(e) => e.stopPropagation()}>
         <button className="sheet-close" onClick={onClose} aria-label="Close">
           ×
         </button>
