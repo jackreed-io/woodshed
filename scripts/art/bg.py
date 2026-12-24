@@ -22,8 +22,9 @@ def lines(out,ink,y0,gap,a,ang=0):
     return mix(out,ink,m*a)
 def shade(c,k): c=np.array(c,float); return tuple(np.clip(c*k if k<1 else c+(255-c)*(k-1),0,255))
 # paper, second sheet, ink: calmer, fewer colors
-PAL={'clarinet':('#8d86c9','#e9b949','#4b3a94'),'flute':('#5fa39d','#e88a66','#1d6a70'),'alto2':('#dfa23a','#c9503a','#94431a'),'tenor':('#cf6847','#eab04c','#8c2f20'),'trumpet':('#5c82c4','#e6a23c','#27458f'),'guitar':('#4d8d7d','#e7a183','#1f5a4e'),'bass':('#7fa870','#e3c158','#2f6640'),'piano':('#d98394','#4d6fb8','#8f2f52')}
+PAL={'clarinet':('#7f77c4','#e9b949','#4b3a94'),'flute':('#5fa39d','#e88a66','#1d6a70'),'alto2':('#dfa23a','#c9503a','#94431a'),'tenor':('#cf6847','#eab04c','#8c2f20'),'trumpet':('#5c82c4','#e6a23c','#27458f'),'guitar':('#4d8d7d','#e7a183','#1f5a4e'),'bass':('#7fa870','#e3c158','#2f6640'),'piano':('#d98394','#4d6fb8','#8f2f52')}
 SPLIT={'clarinet':(.50,-24),'flute':(.46,17),'alto2':(.55,-13),'tenor':(.45,25),'trumpet':(.47,21),'guitar':(.53,-19),'bass':(.44,-14),'piano':(.54,23)}
+MSPLIT={'clarinet':(.40,14),'flute':(.44,-12),'alto2':(.47,11),'tenor':(.40,-15),'trumpet':(.43,-13),'guitar':(.44,13),'bass':(.42,12),'piano':(.46,-12)}
 def background(n,kind,r):
     p,s,ink=map(hexc,PAL[n]); i=list(C).index(n); f=1 if i%2 else -1
     if kind=='flat': return grainy(p,r,8,7)
@@ -32,9 +33,11 @@ def background(n,kind,r):
     if kind=='strips':
         o=grainy(p,r,8,5); o=sheet(o,shade(p,.72),(.5,.30),f*-9,r); o=sheet(o,s,(.5,.56),f*13,r); return o
     if kind=='music':
-        o=grainy((240,229,204),r,7,6)
-        for k in range(5): o=lines(o,(70,62,58),h*(.05+k*.17),15*SS/2,.5,f*4)
-        return sheet(o,p,(.5,.36),f*-14,r)
+        o=grainy((236,220,186),r,8,8); g=cv2.imread('sheet-music.png',0); k=.70; ang=f*4.5
+        A=cv2.getRotationMatrix2D((1500,60+(i%3)*450),ang,k); A[0,2]+=w*.5-(1500-(i*173)%520+180); A[1,2]+=h*.13-(60+(i%3)*450)
+        m=1-cv2.warpAffine(g,A,(w,h),flags=cv2.INTER_AREA,borderValue=255).astype(np.float32)/255; m*=np.clip(.86+cv2.GaussianBlur(r.normal(0,1,(h,w)).astype(np.float32),(0,0),2)*1.1,0,1)
+        o=mix(o,(74,56,44),m*.88); v=np.hypot((xx/w-.5)*1.5,(yy/h-.32)*1.5); o*=(1-.16*np.clip(v-.45,0,1))[...,None]
+        return sheet(o,p,(.5,MSPLIT[n][0]),MSPLIT[n][1],r)
     if kind=='photo':
         im,M=mask(n); g=im.astype(np.float32); z={'clarinet':(575,700,3.0),'flute':(330,590,2.6),'alto2':(480,280,2.6),'tenor':(720,1000,2.4),'trumpet':(350,680,3.0),'guitar':(760,760,2.4),'bass':(690,850,2.6),'piano':(300,430,2.4)}[n]
         k=z[2]*h/1400; A=np.float32([[k,0,w*.5-z[0]*k],[0,k,h*.40-z[1]*k]]); b=cv2.warpAffine(im,A,(w,h),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT); b=cv2.GaussianBlur(b,(0,0),5).astype(np.float32); lo,hi=np.percentile(b,(3,97)); t=1-np.clip((b-lo)/(hi-lo),0,1)
@@ -46,8 +49,8 @@ def figure(n,out):
     if n=='alto2': t=t**1.75
     if n=='tenor': t=t**1.2
     d=1-cv2.createCLAHE(1.8,(6,6)).apply((t*255).astype(np.uint8))/255.
-    sh=cv2.GaussianBlur(cv2.warpAffine(m,np.float32([[1,0,7*SS],[0,1,9*SS]]),(w,h)),(0,0),6*SS); out=mix(out,NAVY,sh*.42)
-    ed=cv2.GaussianBlur(cv2.dilate((m*255).astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(11*SS,11*SS))),(0,0),1.2*SS).astype(np.float32)/255; out=mix(out,CREAM,np.clip((ed-.45)*6,0,1))
+    sh=cv2.GaussianBlur(cv2.warpAffine(m,np.float32([[1,0,7*SS],[0,1,9*SS]]),(w,h)),(0,0),6*SS); out=mix(out,NAVY,sh*.55)
+    ed=cv2.GaussianBlur(cv2.dilate((m*255).astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(11*SS,11*SS))),(0,0),1.2*SS).astype(np.float32)/255; out=mix(out,(255,252,244),np.clip((ed-.45)*6,0,1))
     b=mix(np.full((h,w,3),CREAM,np.float32),ink,np.clip((d-.12)*.62,0,.5)); b=mix(b,NAVY,dots(np.clip((d-.30)/.62,0,1)**1.05*1.02,6.4*SS,45)*.96); b=mix(b,NAVY,np.clip((d-.86)/.1,0,1)*.9)
     return out*(1-m[...,None])+b*m[...,None]
 def make(n,kind):

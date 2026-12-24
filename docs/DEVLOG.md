@@ -2,6 +2,15 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.63 — Players on old sheet music (23 Dec 2026)
+
+Jack picked from four backgrounds: "I think over the sheet music I like most just because it's the most distinct."
+
+- **Every card is now torn over a page of old sheet music,** with one color of paper for each instrument.
+- **The notes are real:** a Minuet in G from 1725, engraved for this. The paper is aged a little, so the players' white edges stand out.
+
+![Players on torn paper over sheet music](screenshots/v63-cards.png)
+
 ## v0.62 — Torn paper behind the players (23 Dec 2026)
 
 Jack liked the torn paper but not the background: "you have a solid circle and then this like fade around it ... it kind of blends in a way that doesn't feel good to the eye."
