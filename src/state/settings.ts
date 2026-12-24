@@ -23,7 +23,9 @@ function cleanJam(saved: Partial<JamSettings> | undefined): JamSettings {
   const j = { ...DEFAULT_JAM, ...(saved ?? {}) };
   return {
     play: ['free', 'run', 'tune', 'grips'].includes(j.play) ? j.play : DEFAULT_JAM.play,
-    material: ['shell', 'arpeggio', 'triad', 'scale', 'rootFifth', 'extended'].includes(j.material) ? j.material : DEFAULT_JAM.material,
+    // everyone used to start on all four chord notes: once, that becomes what suits the instrument
+    material: (!saved?.span && j.material === 'arpeggio') || !['357', 'shell', 'arpeggio', 'triad', 'scale', 'rootFifth', 'extended'].includes(j.material) ? 'auto' : j.material,
+    span: j.span === 'all' ? 'all' : 'one',
     where: j.where === 'neck' ? 'neck' : 'position',
     position: Number.isFinite(j.position) ? j.position : DEFAULT_JAM.position,
     // the long neck was one hand position wide at first; it starts at two now (once), then keeps the choice

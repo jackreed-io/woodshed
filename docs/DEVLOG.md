@@ -33,6 +33,19 @@ Everything below came from Jack tapping through the preview on a call. Still the
 ![Echo by night](screenshots/look2-echo-night.png)
 ![Recordings: in the works](screenshots/look2-recordings.png)
 
+### Round three: four things from the audit (23 Dec 2026)
+
+- **41 more songs with the tune written out** (`src/data/moreTunes.ts`), all first published before 1929: *When the Saints*, *Danny Boy*, *Greensleeves*, *Take Me Out to the Ball Game*. Christmas tunes have their own shelf.
+- **A plan that lasts about ten minutes.** Course days have five steps: warm up, learn, the same thing on your own (tune off), a tune, a jam. The everyday plan has four, with a different known tune each day. *Next step* moves on early.
+- **A calmer jam for horns:** 3rd, 5th and 7th in one octave. *Everywhere* in the Menu shows them all over the instrument again.
+- **A gentler start:** at levels 1 and 2 songs start at 70 to 80% speed, with a *Full speed* button. *Easy key* moves a song to one sharp or flat at most for your instrument, and back.
+- Fixed: an empty bubble in the corner of the Jam screen; the sight-reading buttons in the Jam strip were stretched.
+
+![The ten-minute plan](screenshots/look3-plan.png)
+![A step of the plan](screenshots/look3-plan-step.png)
+![A calmer jam, with Easy key and Full speed](screenshots/look3-calm-jam.png)
+![More songs with the tune](screenshots/look3-songs.png)
+
 ## v0.63 — Players on old sheet music (23 Dec 2026)
 
 Jack picked from four backgrounds: "I think over the sheet music I like most just because it's the most distinct."

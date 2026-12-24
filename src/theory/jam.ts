@@ -161,8 +161,9 @@ export { gripBase };
 // ── what to practise over each chord ────────────────────────────────────
 
 /** Which notes of a chord's sound to work on. */
-export type Material = 'shell' | 'arpeggio' | 'triad' | 'scale' | 'rootFifth' | 'extended';
+export type Material = 'shell' | 'arpeggio' | 'triad' | 'scale' | 'rootFifth' | 'extended' | '357';
 export const MATERIALS: { id: Material; label: string; hint: string }[] = [
+  { id: '357', label: '3rd, 5th, 7th', hint: 'Three notes that say what the chord is. The bass has the root.' },
   { id: 'shell', label: 'Root, 3rd, 7th', hint: 'The three notes that say what the chord is, each in its own colour.' },
   { id: 'arpeggio', label: '7th chords', hint: 'The chord tones: root, 3rd, 5th, 7th. The safest notes to land on.' },
   { id: 'extended', label: 'Extended (9, 11, 13)', hint: 'The chord tones plus the colours that suit the chord: the 9th, the 13th, and the 11th where it doesn\'t clash with a major 3rd.' },
@@ -180,6 +181,11 @@ export function materialTones(chord: ParsedChord, key: Key, material: Material):
   if (material === 'shell') {
     const top = chordTones.some((t) => t.spec === '7') ? '7' : chordTones.some((t) => t.degree === '6') ? '13' : '5';
     return chordTones.filter((t) => t.spec === '1' || t.spec === '3' || t.spec === top);
+  }
+  // a chord with no 7th gives its 6th if it has one, else its root: three notes either way
+  if (material === '357') {
+    const upper = chordTones.filter((t) => t.spec !== '1');
+    return upper.length >= 3 ? upper : chordTones;
   }
   if (material === 'rootFifth') return chordTones.filter((t) => t.spec === '1' || t.spec === '5');
   if (material === 'extended') {

@@ -4,7 +4,7 @@ import { dayNumber } from './session';
 import { dueItems, Item, Ref, refId } from './progress';
 
 /**
- * What to play today, for any instrument: three short steps.
+ * What to play today, for any instrument: about ten minutes, in four or five steps.
  *
  * New players get the ten-day course, from three notes with everything named
  * to reading a page nobody has shown them. Everyone else gets a plan made from
@@ -17,7 +17,8 @@ const HORN: Partial<Record<PlanInst, number>> = { clarinet: 2, 'alto-sax': 9, 't
 export type Help = 'names' | 'colour' | 'plain';
 export interface PlanStep {
   id: string;
-  kind: 'warm' | 'learn' | 'back' | 'tune' | 'jam';
+  /** `alone` is the thing just learnt once more, with the band but without its tune. */
+  kind: 'warm' | 'learn' | 'alone' | 'back' | 'tune' | 'jam';
   /** Shown on the card; a song's own title is used when this is missing. */
   title?: string;
   /** What to play; a jam step plays the notes that fit over a song. */
@@ -26,6 +27,8 @@ export interface PlanStep {
   times: number;
   /** How much help the notes give (null = as the player has it set). */
   help: Help | null;
+  /** How long to spend on it; `times` is worked out from this. */
+  minutes?: number;
 }
 export interface Plan {
   /** "Day 3 of 10", or null for an everyday plan. */
@@ -85,7 +88,31 @@ export interface PlanInput {
   level: number;
   /** Songs that can be jammed on, the player's own and starred ones first. */
   songs: string[];
+  /** Tunes to read, easiest first. */
+  tunes?: string[];
+  /** How long a thing is, and how fast it goes: turns minutes into times round. */
+  size?: (ref: Ref) => { beats: number; tempo: number } | null;
+  /** Half steps that put a song in an easy key for this player. */
+  easy?: (id: string) => number;
 }
+
+/** Times round that fill the minutes, without wearing the thing out. */
+export function fillPlan(plan: Plan, p: Pick<PlanInput, 'size'>): Plan {
+  return {
+    ...plan,
+    steps: plan.steps.map((s) => {
+      const size = s.minutes ? p.size?.(s.ref) : null;
+      if (!size || !size.beats) return s;
+      const most = s.kind === 'warm' ? 8 : s.kind === 'jam' ? 12 : 6;
+      return { ...s, times: Math.max(2, Math.min(most, Math.round((s.minutes! * (s.tempo ?? size.tempo)) / size.beats))) };
+    }),
+  };
+}
+export const planMinutes = (plan: Plan) => Math.round(plan.steps.reduce((n, s) => n + (s.minutes ?? 0), 0));
+
+/** On a day that ends with a tune there is a jam too, and the other way about: something met before, so it feels easy. */
+const JAM_FOR = (day: number) => (day < 5 ? 'one-chord-e' : day < 7 ? 'pop-axis' : 'jazz-blues-f');
+const TUNE_FOR: Record<number, string> = { 2: 'sr-hot-cross-buns', 5: 'sr-mary-lamb', 6: 'sr-jingle-bells', 9: 'sr-twinkle' };
 
 /** One day of the course (1–10). Things played before start at the tempo they had reached. */
 export function coursePlan(day: number, p: PlanInput): Plan {
@@ -94,16 +121,20 @@ export function coursePlan(day: number, p: PlanInput): Plan {
     const start = courseStart(p.inst, p.readsInC, material);
     return drillRef(material, start % 12, rhythm, '1', start);
   };
-  const step = (kind: PlanStep['kind'], ref: Ref, times: number): PlanStep => ({ id: `${kind}-${refId(p.inst, ref)}`, kind, ref, tempo: p.items.find((x) => x.id === refId(p.inst, ref))?.next ?? (ref.kind === 'drill' ? 60 : null), times, help: d.help });
-  return {
+  const step = (kind: PlanStep['kind'], ref: Ref, times: number, minutes: number): PlanStep => ({ id: `${kind}-${refId(p.inst, ref)}`, kind, ref, tempo: p.items.find((x) => x.id === refId(p.inst, ref))?.next ?? (ref.kind === 'drill' ? 60 : null), times, minutes, help: d.help });
+  const n = Math.min(COURSE_DAYS, Math.max(1, day));
+  const jam = 'jam' in d.last ? d.last.jam : JAM_FOR(n);
+  return fillPlan({
     courseDay: Math.min(COURSE_DAYS, Math.max(1, day)),
     title: d.title,
     steps: [
-      step('warm', 'piece' in d.warm ? songRef(d.warm.piece) : scale(d.warm.material, d.warm.rhythm), 2),
-      step('learn', songRef(d.learn), 2),
-      'tune' in d.last ? step('tune', songRef(d.last.tune), 2) : { ...step('jam', songRef(d.last.jam, JAM_SHIFT[d.last.jam]?.[p.inst] ?? 0), 3), tempo: null },
+      step('warm', 'piece' in d.warm ? songRef(d.warm.piece) : scale(d.warm.material, d.warm.rhythm), 2, 1.5),
+      step('learn', songRef(d.learn), 2, 2),
+      step('alone', songRef(d.learn), 2, 1.5),
+      step('tune', songRef('tune' in d.last ? d.last.tune : TUNE_FOR[n]), 2, 2),
+      { ...step('jam', songRef(jam, JAM_SHIFT[jam]?.[p.inst] ?? 0), 3, 3), tempo: null },
     ],
-  };
+  }, p);
 }
 
 /** Scale keys as read, in the order they are met: the easy ones for each instrument first. */
@@ -121,7 +152,7 @@ const SCALES = ['major', 'majpent', 'minor', 'blues', 'dorian', 'mixolydian', 'a
 
 /**
  * An everyday plan: a scale (one that is due, else the next one along), then
- * whatever is most overdue (or a fresh piece to read), then a song to enjoy.
+ * whatever is most overdue (or a fresh piece to read), a tune people know, then a song to jam on.
  */
 export function everydayPlan(p: PlanInput): Plan {
   const n = dayNumber(p.date);
@@ -140,19 +171,25 @@ export function everydayPlan(p: PlanInput): Plan {
 
   const dueSong = due.find((x) => x.ref.kind === 'song');
   const learn: PlanStep = dueSong
-    ? { id: `back-${dueSong.id}`, kind: 'back', title: dueSong.title, ref: dueSong.ref, tempo: dueSong.next, times: 2, help: null }
-    : { id: `learn-new-${level}-${n}`, kind: 'learn', ref: songRef(`new-${level}-${n % 10000}`), tempo: null, times: 2, help: null };
+    ? { id: `back-${dueSong.id}`, kind: 'back', title: dueSong.title, ref: dueSong.ref, tempo: dueSong.next, times: 2, minutes: 2.5, help: null }
+    : { id: `learn-new-${level}-${n}`, kind: 'learn', ref: songRef(`new-${level}-${n % 10000}`), tempo: null, times: 2, minutes: 2.5, help: null };
+
+  // a stretch of the list to suit the level, a different one each day, and not the one that is due
+  const shelf = (p.tunes ?? []).filter((id) => id !== (dueSong?.ref.kind === 'song' ? dueSong.ref.id : ''));
+  const reach = shelf.slice(0, Math.max(6, Math.round((shelf.length * (level + 1)) / 6)));
+  const known = reach.length ? reach[(n * 7) % reach.length] : null;
 
   const song = p.songs.length ? p.songs[n % p.songs.length] : 'jazz-blues-f';
-  return {
+  return fillPlan({
     courseDay: null,
     title: 'Today',
     steps: [
-      { id: `warm-${refId(p.inst, warmRef)}`, kind: 'warm', ref: warmRef, tempo: tempoOf(warmRef) ?? 60 + level * 6, times: 2, help: null },
+      { id: `warm-${refId(p.inst, warmRef)}`, kind: 'warm', ref: warmRef, tempo: tempoOf(warmRef) ?? 60 + level * 6, times: 2, minutes: 2, help: null },
       learn,
-      { id: `jam-${song}`, kind: 'jam', ref: songRef(song), tempo: null, times: 2, help: null },
+      ...(known ? [{ id: `tune-${known}`, kind: 'tune' as const, ref: songRef(known, p.easy?.(known) ?? 0), tempo: tempoOf(songRef(known)), times: 2, minutes: 2.5, help: null }] : []),
+      { id: `jam-${song}`, kind: 'jam', ref: songRef(song), tempo: null, times: 2, minutes: 3, help: null },
     ],
-  };
+  }, p);
 }
 
 

@@ -44,15 +44,18 @@ import { nearestShift, sliceChart, transposeChart } from './theory/arrange';
 import { ModeButton } from './components/ModeButton';
 import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
+import { CHRISTMAS } from './data/moreTunes';
 import { PRESETS } from './data/presets';
+import { TUNES } from './data/tunes';
+import { easyShiftOf, gentleTempo } from './theory/easyKey';
 import { SightReads, sightById, sightLevels, sightPieceOf, sightReading } from './theory/sightread';
 import { changesChart, changesOf, nextInRotation, PROGRESSIONS } from './theory/changes';
 import { InstrumentId, INSTRUMENT_ORDER, INSTRUMENTS, readsAs, registerOf, ClarinetReads, instrumentDef, InstrumentDef } from './instruments/defs';
 import { writtenContext } from './instruments/transpose';
-import { locate, nextChange, parseChart, StyleId } from './theory/chart';
+import { locate, nextChange, parseChart, StyleId, totalBeats } from './theory/chart';
 import { buildExercise, LINE_KINDS, LineKind } from './theory/exercises';
 import { parseChord } from './theory/chords';
-import { buildDrill, DrillOptions, MATERIALS } from './theory/drills';
+import { buildDrill, DEFAULT_DRILL, DrillOptions, MATERIALS } from './theory/drills';
 import { courseTitle, COURSE_DAYS, Plan, PlanInput, PlanInst, PlanStep } from './theory/course';
 import { DRILL_TARGET, Item, Ref, refId } from './theory/progress';
 import { courseDone, levelOf, nextPlan, pathOf, rate, setPath, stepDone, todaysPlan, useProgress } from './state/progressStore';
@@ -84,8 +87,17 @@ const LEGEND: Role[] = ['root', 'third', 'fifth', 'seventh', 'extension', 'blue'
 /** The songs that come with the app, for the song list. */
 const BUILT_IN: SongEntry[] = PRESETS.map((x) => {
   const { chart } = parseChart(x.text);
-  return { id: x.id, title: chart.title, tune: chart.melody.length > 0 };
+  return { id: x.id, title: chart.title, tune: chart.melody.length > 0, christmas: CHRISTMAS.has(x.id) };
 });
+/** Tunes for the everyday plan, easiest first: fewer different notes, fewer quick ones, a smaller stretch. */
+const easyFirst = PRESETS.filter((x) => TUNES.some((t) => t.id === x.id)).map((x) => {
+  const m = parseChart(x.text).chart.melody;
+  const pitches = m.map((n) => n.midi);
+  return { id: x.id, hard: new Set(pitches).size + (Math.max(...pitches) - Math.min(...pitches)) / 2 + (12 * m.filter((n) => n.beats < 1).length) / m.length + m.length / 40 };
+});
+const READ_TUNES = easyFirst.sort((a, b) => a.hard - b.hard).map((x) => x.id);
+/** The day's tunes: Christmas ones only in December. */
+const tunesFor = (d: Date) => READ_TUNES.filter((id) => d.getMonth() === 11 || !CHRISTMAS.has(id));
 /** Songs with chords worth jamming on, for the last step of an everyday plan. */
 const JAM_SONGS = ['jazz-blues-f', 'autumn-leaves', 'dorian-vamp', 'bye-bye-blackbird', 'minor-blues-c', 'pop-axis', 'rhythm-changes', 'misty', 'blues-a', 'all-the-things'];
 /** Seconds of one thing before asking how it went. */
@@ -283,6 +295,7 @@ export function App() {
 
   const sessionNext = useRef<() => void>(() => undefined);
   const drillDone = useRef<() => void>(() => undefined);
+  const levelNow = useRef(1);
   useDrillLists();
   /** The changes lab's last substitution played, so a plain round in between doesn't lose the place. */
   const lastLabSub = useRef<string | undefined>(undefined);
@@ -555,10 +568,19 @@ export function App() {
   const startJam = (jam: Partial<Settings['night']['jam']> = {}, more: Partial<Settings> = {}, mode = settings.night.mode) => {
     band.stop();
     setPlaying(false);
-    update({ ...songBack(), session: null, ...more, night: { ...settings.night, mode, jam: { ...settings.night.jam, play: 'free', ...jam } } });
+    // a newer player starts below full speed, unless a tempo has been chosen
+    const back = songBack();
+    const next = parseChart(more.chartText ?? back.chartText ?? settings.chartText).chart;
+    const chosenTempo = 'tempo' in more ? more.tempo : settings.isDrill ? null : settings.tempo;
+    const slow = gentleTempo(next.tempo, levelNow.current);
+    const gentle = chosenTempo === null && slow !== next.tempo ? { tempo: slow } : {};
+    update({ ...back, session: null, ...more, ...gentle, night: { ...settings.night, mode, jam: { ...settings.night.jam, play: 'free', ...jam } } });
     enterNight();
     setStartTick((t) => t + 1);
   };
+  /** One tap to fewer sharps and flats on this instrument, and back. */
+  const easyBy = useMemo(() => (settings.isDrill ? 0 : easyShiftOf(parsed.chart, lead)), [settings.isDrill, parsed, lead]);
+  const easyKey = easyBy && !running ? { on: settings.keyShift === easyBy, label: keyLabel(transposeKey(parsed.chart.key, easyBy + lead.transpose)), go: () => update({ keyShift: settings.keyShift === easyBy ? 0 : easyBy }) } : null;
   const startEcho = () => startJam({ play: 'echo', notation: 'staff', motion: 'scroll' });
   /** The song that was open before chord swaps, put back on the way out. */
   const beforeSwaps = useRef<Partial<Settings> | null>(null);
@@ -655,6 +677,7 @@ export function App() {
   const prog = useProgress();
   const todayKey = dayKey(new Date());
   const playLevel = levelOf(prog, lead.id as PlanInst, settings.sessionLevel);
+  levelNow.current = pathOf(prog, lead.id as PlanInst) === 'course' ? 1 : playLevel;
   const planInput = useMemo<PlanInput>(
     () => ({
       inst: lead.id as PlanInst,
@@ -665,8 +688,19 @@ export function App() {
       level: playLevel,
       // songs to jam on: the starred ones, then the built-in changes
       songs: [...new Set([...lib.favs.filter((id) => !/^(sr|wu|new)-/.test(id)), ...JAM_SONGS])],
+      tunes: tunesFor(new Date()),
+      easy: (id) => {
+        const text = PRESETS.find((x) => x.id === id)?.text;
+        return text ? easyShiftOf(parseChart(text).chart, lead) : 0;
+      },
+      size: (ref) => {
+        const text = ref.kind === 'drill' ? buildDrill({ ...DEFAULT_DRILL, ...ref.drill }, drillInstrument) : (PRESETS.find((x) => x.id === ref.id)?.text ?? sightById(ref.id, sightWords, lead.id)?.text ?? library().songs.find((x) => x.id === ref.id)?.text);
+        if (!text) return null;
+        const { chart: c } = parseChart(text);
+        return { beats: totalBeats(c), tempo: gentleTempo(c.tempo, playLevel) };
+      },
     }),
-    [lead.id, sightWords, prog, todayKey, playLevel, lib.favs],
+    [lead, sightWords, prog, todayKey, playLevel, lib.favs, drillInstrument],
   );
   const { plan, done: planDone } = useMemo(() => todaysPlan(planInput), [planInput]);
   const songText = (id: string) => PRESETS.find((x) => x.id === id)?.text ?? sightById(id, sightWords, lead.id)?.text ?? library().songs.find((x) => x.id === id)?.text;
@@ -683,12 +717,15 @@ export function App() {
     const text = st.ref.kind === 'song' ? songText(st.ref.id) : '';
     if (text === undefined) return;
     if (!beforeRun.current) {
-      const { keyShift, loop, jazz: jz, subs, style: sty, tempo: tmp, practice } = settings;
-      beforeRun.current = { keyShift, loop, jazz: jz, subs, style: settings.isDrill ? null : sty, tempo: settings.isDrill ? null : tmp, practice, songText: settings.isDrill ? settings.songText : settings.chartText, tab: settings.tab };
+      const { keyShift, loop, jazz: jz, subs, style: sty, tempo: tmp, practice, mix } = settings;
+      beforeRun.current = { mix, keyShift, loop, jazz: jz, subs, style: settings.isDrill ? null : sty, tempo: settings.isDrill ? null : tmp, practice, songText: settings.isDrill ? settings.songText : settings.chartText, tab: settings.tab };
     }
     band.stop();
     setPlaying(false);
-    const common: Partial<Settings> = { session: null, tab: 'practice', style: null, barOneAt: 0, jazz: 0, subs: [], practice: { tempoStep: 0, keyStep: 0 }, lineKind: 'melody', tempo: how.tempo ?? st.tempo, songText: beforeRun.current.songText };
+    const ownMix = beforeRun.current.mix ?? settings.mix;
+    const full = st.ref.kind === 'song' ? parseChart(text).chart.tempo : null;
+    const slow = full === null ? null : gentleTempo(full, levelNow.current);
+    const common: Partial<Settings> = { mix: st.kind === 'alone' ? { ...ownMix, melody: false } : ownMix, session: null, tab: 'practice', style: null, barOneAt: 0, jazz: 0, subs: [], practice: { tempoStep: 0, keyStep: 0 }, lineKind: 'melody', tempo: how.tempo ?? st.tempo ?? (slow === full ? null : slow), songText: beforeRun.current.songText };
     let chartText: string;
     if (st.ref.kind === 'drill') {
       const drill = { ...settings.drill, start: undefined, ...st.ref.drill };
@@ -696,7 +733,7 @@ export function App() {
       update({ ...common, drill, chartText, isDrill: true, loop: null, keyShift: 0 });
     } else {
       chartText = text;
-      update({ ...common, chartText, isDrill: false, loop: st.ref.loop, keyShift: st.ref.keyShift, ...(st.kind === 'jam' ? { night: { ...settings.night, jam: { ...settings.night.jam, play: 'free', ...(p.courseDay ? { material: 'triad' as const } : {}) } } } : {}) });
+      update({ ...common, chartText, isDrill: false, loop: st.ref.loop, keyShift: st.ref.keyShift, ...(st.kind === 'jam' ? { night: { ...settings.night, jam: { ...settings.night.jam, play: 'free', ...(p.courseDay ? { material: 'triad' as const, span: 'one' as const } : {}) } } } : {}) });
     }
     setRun({ plan: p, i, text: chartText, solo: how.solo });
     if (st.kind === 'jam') {
@@ -769,6 +806,12 @@ export function App() {
   /** The plan's own help level, until the player picks another. */
   const [helpOff, setHelpOff] = useState<string | null>(null);
   const stepNow = running?.plan.steps[running.i];
+  /** On to the next step of the plan before this one has run its course. */
+  const stepOn = () => {
+    band.stop();
+    setPlaying(false);
+    runNext.current();
+  };
   const readHelp = stepNow?.help && helpOff !== running?.plan.title ? stepNow.help : settings.readHelp;
   const pickHelp = (id: Settings['readHelp']) => {
     setHelpOff(running?.plan.title ?? null);
@@ -835,6 +878,9 @@ export function App() {
     const text = PRESETS.find((x) => x.id === id)?.text ?? sightList.find((x) => x.id === id)?.text ?? library().songs.find((x) => x.id === id)?.text; // the shelf as it is now: a song may have been added a moment ago
     if (!text) return;
     loadChart(text);
+    const full = parseChart(text).chart.tempo;
+    const slow = gentleTempo(full, levelNow.current);
+    if (slow !== full) update({ tempo: slow });
     playedSong(id);
   };
   const shareLoop = settings.loop && !(Math.min(...settings.loop) <= 0 && Math.max(...settings.loop) >= parsed.chart.bars.length - 1) ? ([Math.min(...settings.loop), Math.max(...settings.loop)] as [number, number]) : null;
@@ -953,7 +999,7 @@ export function App() {
   };
   const nightSong = settings.isDrill ? null : (
     <>
-      <SongMenu written={parsed.chart} settings={settings} tempo={tempo} update={update} onSongs={() => setSongSheet(true)} onShare={() => setSharing(true)} nowBar={songBar} readShift={nightKeys ? 0 : lead.transpose} dark />
+      <SongMenu written={parsed.chart} settings={settings} tempo={tempo} update={update} onSongs={() => setSongSheet(true)} onShare={() => setSharing(true)} nowBar={songBar} readShift={nightKeys ? 0 : lead.transpose} easyKey={easyKey} dark />
       {songSheets}
     </>
   );
@@ -1073,6 +1119,8 @@ export function App() {
           onRegister={(reg) => onRegister(lead.id, reg)}
           onView={(view) => update({ night: { ...settings.night, view } })}
           onExit={leaveNight}
+          easyKey={easyKey}
+          onStepOn={running ? stepOn : undefined}
           marks={{ line: settings.pageLine, light: settings.lightNotes }}
           onMarks={(m) => update({ pageLine: m.line, lightNotes: m.light })}
           onStop={stopPlay}
@@ -1384,8 +1432,16 @@ export function App() {
               +
             </button>
           </div>
-          <div className={`steppers${tab === 'practice' ? ' drills' : ''}`}>
-            {tab === 'practice' ? (
+          <div className={`steppers${tab === 'practice' ? ' drills' : ''}${running ? ' run' : ''}`}>
+            {running ? (
+              <button
+                className="btn next-drill"
+                onClick={stepOn}
+                title="Finish this one and carry on"
+              >
+                {running.solo ? 'Finish ›' : 'Next step ›'}
+              </button>
+            ) : tab === 'practice' ? (
               <>
                 <button className="btn" onClick={() => goDrill(-1)} aria-label="Previous drill" title="Previous drill">
                   ‹
@@ -1504,7 +1560,7 @@ export function App() {
               )}
               {tool === 'song' && !settings.isDrill && (
                 <div className="tool-body">
-                  <SongMenu written={parsed.chart} settings={settings} tempo={tempo} update={update} nowBar={songBar} readShift={showWritten && transposer ? transposer.transpose : 0} onShare={() => setSharing(true)} onEdit={() => setEditing(true)} />
+                  <SongMenu written={parsed.chart} settings={settings} tempo={tempo} update={update} nowBar={songBar} readShift={showWritten && transposer ? transposer.transpose : 0} onShare={() => setSharing(true)} onEdit={() => setEditing(true)} easyKey={easyKey} />
                 </div>
               )}
               {tool === 'band' && (

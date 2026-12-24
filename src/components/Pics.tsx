@@ -399,6 +399,12 @@ const PICS = {
   'c-colours': beads(['1', '3', '5', '7', '9', '11', '13'], ['9', '11', '13']),
   'k-names': pill('F♯'),
   'k-degrees': pill('3'),
+  // just you: one player, no tune to lean on
+  solo: (
+    <>
+      <circle cx={32} cy={11} r={6.5} fill={AMBER} /><path d="M20 37c0-14 24-14 24 0z" fill={AMBER} />
+    </>
+  ),
   'read-light': (
     <>
       {staff(9, 5.5)}

@@ -1,3 +1,4 @@
+import { MORE_TUNES } from './moreTunes';
 import type { Preset } from './presets';
 
 /**
@@ -141,4 +142,5 @@ style: straight
 | Gm F Bb F | C . F Bb | F C7 | F |
 > Bb4 A4 G4 F4 | E4 . F4 Bb4 | A4 . [G4 .] [. F4] | F4 . . r |`,
   },
+  ...MORE_TUNES,
 ];

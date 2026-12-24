@@ -1,10 +1,11 @@
-import { COURSE_DAYS, Plan, PlanStep } from '../theory/course';
+import { COURSE_DAYS, Plan, planMinutes, PlanStep } from '../theory/course';
 import { gainOf, Item } from '../theory/progress';
 import { More, Pic, PicName, Tiles } from './Pics';
 
 const KIND: Record<PlanStep['kind'], { label: string; pic: PicName }> = {
   warm: { label: 'Warm up', pic: 'warmup' },
   learn: { label: 'Learn', pic: 'sight' },
+  alone: { label: 'On your own', pic: 'solo' },
   back: { label: 'Come back to', pic: 'tr-same' },
   tune: { label: 'Play', pic: 'tune' },
   jam: { label: 'Jam on', pic: 'jam' },
@@ -32,6 +33,7 @@ export function PlanPanel({ plan, done, courseDays, path, level, titleOf, onStar
     <section className={`panel plan${finished ? ' finished' : ''}${plan.courseDay ? ' course' : ''}`} aria-label="Today's plan">
       <div className="plan-head">
         <h2>{plan.courseDay ? `Day ${plan.courseDay} · ${plan.title}` : 'Today'}</h2>
+        {planMinutes(plan) > 0 && <span className="plan-min">About {planMinutes(plan)} minutes</span>}
         {plan.courseDay && (
           <span className="plan-days" role="img" aria-label={`${courseDays} of ${COURSE_DAYS} days done`}>
             {Array.from({ length: COURSE_DAYS }, (_, i) => (
@@ -42,7 +44,7 @@ export function PlanPanel({ plan, done, courseDays, path, level, titleOf, onStar
       </div>
       <div className="plan-steps">
         {plan.steps.map((s, i) => (
-          <button key={s.id} className={`plan-step${done.includes(s.id) ? ' ticked' : ''}${i === at ? ' next' : ''}`} onClick={() => onStart(i)}>
+          <button key={s.id} className={`plan-step k-${s.kind}${done.includes(s.id) ? ' ticked' : ''}${i === at ? ' next' : ''}`} onClick={() => onStart(i)}>
             <Pic name={KIND[s.kind].pic} />
             <small>{KIND[s.kind].label}</small>
             <b>{titleOf(s)}</b>
@@ -58,7 +60,7 @@ export function PlanPanel({ plan, done, courseDays, path, level, titleOf, onStar
           cols={2}
           items={[
             { id: 'course', label: 'Ten-day course', pic: 'session', on: path === 'course', disabled: courseDays >= COURSE_DAYS, onClick: () => onPath('course'), title: 'From three notes to reading plain music, a few minutes a day' },
-            { id: 'daily', label: 'Everyday plan', pic: 'practice', on: path === 'daily', onClick: () => onPath('daily'), title: 'A scale, something to come back to, and a song to jam on' },
+            { id: 'daily', label: 'Everyday plan', pic: 'practice', on: path === 'daily', onClick: () => onPath('daily'), title: 'A scale, something to come back to, a tune and a jam' },
           ]}
         />
         <span className="nv-label">{path === 'daily' ? 'How hard' : 'Play already? How hard'}</span>

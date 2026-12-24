@@ -2,6 +2,7 @@ import { press } from '../look';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Note } from 'tonal';
 import { windFingerings, windRange } from '../instruments/windFingerings';
+import { REACH } from '../instruments/ranges';
 import { ClarinetReads, InstrumentDef, INSTRUMENTS, readsAs } from '../instruments/defs';
 import { analyseCadences } from '../theory/cadence';
 import { Chart } from '../theory/chart';
@@ -35,7 +36,10 @@ export type JamPlay = 'free' | 'run' | 'tune' | 'grips' | 'echo';
 export interface JamSettings {
   play: JamPlay;
   /** Which notes of each chord to work on. */
-  material: Material;
+  /** `auto` suits the instrument: 3rd, 5th and 7th on a horn, chord tones on strings. */
+  material: Material | 'auto';
+  /** Horns: the notes in one comfortable octave, or everywhere on the instrument. */
+  span: 'one' | 'all';
   /** Fretted instruments: stay in one position, or use the whole neck. */
   where: 'position' | 'neck';
   /** Lowest fret of the position (0 = open position). */
@@ -71,7 +75,8 @@ export interface JamSettings {
 }
 export const DEFAULT_JAM: JamSettings = {
   play: 'free',
-  material: 'arpeggio',
+  material: 'auto',
+  span: 'one',
   where: 'position',
   position: 5,
   stringSet: 3,
@@ -116,6 +121,10 @@ interface Props {
   /** Sheet music: the line that moves along, and notes that light up. */
   marks: { line: boolean; light: boolean };
   onMarks: (m: { line: boolean; light: boolean }) => void;
+  /** In today's plan: finish this step now. */
+  onStepOn?: () => void;
+  /** Move the song to an easy key for this instrument, or back (null = it is easy already). */
+  easyKey: { on: boolean; label: string; go: () => void } | null;
   onExit: () => void;
   /** Song, key, tempo, loop and reharmonise controls, shown in a panel. */
   songMenu?: ReactNode;
@@ -245,14 +254,19 @@ export function NightJam(p: Props) {
   const analysis = useMemo(() => analyseCadences(chart), [chart]);
   const register = def.registers.find((r) => r.id === p.registerId) ?? def.registers[0];
   const play: JamPlay = (jam.play === 'grips' && def.id !== 'guitar') || (jam.play === 'echo' && fretted) ? 'free' : jam.play;
-  const material = jam.material;
+  const material: Material = jam.material === 'auto' ? (fretted ? 'arpeggio' : '357') : jam.material;
+  // one easy octave to start with: low on a clarinet (under the break), from its first note on the others
+  const oneOctave = !fretted && play === 'free' && jam.span === 'one';
+  const homeLow = (def.id === 'clarinet' ? 55 : REACH[def.id].home) - (INSTRUMENTS[def.id].transpose - def.transpose);
+  const low = oneOctave ? homeLow : register.low;
+  const high = oneOctave ? homeLow + 11 : register.high;
   const stringSet = Math.max(0, Math.min(strings.length - 3, jam.stringSet));
 
   // One time round the tune, as road events. The frame loop repeats these for each pass.
   const built = useMemo(() => {
     const keys: HighwayEvent[] = [];
     const frets: FretEvent[] = [];
-    let range = { low: register.low, high: register.high };
+    let range = { low, high };
     let maxFret = 12;
     let shapeTrack: ShapeSlot[] | undefined;
     if (!chords.length) return { keys, frets, range, maxFret };
@@ -416,7 +430,7 @@ export function NightJam(p: Props) {
     } else {
       const inRange = (i: number) => {
         const out: (RoadNote & { soft: boolean })[] = [];
-        for (let m = register.low; m <= register.high; m++) {
+        for (let m = low; m <= high; m++) {
           const t = tonesOf[i].find((x) => x.pc === mod12(m));
           if (t)
             out.push({
@@ -522,7 +536,7 @@ export function NightJam(p: Props) {
     }
     return { keys, frets, range, maxFret, shapeTrack };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chords, play, material, jam.where, jam.position, jam.hands, jam.layout, jam.pattern, jam.pace, jam.grip, jam.gripMotion, stringSet, register, p.line, p.echo, fretted, strings]);
+  }, [chords, play, material, jam.where, jam.position, jam.hands, jam.layout, jam.pattern, jam.pace, jam.grip, jam.gripMotion, stringSet, register, low, high, p.line, p.echo, fretted, strings]);
 
   const tuning = useMemo(() => strings.map((m) => pretty(Note.pitchClass(Note.fromMidi(m)))), [strings]);
   // The line being played, as sheet music needs it (concert pitch): the tune, or the practice pattern.
@@ -850,6 +864,16 @@ export function NightJam(p: Props) {
       {usesMaterial && (
         <MenuGroup label="Notes">
           <Tiles label="Which notes" items={MATERIALS.map((m) => ({ id: m.id, label: m.id === 'extended' ? '9 · 11 · 13' : m.id === 'rootFifth' ? 'Root + 5th' : m.label, pic: `m-${m.id}` as const, on: material === m.id, onClick: () => p.onJam({ material: m.id }), title: m.hint }))} />
+          {!fretted && play === 'free' && (
+            <Tiles
+              label="How far"
+              cols={2}
+              items={[
+                { id: 'one', label: 'One octave', pic: 's-1', on: jam.span === 'one', onClick: () => p.onJam({ span: 'one' }), title: 'Each note once, where it is easy to play' },
+                { id: 'all', label: 'Everywhere', pic: 's-full', on: jam.span === 'all', onClick: () => p.onJam({ span: 'all' }), title: 'Every place the notes are on your instrument' },
+              ]}
+            />
+          )}
         </MenuGroup>
       )}
       {play === 'echo' && (
@@ -1133,7 +1157,7 @@ export function NightJam(p: Props) {
           </span>
         </div>
       ) : (hint || sightPiece) && (
-        <div className={`jam-hint${sightPiece ? ' jam-hint-sight' : ''}`}>
+        <div className={`jam-hint${sightPiece ? ' jam-hint-sight' : ' jam-hint-more'}`}>
           <span>
             {sightPiece && !sightNow && <b>{sightPiece.title}. </b>}
             {hint && (
@@ -1142,6 +1166,21 @@ export function NightJam(p: Props) {
               </>
             )}
           </span>
+          {!sightPiece && play === 'free' && (p.easyKey || p.onStepOn || p.tempo < chart.tempo) && (
+            <span className="jam-steps">
+              {p.easyKey && (
+                <button className={`easy-key${p.easyKey.on ? ' on' : ''}`} aria-pressed={p.easyKey.on} onClick={p.easyKey.go} title={p.easyKey.on ? 'Back to the song’s own key' : `Fewer sharps and flats: ${p.easyKey.label}`}>
+                  {p.easyKey.on ? '✓ ' : ''}Easy key
+                </button>
+              )}
+              {p.tempo < chart.tempo && (
+                <button onClick={() => p.onTempo(chart.tempo)} title={`Slowed down for now. The song goes at ${chart.tempo}.`}>
+                  Full speed
+                </button>
+              )}
+              {p.onStepOn && <button onClick={p.onStepOn}>Finish ›</button>}
+            </span>
+          )}
           {sightPiece && (
             <span className="jam-steps">
               <span className="night-seg" role="group" aria-label="Read the tune or improvise over it">

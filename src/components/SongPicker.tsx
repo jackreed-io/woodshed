@@ -13,6 +13,7 @@ export interface SongEntry {
   group?: string;
   /** The melody is written out (not only the chords). */
   tune?: boolean;
+  christmas?: boolean;
 }
 
 interface Props {
@@ -113,7 +114,8 @@ export function SongPicker({ builtIn, currentId, onPick, onShared, onEdit, onClo
     return [
       { label: 'Played lately', rows: recent },
       { label: 'My songs', rows: rows.filter((r) => r.kind === 'mine') },
-      { label: 'Songs with the tune', rows: rows.filter((r) => r.kind === 'tune' && r.tune) },
+      { label: 'Songs with the tune', rows: rows.filter((r) => r.kind === 'tune' && r.tune && !r.christmas) },
+      { label: 'Christmas tunes', rows: rows.filter((r) => r.christmas) },
       { label: 'Chords to jam on', rows: rows.filter((r) => r.kind === 'tune' && !r.tune) },
       { label: 'Sight-reading', rows: rows.filter((r) => r.kind === 'sight') },
     ].filter((s) => s.rows.length);

@@ -74,7 +74,7 @@ const makePlan = (input: PlanInput): Plan => {
   return pathOf(state, input.inst) === 'course' && n < COURSE_DAYS ? coursePlan(n + 1, input) : everydayPlan(input);
 };
 /** What today's plan depends on: change one of these and an untouched plan is made again. */
-const signature = (i: PlanInput) => `${i.readsInC}|${i.level}`;
+const signature = (i: PlanInput) => `v2|${i.readsInC}|${i.level}`;
 
 /** Today's plan: the one already made, or a new one. Doesn't save anything (it can be called while drawing). */
 export function todaysPlan(input: PlanInput): { plan: Plan; done: string[] } {

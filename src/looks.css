@@ -430,14 +430,14 @@ body:has(.app.stage) .look-switch { display: none; }
 .stage .drill.drill-on { display: none; }
 .stage .now .steppers.drills { display: flex; }
 .night-bar .night-play, .night-bar .night-menu-btn { flex: none; white-space: nowrap; }
-@media (max-width: 1100px) { .stage .now .steppers.drills .btn:first-child { display: none; } }
+@media (max-width: 1100px) { .stage .now .steppers.drills .btn:first-child:not(.next-drill) { display: none; } }
 @media (max-width: 700px) {
   .at-practice .now .now-chord, .stage .now .steppers.drills { display: none; }
-  .at-practice:not(.stage) .now { gap: 8px; } .at-practice .now .steppers { margin-left: auto; } .at-practice .now .steppers .btn:first-child { display: none; }
+  .at-practice:not(.stage) .now { gap: 8px; } .at-practice .now .steppers { margin-left: auto; } .at-practice .now .steppers .btn:first-child:not(.next-drill) { display: none; }
   .now .steppers .btn.next-drill.next-drill { padding: 0 12px; }
   :root:is([data-look='torn'], [data-look='bill']) .night-bar .night-tempo button { width: 30px; } :root:is([data-look='torn'], [data-look='bill']) .night-bar .night-menu-btn { padding: 0 12px; }
 }
-.at-practice.stage .now :is(.now-chord, .now-next), .at-practice.stage .now .steppers .btn:first-child { display: none; }
+.at-practice.stage .now :is(.now-chord, .now-next), .at-practice.stage .now .steppers .btn:first-child:not(.next-drill) { display: none; }
 
 :root:is([data-look='torn'], [data-look='bill']) .genre-row button { border-color: #b9a67c; background: rgba(255, 252, 240, 0.75); color: #14162a; } :root:is([data-look='torn'], [data-look='bill']) .genre-row button.on { background: #14162a; border-color: #14162a; color: #f7edd8; }
 :root:is([data-look='torn'], [data-look='bill']) .groove-tiles .tile:not(.on) { --b-snare: #b07a10; --b-kick: #b23a26; } :root[data-look='bill'] .genre-row button { border-radius: 0; }
@@ -499,3 +499,16 @@ body:has(.app.stage) .look-switch { display: none; }
 @media (max-width: 700px) { .stage .read-tools { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 28px), transparent); } }
 @media (min-width: 701px) and (max-width: 1100px) { .stage .now .steppers.drills.drills { position: static; margin-left: auto; } }
 @media (min-width: 701px) and (max-width: 800px) { :root[data-look='torn'] .tabs { gap: 2px; } :root[data-look='torn'] .tabs .tab { padding: 0 8px; } .top-actions { gap: 6px; } .top-actions .mode-btn { padding: 0 11px; } }
+
+/* The longer plan: about ten minutes, in four or five steps. */
+.plan-min { font-size: 14px; font-weight: 600; color: var(--muted); }
+:root:is([data-look='torn'], [data-look='bill']) .plan-min { color: #14162a; }
+:root[data-look='bill'] .plan-min { order: 3; flex-basis: 100%; margin-top: -4px; }
+:root[data-look='bill'] .plan-step.k-alone b::before { content: 'Alone: '; } :root[data-look='bill'] .plan-step.k-warm b::before { content: 'Warm up: '; }
+:root[data-look='bill'] .plan .plan-days { flex-basis: 100%; }
+:root[data-look='bill'] .plan::before { height: 378px; } @media (max-width: 700px) { :root[data-look='bill'] .plan::before { height: 292px; } }
+:root[data-look='torn'] .easy-key.on { background: #14162a; color: #f7edd8; }
+@media (max-width: 700px) { :root[data-look='torn'] .plan-step { padding-top: 6px; padding-bottom: 6px; } :root[data-look='torn'] .plan-step b { font-size: 16.5px; } }
+@media (min-width: 701px) and (max-width: 980px) { :root[data-look='bill'] .tabs { left: 44%; } :root[data-look='bill'] .tabs .tab { padding: 0 9px; } :root[data-look='bill'] .tabs { gap: 2px; } }
+.easy-key.on { font-weight: 700; }
+@media (max-width: 700px) { .stage .now .steppers.drills.drills.run { display: flex; position: fixed; right: 12px; bottom: auto; top: calc(100dvh - 72px); } :root[data-look='bill'] .plan-step.k-warm b::before { content: ''; } :root[data-look='bill'] .plan-step b { font-size: 29px; } }

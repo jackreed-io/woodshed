@@ -24,6 +24,8 @@ interface Props {
   nowBar?: number;
   /** Show the loop chart's chords this many semitones up (as a transposing instrument reads them). */
   readShift?: number;
+  /** One tap to an easy key for this instrument, or back (null = it is easy already). */
+  easyKey?: { on: boolean; label: string; go: () => void } | null;
   /** Dark look, for the night views. */
   dark?: boolean;
 }
@@ -44,7 +46,7 @@ export function sectionsOf(chart: Chart): { label: string; from: number; to: num
  * reharmonise. Used under the song on the Play tab and, with a song chooser,
  * inside the full-screen night views, so it can all be done from there.
  */
-export function SongMenu({ written, settings, tempo, update, onSongs, onShare, onEdit, nowBar, readShift = 0, dark }: Props) {
+export function SongMenu({ written, settings, tempo, update, onSongs, onShare, onEdit, nowBar, readShift = 0, easyKey, dark }: Props) {
   const bars = written.bars.length;
   const songKeys = useMemo(() => (settings.keyColours ? keyCentres(written) : null), [written, settings.keyColours]);
   const loop = settings.loop;
@@ -77,6 +79,11 @@ export function SongMenu({ written, settings, tempo, update, onSongs, onShare, o
             ))}
           </Pick>
         </label>
+        {easyKey && (
+          <button className={`btn btn-small easy-key${easyKey.on ? ' on' : ''}`} aria-pressed={easyKey.on} onClick={easyKey.go} title={easyKey.on ? 'Back to the song’s own key' : `Fewer sharps and flats: you read ${easyKey.label}`}>
+            Easy key
+          </button>
+        )}
         <label className="arrange-tempo" title="How fast the band plays">
           <span>Tempo</span>
           <input type="range" min={40} max={300} step={2} value={tempo} onChange={(e) => update({ tempo: Number(e.target.value) })} aria-label="Tempo" />

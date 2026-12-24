@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { addTake, bestTempo, dueItems, feelWords, gainOf, isNewBest, Item, nextGap, nextTempo, Ref, refId } from '../src/theory/progress';
-import { COURSE_DAYS, coursePlan, currentRef, everydayPlan, PlanInput, PlanInst } from '../src/theory/course';
+import { COURSE_DAYS, coursePlan, currentRef, everydayPlan, Plan, PlanInput, PlanInst, planMinutes } from '../src/theory/course';
 import { sightById } from '../src/theory/sightread';
 import { PRESETS } from '../src/data/presets';
 import { MATERIALS } from '../src/theory/drills';
-import { parseChart } from '../src/theory/chart';
+import { parseChart, totalBeats } from '../src/theory/chart';
 import { fitLine } from '../src/theory/melody';
 import { INSTRUMENT_ORDER, INSTRUMENTS } from '../src/instruments/defs';
 import { REACH, soundingReach } from '../src/instruments/ranges';
@@ -55,11 +55,13 @@ const textOf = (id: string) => PRESETS.find((x) => x.id === id)?.text ?? sightBy
 const INSTS: PlanInst[] = INSTRUMENT_ORDER;
 
 describe('the ten-day course', () => {
-  it('has three playable steps every day on every instrument', () => {
+  it('has five playable steps every day, each with a different id, on every instrument', () => {
     for (const inst of INSTS)
       for (let day = 1; day <= COURSE_DAYS; day++) {
         const plan = coursePlan(day, input(inst));
-        expect(plan.steps).toHaveLength(3);
+        expect(plan.steps.map((s) => s.kind)).toEqual(['warm', 'learn', 'alone', 'tune', 'jam']);
+        expect(new Set(plan.steps.map((s) => s.id)).size, `day ${day}`).toBe(5);
+        expect(planMinutes(plan)).toBe(10);
         for (const s of plan.steps) {
           if (s.ref.kind === 'drill') expect(MATERIALS.some((m) => s.ref.kind === 'drill' && m.id === s.ref.drill.material)).toBe(true);
           else expect(textOf(s.ref.id), `${inst} day ${day} ${s.ref.id}`).toBeTruthy();
@@ -125,6 +127,30 @@ describe('the everyday plan', () => {
   it('starts a clarinet read in C on the same fingering', () => {
     const s = everydayPlan(input('clarinet', { readsInC: true })).steps[0].ref;
     expect(s.kind === 'drill' && s.drill.tonicPc).toBe(10);
+  });
+});
+
+describe('a plan that fills ten minutes', () => {
+  const size = (ref: Ref) => {
+    if (ref.kind === 'drill') return { beats: 32, tempo: 72 };
+    const { chart } = parseChart(textOf(ref.id)!);
+    return { beats: totalBeats(chart), tempo: chart.tempo };
+  };
+  const mins = (p: Plan) => p.steps.reduce((n, s) => n + (s.times * size(s.ref).beats) / (s.tempo ?? size(s.ref).tempo), 0);
+  const tunes = PRESETS.filter((x) => x.text.includes('\n>')).map((x) => x.id);
+  it('really lasts 7 to 14 minutes, whatever the day, level or instrument', () => {
+    for (const inst of INSTS) {
+      for (let day = 1; day <= COURSE_DAYS; day++) expect(mins(coursePlan(day, input(inst, { size }))), `${inst} day ${day}`).toBeGreaterThan(7);
+      for (const level of [1, 3, 5]) for (let d = 1; d <= 28; d++) {
+        const m = mins(everydayPlan(input(inst, { size, tunes, level, date: new Date(2026, 1, d) })));
+        expect(m, `${inst} ${level} ${d}`).toBeGreaterThan(7);
+        expect(m, `${inst} ${level} ${d}`).toBeLessThan(14);
+      }
+    }
+  });
+  it('gives a different tune on different days', () => {
+    const ids = Array.from({ length: 7 }, (_, d) => everydayPlan(input('flute', { size, tunes, date: new Date(2026, 1, d + 1) })).steps.find((s) => s.kind === 'tune')!.id);
+    expect(new Set(ids).size).toBeGreaterThan(5);
   });
 });
 
