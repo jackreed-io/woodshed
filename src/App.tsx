@@ -14,6 +14,7 @@ import { JamRoom } from './components/JamRoom';
 import { JamTab } from './components/JamTab';
 import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
+import { PickInstrument } from './components/PickInstrument';
 import { ReadingLane } from './components/ReadingLane';
 import { ShareSheet, SongEntry, SongPicker } from './components/SongPicker';
 import { Pic, PicName, Tile, Tiles } from './components/Pics';
@@ -87,18 +88,6 @@ const JAM_SONGS = ['jazz-blues-f', 'autumn-leaves', 'dorian-vamp', 'bye-bye-blac
 /** Seconds of one thing before asking how it went. */
 const ASK_AFTER = 40;
 const shareLoopOf = (l: [number, number] | null): [number, number] | null => (l ? [Math.min(...l), Math.max(...l)] : null);
-
-const CARD_PIC: Record<InstrumentId, PicName> = { clarinet: 'clarinet', flute: 'flute', 'alto-sax': 'sax', 'tenor-sax': 'sax', trumpet: 'trumpet', guitar: 'guitar', bass: 'bassguitar', piano: 'keysinst' };
-const CARD_WORDS: Record<InstrumentId, string> = {
-  clarinet: 'A fingering under every note.',
-  flute: 'A fingering under every note.',
-  'alto-sax': 'A fingering under every note.',
-  'tenor-sax': 'A fingering under every note.',
-  trumpet: 'The valves under every note.',
-  guitar: 'Chord shapes and the whole neck.',
-  bass: 'Roots, 5ths and walking lines.',
-  piano: 'Light-up keys for both hands.',
-};
 
 export function App() {
   const [settings, update] = useSettings();
@@ -785,43 +774,7 @@ export function App() {
   if (!settings.chosen || picking) {
     return (
       <div className="app">
-        <div className="welcome">
-          <Logo big />
-          <h1>{settings.chosen ? 'Switch instrument' : 'Welcome to Woodshed'}</h1>
-          <p className="welcome-sub">What are you playing today?</p>
-          <div className="inst-cards">
-            {INSTRUMENT_ORDER.map((id) => {
-              const own = readsAs(id);
-              const on = settings.chosen && lead.id === id;
-              return (
-                <div key={id} className={`inst-card ic-${id}${on ? ' on' : ''}`}>
-                  <button className="ic-main" onClick={() => chooseInstrument(id)}>
-                    <span className="ic-glyph" aria-hidden="true">
-                      <Pic name={CARD_PIC[id]} />
-                    </span>
-                    <span className="ic-name">{INSTRUMENTS[id].name}</span>
-                    <span className="ic-what">{CARD_WORDS[id]}</span>
-                  </button>
-                  {own && (
-                    <span className="ic-reads" role="group" aria-label={`How you read the ${INSTRUMENTS[id].short.toLowerCase()}`}>
-                      <button className={on && reads === 'bb' ? 'on' : ''} onClick={() => chooseInstrument(id, 'bb')} title={`Read ${own} parts, as printed for this instrument`}>
-                        Read {own}
-                      </button>
-                      <button className={on && reads === 'c' ? 'on' : ''} onClick={() => chooseInstrument(id, 'c')} title="Read concert pitch, like a piano chart. Every note shows the fingering that makes it sound.">
-                        Read C
-                      </button>
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          {settings.chosen && (
-            <button className="btn" onClick={() => setPicking(false)}>
-              Cancel
-            </button>
-          )}
-        </div>
+        <PickInstrument current={settings.chosen ? lead.id : null} reads={reads} onPick={chooseInstrument} onCancel={() => setPicking(false)} />
       </div>
     );
   }

@@ -1,0 +1,66 @@
+import cv2,numpy as np,sys
+rng=np.random.default_rng(7)
+W,H=640,800; SS=2
+NAVY=(22,24,52); CREAM=(252,243,224)
+hexc=lambda h:tuple(int(h[i:i+2],16) for i in (1,3,5))
+P={ # polygons in source pixels: 'only' = traced by hand; 'add'/'cut' tidy the automatic mask
+'trumpet':dict(only=[[(262,140),(268,88),(330,70),(412,70),(428,125),(448,196),(488,198),(470,230),(464,250),(474,300),(464,360),(505,400),(560,424),(615,428),(645,470),(692,590),(737,740),(762,870),(780,972),(742,996),(712,1020),(704,1100),(716,1300),(700,1400),(285,1400),(262,1250),(180,1160),(128,1060),(104,900),(118,740),(150,640),(196,510),(225,470),(300,430),(345,378),(322,318),(286,304),(274,268),(296,230)]]),
+'tenor':dict(only=[[(590,190),(640,128),(700,115),(760,148),(802,210),(804,300),(792,395),(815,440),(845,520),(872,590),(868,640),(900,618),(945,596),(990,608),(992,650),(945,762),(884,812),(852,850),(864,950),(852,1022),(805,1058),(840,1090),(874,1130),(908,1200),(903,1290),(862,1348),(800,1362),(745,1340),(700,1400),(335,1400),(298,1310),(268,1262),(228,1272),(188,1100),(158,950),(148,880),(198,790),(233,700),(255,640),(320,560),(400,480),(500,420),(560,365),(546,290),(590,250)]]),
+'bass':dict(only=[[(645,75),(680,40),(718,75),(702,110),(702,215),(735,280),(742,370),(706,392),(706,505),(790,592),(838,660),(832,740),(780,790),(776,850),(800,914),(836,930),(850,1000),(852,1090),(800,1190),(722,1232),(620,1237),(518,1202),(480,1160),(470,1275),(400,1268),(405,1150),(412,1000),(400,940),(340,870),(330,1000),(248,1170),(242,1275),(125,1268),(120,1180),(148,1075),(215,955),(215,870),(200,690),(185,640),(205,560),(238,540),(270,470),(300,380),(395,300),(455,290),(470,240),(422,205),(450,178),(490,142),(560,138),(598,175),(638,212),(602,238),(594,285),(556,330),(600,362),(655,325),(655,110)]]),
+'guitar':dict(only=[[(188,215),(212,140),(290,95),(400,70),(460,115),(492,200),(526,300),(545,380),(590,430),(628,470),(665,570),(668,606),(700,598),(760,560),(808,528),(828,440),(812,380),(850,335),(905,370),(908,430),(938,470),(922,530),(858,582),(892,670),(856,692),(890,760),(888,815),(864,862),(850,885),(884,960),(884,1050),(858,1112),(900,1180),(910,1400),(262,1400),(245,1200),(222,1080),(188,950),(160,900),(138,872),(88,890),(68,740),(98,600),(148,490),(212,385),(255,350),(230,290),(195,240)]]),
+'clarinet':dict(add=[(555,890),(765,858),(802,950),(797,1400),(508,1400),(508,1185),(570,1165)],cut=[[(90,872),(290,876),(420,856),(545,902),(556,1000),(572,1165),(508,1186),(508,1400),(90,1400)]],thr=.42),
+'flute':dict(cut=[[(0,820),(110,820),(130,925),(142,1000),(136,1095),(100,1110),(105,1200),(170,1270),(200,1400),(0,1400)],[(0,300),(112,330),(96,392),(56,500),(22,640),(28,730),(72,792),(104,832),(0,832)],[(0,520),(38,520),(20,640),(0,700)]],add=[(125,930),(200,830),(470,780),(486,1030),(410,1400),(215,1400),(180,1250),(118,1110)]),
+'alto2':dict(cut=[[(340,180),(445,175),(452,215),(400,290),(352,262)],[(425,450),(560,360),(560,900),(425,900)]],add=[(460,190),(500,205),(590,140),(595,165),(545,250),(540,290),(500,345),(415,365),(375,440),(330,440),(340,370)]),
+'piano':dict(only=[[(472,92),(488,48),(540,22),(592,48),(612,100),(604,150),(588,192),(642,218),(668,268),(645,330),(648,400),(695,520),(748,680),(806,850),(850,930),(962,1018),(1016,1085),(1026,1138),(1128,1162),(1128,1300),(560,1300),(396,1240),(402,1200),(350,1188),(282,1110),(258,1008),(200,988),(196,920),(240,780),(256,690),(286,600),(396,500),(462,440),(430,446),(100,484),(98,452),(262,436),(300,408),(350,382),(404,392),(402,300),(440,255),(480,222),(515,215),(500,180),(484,160)],[(258,120),(392,120),(400,306),(298,312),(266,240)]])}
+def mask(n):
+    im=cv2.imread(f'{n}-src.png',0); p=P.get(n,{}); M=np.zeros(im.shape,np.uint8)
+    if 'only' in p:
+        for q in p['only']: cv2.fillPoly(M,[np.array(q)],255,cv2.LINE_AA)
+    else:
+        m=cv2.imread(f'{n}-mask.png',0); m=cv2.GaussianBlur(m,(0,0),3); M=((m>255*p.get('thr',.5))*255).astype(np.uint8)
+        for q in p.get('cut',[]): cv2.fillPoly(M,[np.array(q)],0)
+        for k in('add','add2'):
+            if k in p: cv2.fillPoly(M,[np.array(p[k])],255)
+        c,_=cv2.findContours(M,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE); big=sorted(c,key=cv2.contourArea)[-1:]
+        keep=np.zeros_like(M); cv2.drawContours(keep,big if n!='piano' else [x for x in c if cv2.contourArea(x)>3000],-1,255,-1); M=keep
+    return im,M
+# scale: figure height in card heights; x,y: where a source point (ax,ay) lands on the card
+C={'clarinet':dict(s=1.06,a=(560,300),at=(.51,.25),paper='#a99cf2',sun='#ffcf5a',ink='#6c3fd0'),
+'flute':dict(s=1.12,a=(290,200),at=(.48,.24),paper='#7ccbc3',sun='#ff7d57',ink='#147a86'),
+'alto2':dict(s=1.42,a=(330,250),at=(.50,.36),paper='#f3b83f',sun='#f0573a',ink='#c0561b'),
+'tenor':dict(s=.98,a=(690,330),at=(.57,.28),paper='#ec7b52',sun='#ffe19a',ink='#a8301f'),
+'trumpet':dict(s=1.04,a=(410,300),at=(.50,.29),paper='#6a9bf0',sun='#ffb03a',ink='#2447b5'),
+'guitar':dict(s=.96,a=(480,300),at=(.44,.28),paper='#f6a37d',sun='#3f9d86',ink='#b4432c'),
+'bass':dict(s=.96,a=(560,250),at=(.47,.25),paper='#8cc783',sun='#ffd75e',ink='#22764f'),
+'piano':dict(s=1.12,a=(530,130),at=(.60,.19),paper='#f294a6',sun='#4a74dc',ink='#b02f63')}
+def screen(w,h,per,ang,dx=0):
+    y,x=np.mgrid[0:h,0:w].astype(np.float32); a=np.deg2rad(ang); u=(x*np.cos(a)+y*np.sin(a)+dx)*2*np.pi/per; v=(-x*np.sin(a)+y*np.cos(a))*2*np.pi/per
+    return (np.cos(u)+np.cos(v))/4+.5
+def dots(t,per,ang,dx=0):
+    s=screen(t.shape[1],t.shape[0],per,ang,dx); return np.clip((t-s)*per*.55+.5,0,1)
+def mix(base,col,a): return base*(1-a[...,None])+np.array(col,np.float32)*a[...,None]
+def card(n):
+    c=C[n]; w,h=W*SS,H*SS; paper,sun,ink=map(hexc,(c['paper'],c['sun'],c['ink']))
+    im,M=mask(n); k=c['s']*h/1400; ax,ay=c['a']; tx,ty=c['at'][0]*w-ax*k,c['at'][1]*h-ay*k; A=np.float32([[k,0,tx],[0,k,ty]])
+    g=cv2.warpAffine(im,A,(w,h),flags=cv2.INTER_AREA if k<1 else cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); m=cv2.warpAffine(M,A,(w,h))
+    m=cv2.GaussianBlur(m,(0,0),2.2*SS); m=np.clip((m.astype(np.float32)-110)/40,0,1)
+    v=g[m>.5]; lo,hi=np.percentile(v,(1.5,99.6 if n=='alto2' else 98.5)); t=np.clip((g.astype(np.float32)-lo)/(hi-lo),0,1); med=np.median(t[m>.5]); t=t**(np.log(.46)/np.log(np.clip(med,.12,.85))) if med<.46 else t
+    cl=cv2.createCLAHE(1.8,(6,6)).apply((t*255).astype(np.uint8)); d=1-cl/255.
+    out=np.full((h,w,3),paper,np.float32)
+    # background: sun with a dotted edge, and a wash of dots rising from the floor
+    y,x=np.mgrid[0:h,0:w].astype(np.float32); cx,cy,r=c['at'][0]*w,(c['at'][1]+.12)*h,.40*w; R=np.hypot(x-cx,y-cy)/r
+    out=mix(out,sun,np.clip((1-R)*r/2+.5,0,1)*(R<1.02)); ring=np.clip(1-(R-1)/.55,0,1)*.62*(R>=1); out=mix(out,sun,dots(ring,13*SS,45))
+    out=mix(out,ink,dots(np.clip((y/h-.42)/.62,0,1)*.62,11*SS,15)*.9)
+    # shadow, cream cut edge, then the print
+    sh=cv2.GaussianBlur(cv2.warpAffine(m,np.float32([[1,0,9*SS],[0,1,11*SS]]),(w,h)),(0,0),5*SS); out=mix(out,NAVY,sh*.38)
+    ed=cv2.GaussianBlur(cv2.dilate((m*255).astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(13*SS,13*SS))),(0,0),1.2*SS).astype(np.float32)/255; ed=np.clip((ed-.45)*6,0,1)
+    out=mix(out,CREAM,ed)
+    body=np.full((h,w,3),CREAM,np.float32); body=mix(body,ink,np.clip((d-.12)*.78,0,.62)); d2=np.clip((d-.30)/.62,0,1)**1.05
+    body=mix(body,NAVY,dots(d2*1.02,6.4*SS,45)*.96); solid=np.clip((d-.86)/.1,0,1); body=mix(body,NAVY,solid*.9)
+    off=np.float32([[1,0,1.5*SS],[0,1,-1*SS]]); out=out*(1-m[...,None])+body*m[...,None]
+    gr=cv2.GaussianBlur(rng.normal(0,1,(h,w)).astype(np.float32),(0,0),1.1*SS)*13; out=np.clip(out+gr[...,None],0,255)
+    o=cv2.resize(out,(W,H),interpolation=cv2.INTER_AREA).astype(np.uint8); cv2.imwrite(f'card-{n}.png',o[...,::-1]); return o
+if __name__=='__main__':
+    ns=sys.argv[1:] or list(C); S=np.full((2*(H//2+8),4*(W//2+8),3),24,np.uint8)
+    for i,n in enumerate(ns): o=cv2.resize(card(n),(W//2,H//2),interpolation=cv2.INTER_AREA); r,c=divmod(i,4); S[r*(H//2+8):r*(H//2+8)+H//2,c*(W//2+8):c*(W//2+8)+W//2]=o
+    cv2.imwrite('sheet.png',S[...,::-1])

@@ -2,6 +2,19 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.61 — Real players on the cards (23 Dec 2026)
+
+Jack: "can we make these cards better? ... key art in the background that's duotone and maybe has some halftone on it ... bring in some real images, people playing, collages, kind of like we've been doing with the Walker cutouts ... people from history."
+
+- **Every instrument has a real player.** A Welsh bandsman from about 1875, a Michigan flutist from 1911, a trumpeter in a top hat, a U.S. Army sax player from 1942, a Swedish constable with his guitar, and more.
+- **Printed like the Walker pieces:** cut-paper edges, two inks, halftone dots and a big sun, each on its own color of paper. The name sits on a torn strip.
+- **A dance band behind the title,** in amber dots.
+- **Bigger cards, fewer words.** Four across on an iPad, two across on a phone. *Read B♭* and *Read C* are still on the horns.
+- Who everyone is, and where the photos came from: `docs/PHOTOS.md`.
+
+![What are you playing today?](screenshots/v61-cards.png)
+![On a phone](screenshots/v61-cards-phone.png)
+
 ## v0.60 — Every instrument gets its own notes (23 Dec 2026)
 
 Jack asked for a test of every instrument at every level, then: "let's fix those things first ... if you find more things that need to be fixed, let's fix them, or add them to the fix list".
