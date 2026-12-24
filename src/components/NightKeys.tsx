@@ -1,3 +1,4 @@
+import { press } from '../look';
 import { ReactNode, MutableRefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { INSTRUMENTS } from '../instruments/defs';
 import { analyseCadences } from '../theory/cadence';
@@ -199,7 +200,7 @@ export function NightKeys(p: Props) {
         }
         const v = s.view;
         const range = !v.zoom || span.current.lo === Infinity ? { low: 24, high: 96 } : keyboardRange(span.current.lo, span.current.hi, W < 700 ? 3 : 4);
-        const ctx = cv.getContext('2d');
+        const ctx = press(cv.getContext('2d'));
         if (ctx && W > 0 && H > 0) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           drawHighway(ctx, W, H, {

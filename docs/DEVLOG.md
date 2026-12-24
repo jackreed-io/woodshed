@@ -2,6 +2,13 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## Preview: two new looks (not in the app yet)
+
+Torn Sheet and Concert Bill, laid over the working app so every screen can be tried. A switch at the bottom swaps between them and the app as it is now. Everything does what it did before: only the styling, artwork, fonts and the Jam screen's colors change (`src/looks.css`, `src/look.ts`). Days played are ink stamps on a library slip. Also fixed on the way: the reading screen could freeze if it was ever drawn with no height.
+
+![Torn Sheet](screenshots/look-torn-home.png)
+![Concert Bill](screenshots/look-bill-home.png)
+
 ## v0.63 — Players on old sheet music (23 Dec 2026)
 
 Jack picked from four backgrounds: "I think over the sheet music I like most just because it's the most distinct."

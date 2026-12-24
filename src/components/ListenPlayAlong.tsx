@@ -1,3 +1,4 @@
+import { press } from '../look';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { parseChord } from '../theory/chords';
 import { fitTones, jobOf } from '../theory/jam';
@@ -102,7 +103,7 @@ export function ListenPlayAlong({ analysis: a, time, part, source, notation }: P
           c.width = Math.round(W * dpr);
           c.height = Math.round(H * dpr);
         }
-        const ctx = c.getContext('2d');
+        const ctx = press(c.getContext('2d'));
         if (ctx) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           drawSideRoad(ctx, W, H, {

@@ -3,13 +3,19 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { FeelCard } from './components/FeelCard';
 import { GoalToast } from './components/Today';
+import { LookSwitch } from './components/LookSwitch';
+import { readLook, setLook } from './look';
 import './styles.css';
+import './looks.css';
+
+setLook(readLook());
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
     <GoalToast />
     <FeelCard />
+    <LookSwitch />
   </StrictMode>,
 );
 

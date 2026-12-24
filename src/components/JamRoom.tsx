@@ -1,3 +1,4 @@
+import { press } from '../look';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { FingerStrip, PanelNotes, panelNotes } from './FingerStrip';
 import { hasFingering } from './PartFingering';
@@ -141,7 +142,7 @@ export function JamRoom(p: Props) {
           cv.width = Math.round(W * dpr);
           cv.height = Math.round(H * dpr);
         }
-        const ctx = cv.getContext('2d');
+        const ctx = press(cv.getContext('2d'));
         if (!ctx) return;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         if (r.part.kind === 'fret') {

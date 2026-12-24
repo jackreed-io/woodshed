@@ -1,3 +1,4 @@
+import { press } from '../look';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Note } from 'tonal';
 import { windFingerings, windRange } from '../instruments/windFingerings';
@@ -588,7 +589,7 @@ export function NightJam(p: Props) {
         }
         const now = s.getBeat();
         const pass = Math.floor(Math.max(0, now) / s.total);
-        const ctx = cv.getContext('2d');
+        const ctx = press(cv.getContext('2d'));
         let sounding: { now: number | null; next: number | null } = {
           now: null,
           next: null,

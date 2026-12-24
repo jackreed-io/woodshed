@@ -29,7 +29,7 @@ export function PlanPanel({ plan, done, courseDays, path, level, titleOf, onStar
   const at = plan.steps.findIndex((s) => !done.includes(s.id));
   const finished = at < 0;
   return (
-    <section className={`panel plan${finished ? ' finished' : ''}`} aria-label="Today's plan">
+    <section className={`panel plan${finished ? ' finished' : ''}${plan.courseDay ? ' course' : ''}`} aria-label="Today's plan">
       <div className="plan-head">
         <h2>{plan.courseDay ? `Day ${plan.courseDay} · ${plan.title}` : 'Today'}</h2>
         {plan.courseDay && (

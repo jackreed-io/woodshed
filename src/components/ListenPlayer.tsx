@@ -1,3 +1,4 @@
+import { press } from '../look';
 import { practiceActive } from '../state/practiceStore';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { parseChord } from '../theory/chords';
@@ -261,7 +262,7 @@ export function ListenPlayer(p: Props) {
           c.width = Math.round(W * dpr);
           c.height = Math.round(H * dpr);
         }
-        const ctx = c.getContext('2d');
+        const ctx = press(c.getContext('2d'));
         if (ctx) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           drawListenKeys(ctx, W, H, {

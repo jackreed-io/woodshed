@@ -106,7 +106,8 @@ function ReadingLaneImpl({ chart, line, def, clef: clefOverride, getBeat, onNote
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const measure = () => setBox({ w: el.clientWidth, h: el.clientHeight });
+    // a box with no size (hidden, or not laid out yet) would ask for endless bars
+    const measure = () => el.clientWidth > 0 && el.clientHeight > 0 && setBox({ w: el.clientWidth, h: el.clientHeight });
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);

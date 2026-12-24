@@ -89,6 +89,9 @@ const JAM_SONGS = ['jazz-blues-f', 'autumn-leaves', 'dorian-vamp', 'bye-bye-blac
 const ASK_AFTER = 40;
 const shareLoopOf = (l: [number, number] | null): [number, number] | null => (l ? [Math.min(...l), Math.max(...l)] : null);
 
+/** The little instrument picture beside its name (shown by the printed looks). */
+const INST_PIC: Record<string, PicName> = { clarinet: 'clarinet', flute: 'flute', 'alto-sax': 'sax', 'tenor-sax': 'sax', trumpet: 'trumpet', guitar: 'guitar', bass: 'bassguitar', piano: 'keysinst' };
+
 export function App() {
   const [settings, update] = useSettings();
   const parsed = useMemo(() => parseChart(settings.chartText), [settings.chartText]);
@@ -127,6 +130,9 @@ export function App() {
   // The scrolling player is written for the first instrument that is switched on.
   const reads: ClarinetReads = settings.clarinetReads === 'c' ? 'c' : 'bb';
   const lead = instrumentDef(settings.instruments[0] ?? 'clarinet', reads);
+  useEffect(() => {
+    document.documentElement.dataset.inst = lead.id;
+  }, [lead.id]);
   // Sight-reading pieces are worded for the way this player reads: a B♭ part, or concert pitch.
   const wordsFor = (d: InstrumentDef): SightReads => (d.transpose % 12 === 0 ? 'c' : d.transpose % 12 === 9 ? 'eb' : 'bb');
   const sightWords = wordsFor(lead);
@@ -1233,7 +1239,7 @@ export function App() {
   );
 
   return (
-    <div className={`app${stage ? ' stage' : ''}`}>
+    <div className={`app at-${tab}${stage ? ' stage' : ''}`}>
       <header className="top">
         <div className="brand">
           <Logo />
@@ -1241,6 +1247,7 @@ export function App() {
         </div>
         <div className="top-actions">
         <button className="inst-switch" onClick={() => setPicking(true)} title="Change instrument">
+          <Pic name={INST_PIC[lead.id] ?? 'jam'} />
           <small>Playing</small>
           <b>
             {lead.name} <span aria-hidden="true">▾</span>

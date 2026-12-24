@@ -1,0 +1,377 @@
+/* Two printed looks over the working app. Nothing here changes what anything does. See look.ts. */
+@font-face { font-family: 'Besley'; src: url('@fontsource-variable/besley/files/besley-latin-wght-normal.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'League Gothic'; src: url('@fontsource/league-gothic/files/league-gothic-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+
+.inst-switch > .pic { display: none; }
+.look-switch { position: fixed; z-index: 45; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; border-radius: 24px; background: #0b0c12; box-shadow: 0 0 0 1.5px #55596a, 0 10px 30px rgba(0, 0, 0, 0.6); }
+.look-switch button { border: 0; background: none; color: #f6efe0; min-height: 40px; padding: 0 16px; border-radius: 20px; font-size: 14px; font-weight: 650; white-space: nowrap; }
+.look-switch button.on { background: #f6efe0; color: #14162a; }
+body:has(.app.stage) .look-switch { display: none; }
+@media (max-width: 700px) { .look-switch { bottom: calc(72px + env(safe-area-inset-bottom)); } .look-switch button { min-height: 36px; padding: 0 11px; font-size: 13px; } }
+
+/* ── shared by both looks ─────────────────────────────────── */
+:root[data-look='torn'], :root[data-look='bill'] {
+  --ink0: #14162a; --cream: #f7edd8; --stamp: #a93425;
+  --p-paper: url('./assets/look/paper.webp'); --p-notes: url('./assets/look/notes-ink.webp');
+  --t-cream: url('./assets/look/tear-cream.webp'); --t-amber: url('./assets/look/tear-amber.webp'); --t-coral: url('./assets/look/tear-coral.webp');
+  --t-teal: url('./assets/look/tear-teal.webp'); --t-violet: url('./assets/look/tear-violet.webp'); --t-green: url('./assets/look/tear-green.webp');
+  --t-pink: url('./assets/look/tear-pink.webp'); --t-blue: url('./assets/look/tear-blue.webp'); --t-ink: url('./assets/look/tear-ink.webp'); --t-red: url('./assets/look/tear-red.webp');
+  --who: url('./assets/look/cut-clarinet.webp'); --t-inst: var(--t-violet); --c-inst: #7f77c4; --on-inst: #14162a;
+  --bg: #14161b; --text: #f6efe0; --muted: #b9b3a7; --accent: #f2b84b; --accent-ink: #14162a;
+}
+:root[data-look][data-inst='flute'] { --who: url('./assets/look/cut-flute.webp'); --t-inst: var(--t-teal); --c-inst: #3f8f86; }
+:root[data-look][data-inst='alto-sax'] { --who: url('./assets/look/cut-alto2.webp'); --t-inst: var(--t-amber); --c-inst: #eab04c; }
+:root[data-look][data-inst='tenor-sax'] { --who: url('./assets/look/cut-tenor.webp'); --t-inst: var(--t-coral); --c-inst: #d8603f; }
+:root[data-look][data-inst='trumpet'] { --who: url('./assets/look/cut-trumpet.webp'); --t-inst: var(--t-blue); --c-inst: #4066b4; --on-inst: #fff; }
+:root[data-look][data-inst='guitar'] { --who: url('./assets/look/cut-guitar.webp'); --t-inst: var(--t-teal); --c-inst: #3f8f86; }
+:root[data-look][data-inst='bass'] { --who: url('./assets/look/cut-bass.webp'); --t-inst: var(--t-green); --c-inst: #7fa870; }
+:root[data-look][data-inst='piano'] { --who: url('./assets/look/cut-piano.webp'); --t-inst: var(--t-pink); --c-inst: #d98394; }
+
+/* paper: anything on a sheet gets ink colors by swapping the tokens */
+:root:is([data-look='torn'], [data-look='bill']) :is(.panel, .pop-sheet, .lib, .modal, .coach, .fold-section, .feel, .night-menu, .jam-step, .today-main) {
+  --panel: #f7edd8; --panel-2: #ecdfc2; --line: #b9a67c; --text: #14162a; --muted: #595140; --accent: #a93425; --accent-ink: #fff; --danger: #a01f14;
+  color: var(--text);
+}
+:root:is([data-look='torn'], [data-look='bill']) :is(.panel, .pop-sheet, .lib, .modal, .coach, .feel, .fold-section) { background: var(--p-paper) 0 0 / 380px; border: 0; }
+:root:is([data-look='torn'], [data-look='bill']) :is(.panel .panel, .fold-section .panel) { background: none; box-shadow: none; }
+:root:is([data-look='torn'], [data-look='bill']) .panel :is(.check, .vbtn, .bar-chord, .diagram-key b, .voicing-about, .fb-num-strong) { color: var(--text); }
+:root:is([data-look='torn'], [data-look='bill']) .panel :where(.tile, .tool, .fold, .bar, .seg, .btn, select) { background: rgba(255, 252, 240, 0.72); border-color: #b9a67c; }
+:root:is([data-look='torn'], [data-look='bill']) .panel :is(.tile.on, .tool.on) { background: #14162a; border-color: #14162a; color: #f7edd8; --text: #f7edd8; --muted: #cfc5af; }
+:root:is([data-look='torn'], [data-look='bill']) .panel .tile.on > span { color: #f7edd8; }
+:root:is([data-look='torn'], [data-look='bill']) .panel .tile.tick.on::after { background: #f2b84b; border-color: #f2b84b; color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .panel :is(.btn-primary, .btn.on, .btn-small.on) { background: var(--ink0); border-color: var(--ink0); color: #f7edd8; }
+:root:is([data-look='torn'], [data-look='bill']) .panel .seg button.on { background: #14162a; color: #f7edd8; }
+:root:is([data-look='torn'], [data-look='bill']) .panel .bar-active { background: #f2c25e; border-color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .panel .bar-chord.current { color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .chart-grid.keyed .bar-chord.in-key { background: color-mix(in srgb, var(--kc) 24%, #fdf8ea); }
+:root:is([data-look='torn'], [data-look='bill']) .chart-grid.keyed .bar-chord.in-key :is(.num, .rn, small, i) { color: #3f3a2e; }
+:root:is([data-look='torn'], [data-look='bill']) .paper { background: #fdf8ea; border: 1px solid #cdbb93; }
+:root:is([data-look='torn'], [data-look='bill']) .inst-switch { flex-direction: row; align-items: center; gap: 10px; padding: 4px 16px 4px 10px; min-height: 48px; background: var(--c-inst); border: 0; color: var(--on-inst); }
+:root:is([data-look='torn'], [data-look='bill']) .inst-switch > .pic { display: block; width: 46px; height: 29px; }
+:root:is([data-look='torn'], [data-look='bill']) .inst-switch small { display: none; }
+:root:is([data-look='torn'], [data-look='bill']) footer { color: #8f8a80; padding-bottom: 64px; }
+
+/* days played: a library slip, stamped (from Reading Room) */
+:root:is([data-look='torn'], [data-look='bill']) .today-main { background: var(--p-paper) 0 0 / 380px; border: 0; }
+:root:is([data-look='torn'], [data-look='bill']) .today-main .tw-day { width: 34px; height: 30px; border-radius: 0; background: none; border: 0; border-left: 1px solid #b9a67c; }
+:root:is([data-look='torn'], [data-look='bill']) .today-main .tw-day b { font-size: 13px; }
+:root:is([data-look='torn'], [data-look='bill']) .today-main .tw-day.met b { width: 26px; height: 26px; display: grid; place-items: center; border: 2.5px solid var(--stamp); border-radius: 50%; color: var(--stamp); transform: rotate(-9deg); font-weight: 800; }
+:root:is([data-look='torn'], [data-look='bill']) .today-main .tw-day.some b { color: var(--stamp); }
+:root:is([data-look='torn'], [data-look='bill']) .today-main .tw-day.tw-today:not(.met) b { width: 26px; height: 26px; display: grid; place-items: center; border: 2px dashed #14162a; border-radius: 50%; }
+:root:is([data-look='torn'], [data-look='bill']) .today-ring .tr-track { stroke: #cdbb93; }
+:root:is([data-look='torn'], [data-look='bill']) .today-ring .tr-fill { stroke: var(--stamp); }
+:root:is([data-look='torn'], [data-look='bill']) .climb polyline { stroke: #2c6f67; }
+:root:is([data-look='torn'], [data-look='bill']) .climb .c2 { fill: #2c6f67; }
+:root:is([data-look='torn'], [data-look='bill']) .gb-row em { color: #2c6f67; }
+
+/* how did that go */
+:root:is([data-look='torn'], [data-look='bill']) .feel { box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55); }
+:root:is([data-look='torn'], [data-look='bill']) .feel :is(.feel-head span, .feel-head small, .feel-x) { color: #595140; }
+:root:is([data-look='torn'], [data-look='bill']) .feel :is(.feel-faces button, .feel-go .btn) { background: rgba(255, 252, 240, 0.72); border-color: #b9a67c; color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .feel .btn-primary { background: #14162a; color: #f7edd8; }
+
+/* full-screen reading: old paper, and a strip of colored paper where you are */
+:root:is([data-look='torn'], [data-look='bill']) .app.stage { background: var(--p-paper) 0 0 / 380px; --text: #14162a; --muted: #595140; --line: #b9a67c; --panel-2: #ecdfc2; color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .stage :is(.play-panel, .lane-paper) { background: none; border: 0; }
+:root:is([data-look='torn'], [data-look='bill']) .stage :is(.now, .next-symbol, .now-tempo b) { color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .stage .play { background: #14162a; color: #f7edd8; }
+:root:is([data-look='torn'], [data-look='bill']) .stage .btn { background: #ecdfc2; border-color: #b9a67c; color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .read-set button.on { background: #14162a; color: #f7edd8; box-shadow: none; }
+:root:is([data-look='torn'], [data-look='bill']) .rl-line { stroke: #eab04c; stroke-width: 26; opacity: 0.62; mix-blend-mode: multiply; }
+
+/* recordings and rich chords */
+:root:is([data-look='torn'], [data-look='bill']) :is(.lt-empty, .lt-note, .lt-song) { --panel: #f7edd8; --panel-2: #ecdfc2; --line: #b9a67c; --text: #14162a; --muted: #595140; background: var(--p-paper) 0 0 / 380px; border: 0; color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .lt-empty .jam-steps li { background: rgba(255, 252, 240, 0.72); }
+:root:is([data-look='torn'], [data-look='bill']) .lt-add { background: #f2b84b; color: #14162a; min-height: 48px; }
+:root:is([data-look='torn'], [data-look='bill']) .page-back { font-size: 17px; justify-self: start; }
+
+/* the jam screen */
+:root:is([data-look='torn'], [data-look='bill']) .night { background: #14161b; color: #f6efe0; }
+:root:is([data-look='torn'], [data-look='bill']) .night-bar { position: relative; z-index: 4; padding: 10px 14px 12px; background: var(--p-paper) 0 0 / 380px; border: 0; color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .night-bar :is(select, .night-btn, .night-tempo, .night-stop, .night-seg, .night-check) { background: rgba(20, 22, 42, 0.09); border: 0; color: #14162a; min-height: 44px; }
+:root:is([data-look='torn'], [data-look='bill']) .night-bar .night-tempo button { color: #14162a; width: 40px; height: 44px; font-size: 20px; }
+:root:is([data-look='torn'], [data-look='bill']) .night-bar .night-stop { width: 44px; }
+:root:is([data-look='torn'], [data-look='bill']) .night-bar .night-title { color: #4d4738; font-size: 14px; }
+:root:is([data-look='torn'], [data-look='bill']) .night-bar .night-reads b { color: #a93425; }
+:root:is([data-look='torn'], [data-look='bill']) .night-bar .night-key { color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .night-play, :root:is([data-look='torn'], [data-look='bill']) .night-play.on { width: 52px; height: 52px; background: #14162a; color: #f2b84b; box-shadow: none; }
+:root:is([data-look='torn'], [data-look='bill']) .night-bar .night-menu-btn { background: #14162a; color: #f7edd8; padding: 0 20px; }
+:root:is([data-look='torn'], [data-look='bill']) .night-bar .night-menu-btn.on { background: #a93425; color: #fff; }
+:root:is([data-look='torn'], [data-look='bill']) .jam-hint { background: #14161b; color: #d9d2c4; border-color: #2b2f3b; padding-top: 14px; font-size: 14px; }
+:root:is([data-look='torn'], [data-look='bill']) .jam-side { background: #14161b; border-color: #2b2f3b; }
+:root:is([data-look='torn'], [data-look='bill']) .night-hud { background: #14161b; border-color: #3b3f4c; }
+:root:is([data-look='torn'], [data-look='bill']) .nh-chord { text-shadow: none; }
+:root:is([data-look='torn'], [data-look='bill']) .night :is(.nh-label, .nv-label) { color: #b9b3a7; }
+/* its menu is a sheet of paper; the tiles inside use night colors, so turn them over */
+:root:is([data-look='torn'], [data-look='bill']) .night-menu { background: var(--p-paper) 0 0 / 380px; border: 0; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6); color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .night-menu .nm-tabs { border-color: #b9a67c; }
+:root:is([data-look='torn'], [data-look='bill']) .night-menu .nm-tabs button { color: #595140; }
+:root:is([data-look='torn'], [data-look='bill']) .night-menu .nm-tabs button.on { color: #14162a; border-bottom-color: #a93425; }
+:root:is([data-look='torn'], [data-look='bill']) .night-menu .nm-tabs button.on .pic { color: #a93425; }
+:root:is([data-look='torn'], [data-look='bill']) .night-menu :is(.nv-label, .nv-hint, .band-hint, .nv-check) { color: #4d4738; }
+:root:is([data-look='torn'], [data-look='bill']) .night-menu :is(.tile, .jr-picks button) { background: rgba(255, 252, 240, 0.75); border-color: #b9a67c; color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .night-menu :is(.tile > span, .jr-picks span) { color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .night-menu :is(.tile.on, .jr-picks .on) { background: #14162a; border-color: #14162a; box-shadow: none; color: #f7edd8; }
+:root:is([data-look='torn'], [data-look='bill']) .night-menu :is(.tile.on > span, .jr-picks .on span) { color: #f7edd8; }
+:root:is([data-look='torn'], [data-look='bill']) .night-menu .tile.tick.on::after { background: #f2b84b; border-color: #f2b84b; color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .night-menu :is(.nm-row > button, .nm-row > select, .nm-page button, .nm-step button, .song-menu .arrange-row, .btn, select, .lc-bar) { background: rgba(255, 252, 240, 0.75); border-color: #b9a67c; color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .night-menu :is(.nm-row > button.on, .btn.on, .btn-small.on) { background: #14162a; border-color: #14162a; color: #f7edd8; }
+:root:is([data-look='torn'], [data-look='bill']) .night-menu .nm-more > summary { color: #14162a; border-color: #b9a67c; }
+:root:is([data-look='torn'], [data-look='bill']) .nm-row > select option { background: #f7edd8; color: #14162a; }
+/* with friends: four sheets, each its own color */
+:root:is([data-look='torn'], [data-look='bill']) .jr-panel { border-width: 0; border-top: 6px solid hsl(var(--jr-hue), 45%, 55%); background: #14161b; }
+:root:is([data-look='torn'], [data-look='bill']) .jr-head { background: var(--p-paper) 0 0 / 380px; border: 0; }
+:root:is([data-look='torn'], [data-look='bill']) .jr-head :is(.jr-who b, .jr-now b) { color: #14162a !important; }
+:root:is([data-look='torn'], [data-look='bill']) .jr-head small { color: #4d4738; }
+
+/* ═════════ 1 · Torn Sheet ═════════ */
+:root[data-look='torn'] { --radius: 18px; --disp: 'Besley', Georgia, serif; }
+:root[data-look='torn'] :is(.brand h1, .plan h2, .doors-wrap h2, .door b, .panel h2, .now-symbol, .next-symbol, .song-open-title, .song-go b, .gc-title, .jam-steps-title, .jam-step b, .welcome h1, .ic-strip b, .pop-sheet h2, .lib-head, .coach h2, .feel-head b, .bar-chord .sym, .nh-chord, .nh-next, .jr-now b, .jf-name b, .lt-head h2) { font-family: var(--disp); font-weight: 800; letter-spacing: 0; }
+:root[data-look='torn'] .brand .logo { display: none; }
+:root[data-look='torn'] .brand h1 { font-size: 26px; }
+:root[data-look='torn'] .inst-switch { border-radius: 24px; }
+:root[data-look='torn'] :is(.btn, select) { border-radius: 12px; }
+:root[data-look='torn'] .now { background: #22252e; border: 0; border-radius: 40px; padding: 8px 14px 8px 8px; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); }
+:root[data-look='torn'] .now .btn { background: #343845; border: 0; border-radius: 50%; width: 42px; min-height: 42px; }
+:root[data-look='torn'] .now .play { width: 58px; height: 58px; }
+:root[data-look='torn'] .today-main { border-radius: 10px; }
+:root[data-look='torn'] .plan { position: relative; overflow: hidden; border-radius: 24px; background: var(--p-notes) -40px -26px / 1240px auto, var(--p-paper) 0 0 / 380px; }
+:root[data-look='torn'] .plan::before { content: ''; position: absolute; inset: 34px -8px -8px; background: var(--t-inst) 0 0 / 1500px 680px no-repeat; }
+:root[data-look='torn'] .plan::after { content: ''; position: absolute; right: 26px; top: 6px; bottom: 0; width: 300px; background: var(--who) 50% 0 / 100% auto no-repeat; pointer-events: none; }
+:root[data-look='torn'] .plan > * { position: relative; z-index: 1; }
+:root[data-look='torn'] .plan h2 { font-size: 46px; line-height: 1.02; color: var(--on-inst); }
+:root[data-look='torn'] .plan.course h2 { font-size: 32px; }
+:root[data-look='torn'] .plan-days i { border-color: var(--on-inst); }
+:root[data-look='torn'] .plan-days .full { background: var(--on-inst); border-color: var(--on-inst); }
+:root[data-look='torn'] .plan-steps { gap: 0; padding: 4px 18px; background: #f9f0dc; box-shadow: 0 8px 18px rgba(16, 18, 40, 0.3); transform: rotate(-1deg); counter-reset: s; }
+:root[data-look='torn'] .plan-step { display: grid; grid-template-columns: 60px minmax(0, 1fr); column-gap: 14px; justify-items: start; text-align: left; padding: 10px 34px 10px 0; border: 0; border-radius: 0; background: none; color: #14162a; }
+:root[data-look='torn'] .plan-step + .plan-step { border-top: 1px solid #cdbb93; }
+:root[data-look='torn'] .plan-step .pic { grid-row: 1 / 3; width: 56px; height: 35px; margin: 0; align-self: center; }
+:root[data-look='torn'] .plan-step b { font-size: 18px; order: 1; }
+:root[data-look='torn'] .plan-step small { font-size: 14px; color: #595140; align-self: end; }
+:root[data-look='torn'] .plan-step.next b { color: #a93425; }
+:root[data-look='torn'] .plan-step.ticked::after { top: 16px; right: 0; background: none; border: 2.5px solid var(--stamp); color: var(--stamp); transform: rotate(-10deg); }
+:root[data-look='torn'] .plan-go { min-height: 62px; margin: 0; border: 0; border-radius: 31px; background: #14162a; color: #fff; font-size: 21px; }
+:root[data-look='torn'] .plan .nm-more > summary { border: 0; background: rgba(20, 22, 42, 0.32); color: #fff; }
+:root[data-look='torn'] .plan .nm-more-body { padding: 14px; margin-top: 8px; border-radius: 14px; background: #f9f0dc; }
+@media (min-width: 701px) {
+  :root[data-look='torn'] .app:not(.stage) { position: relative; }
+  :root[data-look='torn'] .tabs { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); margin: 0; display: flex; gap: 4px; padding: 4px; border-radius: 28px; background: #22252e; }
+  :root[data-look='torn'] .tabs .tab { min-height: 44px; padding: 0 18px 0 12px; border: 0; border-radius: 22px; background: none; box-shadow: none; }
+  :root[data-look='torn'] .tabs .tab b { font-size: 16px; font-weight: 650; color: #d9d2c4; }
+  :root[data-look='torn'] .tabs .tab .pic { width: 30px; height: 19px; }
+  :root[data-look='torn'] .tabs .tab.on { background: #f7edd8; color: #14162a; }
+  :root[data-look='torn'] .tabs .tab.on :is(b, .pic) { color: #14162a; }
+  :root[data-look='torn'] .stage .tabs { display: none; }
+  :root[data-look='torn'] .plan { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(300px, 380px) 290px; column-gap: 30px; align-content: center; min-height: 346px; padding: 78px 20px 18px 32px; }
+  :root[data-look='torn'] .plan-head { grid-area: 1 / 1; align-self: end; margin-bottom: 20px; }
+  :root[data-look='torn'] .plan-steps { grid-area: 1 / 2 / 3; grid-template-columns: 1fr; align-self: center; }
+  :root[data-look='torn'] .plan-go { grid-area: 2 / 1; align-self: start; width: auto; justify-self: start; padding: 0 34px; }
+  :root[data-look='torn'] .plan > .nm-more { grid-area: 3 / 1 / 4 / 3; margin-top: 16px; }
+  :root[data-look='torn'] .plan > .nm-more:not([open]) { width: 230px; }
+}
+@media (min-width: 701px) and (max-width: 960px) {
+  :root[data-look='torn'] .plan { grid-template-columns: minmax(150px, 1fr) minmax(250px, 300px) 170px; column-gap: 18px; padding-left: 22px; }
+  :root[data-look='torn'] .plan::after { width: 210px; right: 4px; top: 70px; }
+  :root[data-look='torn'] .plan h2 { font-size: 36px; }
+  :root[data-look='torn'] .tabs .tab .pic { display: none; } :root[data-look='torn'] .tabs .tab { padding: 0 15px; }
+}
+/* the doors: a torn strip of each one's own paper */
+:root[data-look='torn'] .door { --t: var(--t-amber); position: relative; overflow: hidden; align-items: flex-start; justify-content: flex-end; height: 142px; padding: 0 18px 15px; border: 0; border-radius: 18px; background: #22252e; color: #14162a; text-align: left; isolation: isolate; }
+:root[data-look='torn'] .door::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 92px; background: var(--t) 0 0 / 560px auto; }
+:root[data-look='torn'] .door::after { content: ''; position: absolute; z-index: -2; right: 14px; top: 8px; width: 130px; height: 190px; background: var(--in) 50% 0 / contain no-repeat; }
+:root[data-look='torn'] .door .pic { position: absolute; left: 16px; top: 17px; width: 78px; height: 49px; margin: 0; color: #f6efe0; }
+:root[data-look='torn'] .door b { font-size: 21px; line-height: 1.1; }
+:root[data-look='torn'] .door small { color: inherit; font-size: 13.5px; font-weight: 550; -webkit-line-clamp: 1; }
+:root[data-look='torn'] .door-jam { --t: var(--t-coral); --in: url('./assets/look/cut-tenor.webp'); }
+:root[data-look='torn'] .door-read { --t: var(--t-teal); --in: url('./assets/look/cut-flute.webp'); }
+:root[data-look='torn'] .door-scales { --t: var(--t-violet); }
+:root[data-look='torn'] :is(.door-echo, .door-swaps) { --t: var(--t-green); }
+:root[data-look='torn'] .door-friends { --t: var(--t-cream); --in: url('./assets/look/cut-bass.webp'); }
+:root[data-look='torn'] .door-recordings { --t: var(--t-blue); color: #fff; }
+:root[data-look='torn'] .door-voicings { --t: var(--t-pink); --in: url('./assets/look/cut-piano.webp'); }
+:root[data-look='torn'] .doors-wrap h2 { font-size: 20px; margin: 18px 2px 12px; }
+/* songs */
+:root[data-look='torn'] .song-panel { padding: 20px; background: var(--p-notes) -500px -30px / 1240px auto, var(--p-paper) 0 0 / 380px; }
+:root[data-look='torn'] .song-panel .song-open { min-height: 62px; background: #14162a; border: 0; color: #f7edd8; border-radius: 14px; padding: 0 20px; }
+:root[data-look='torn'] .song-panel .song-open-title { font-size: 24px; }
+:root[data-look='torn'] .song-panel .song-open i { color: #f2c25e; font-size: 15px; font-weight: 600; }
+:root[data-look='torn'] .song-panel .song-star { min-height: 62px; width: 62px; font-size: 24px; }
+:root[data-look='torn'] .song-go { margin: 2px 0; }
+:root[data-look='torn'] .song-go .btn { min-height: 84px; border: 0; font-size: 23px; border-radius: 14px; background: #fdf8ea; box-shadow: 0 3px 10px rgba(60, 40, 10, 0.28); }
+:root[data-look='torn'] .song-go .go-jam { color: #14162a; background: var(--t-coral) 0 -60px / 800px auto; }
+:root[data-look='torn'] .tool { min-height: 58px; }
+:root[data-look='torn'] .bar { border-radius: 6px; }
+/* jam tab */
+:root[data-look='torn'] .game-card { --t: var(--t-violet); position: relative; isolation: isolate; overflow: hidden; min-height: 330px; padding: 196px 20px 20px; border: 0; border-radius: 20px; color: #14162a; background: var(--p-notes) -40px -20px / 980px auto, var(--p-paper) 0 0 / 380px; }
+:root[data-look='torn'] .game-card::before { content: ''; position: absolute; z-index: -1; inset: 156px 0 0; background: var(--t) 0 0 / 900px 340px; }
+:root[data-look='torn'] .game-card::after { content: ''; position: absolute; z-index: -2; right: 12px; top: 14px; width: 190px; height: 260px; background: var(--in) 100% 0 / contain no-repeat; }
+:root[data-look='torn'] .game-card > .pic { position: absolute; left: 18px; top: 34px; width: 104px; height: 65px; padding: 8px 10px; box-sizing: content-box; background: #14162a; color: #f6efe0; border-radius: 12px; }
+:root[data-look='torn'] .game-card :is(.gc-what, .gc-trains, .gc-play) { color: inherit; font-size: 15px; }
+:root[data-look='torn'] .gc-title { font-size: 26px; }
+:root[data-look='torn'] .gc-main { --t: var(--t-coral); --in: var(--who); }
+:root[data-look='torn'] .gc-echo { --in: url('./assets/look/cut-clarinet.webp'); }
+:root[data-look='torn'] .gc-jamroom { --t: var(--t-amber); --in: url('./assets/look/cut-bass.webp'); }
+:root[data-look='torn'] .gc-two .btn { min-height: 46px; background: rgba(255, 250, 236, 0.8); border: 0; color: #14162a; font-weight: 650; }
+:root[data-look='torn'] .gc-two .btn-primary { background: #14162a; color: #fff; }
+:root[data-look='torn'] .jam-steps .jam-step { background: linear-gradient(#a93425 0 4px, transparent 4px), var(--p-paper) 0 0 / 380px; border: 0; border-radius: 4px; padding-top: 18px; }
+:root[data-look='torn'] .jam-step .pic { filter: drop-shadow(0 0 0 #14162a); }
+:root[data-look='torn'] .night-bar::after { content: ''; position: absolute; left: 0; right: 0; bottom: -15px; height: 20px; transform: scaleY(-1); background: var(--t-cream) 0 -20px / 900px auto; pointer-events: none; }
+:root[data-look='torn'] .stage .now { background: none; box-shadow: none; }
+@media (max-width: 700px) {
+  :root[data-look='torn'] .tabs .tab.on :is(b, .pic) { color: #f2b84b; }
+  :root[data-look='torn'] .plan { padding: 122px 16px 16px; background-size: 900px auto, 380px; }
+  :root[data-look='torn'] .plan::before { inset: 86px -8px -8px; background-size: 1000px 1100px; }
+  :root[data-look='torn'] .plan::after { right: 2px; top: 6px; bottom: auto; width: 168px; height: 252px; }
+  :root[data-look='torn'] .plan h2 { font-size: 40px; } :root[data-look='torn'] .plan.course h2 { font-size: 25px; max-width: 190px; }
+  :root[data-look='torn'] .plan-head { min-height: 118px; max-width: 56%; align-content: start; }
+  :root[data-look='torn'] .plan-steps { grid-template-columns: 1fr; padding: 2px 14px; }
+  :root[data-look='torn'] .plan-step { padding: 9px 30px 9px 0; } :root[data-look='torn'] .plan-step b { font-size: 16.5px; }
+  :root[data-look='torn'] .plan-go { margin: 16px 0 10px; }
+  :root[data-look='torn'] .door { display: flex; height: 138px; padding: 0 14px 12px; } :root[data-look='torn'] .door::before { height: 82px; }
+  :root[data-look='torn'] .door::after { right: 4px; width: 104px; height: 150px; }
+  :root[data-look='torn'] .door .pic { left: 12px; top: 13px; width: 64px; height: 40px; } :root[data-look='torn'] .door b { font-size: 18.5px; align-self: auto; }
+  :root[data-look='torn'] .game-card { display: flex; min-height: 0; padding: 150px 16px 16px; } :root[data-look='torn'] .game-card::before { inset: 116px 0 0; } :root[data-look='torn'] .game-card::after { width: 150px; height: 200px; }
+  :root[data-look='torn'] .song-panel { padding: 14px; } :root[data-look='torn'] .song-panel .song-open-title { font-size: 19px; } :root[data-look='torn'] .song-go .btn { min-height: 66px; font-size: 18px; }
+}
+
+/* ═════════ 2 · Concert Bill ═════════ */
+:root[data-look='bill'] { --radius: 0; --bg: #14162a; --disp: 'League Gothic', Impact, 'Arial Narrow', sans-serif; --page: #eab04c; --t-page: var(--t-amber); }
+:root[data-look='bill'] :is(.brand h1, .plan h2, .doors-wrap h2, .door b, .panel h2, .now-symbol, .next-symbol, .song-open-title, .song-go b, .gc-title, .jam-steps-title, .jam-step b, .welcome h1, .ic-strip b, .pop-sheet h2, .coach h2, .feel-head b, .tabs .tab b, .inst-switch b, .plan-step b, .nh-chord, .nh-next, .jr-now b, .jf-name b, .night-title) { font-family: var(--disp); font-weight: 400; letter-spacing: 0.01em; }
+:root[data-look='bill'] :is(.brand h1, .plan h2, .doors-wrap h2, .door b, .panel h2, .song-open-title, .song-go b, .gc-title, .jam-steps-title, .jam-step b, .welcome h1, .ic-strip b, .pop-sheet h2, .coach h2, .tabs .tab b, .inst-switch b, .plan-step b) { text-transform: uppercase; }
+:root[data-look='bill'] .brand .logo { display: none; }
+:root[data-look='bill'] .brand h1 { font-size: 42px; line-height: 1; }
+:root[data-look='bill'] .app { max-width: 1180px; }
+:root[data-look='bill'] :is(.btn:not(.plan-go), select, .panel, .pop-sheet, .lib, .modal, .coach, .feel, .tile, .tool, .bar, .bar-chord, .fold, .seg, .seg button, .paper, .inst-card, .now, .check, .night-menu, .night-btn, .night-tempo, .plan-levels button, .gb-row, .read-set, .read-set button, .jr-panel, .today-main, .voicing-body .tile, .night-hud) { border-radius: 0 !important; }
+:root[data-look='bill'] .inst-switch { border-radius: 0; }
+:root[data-look='bill'] .inst-switch b { font-size: 26px; }
+:root[data-look='bill'] :is(.panel h2, .jam-steps-title, .coach h2, .pop-sheet h2) { font-size: 34px; line-height: 1; }
+:root[data-look='bill'] .btn-primary { background: #a93425; border-color: #a93425; color: #fff; }
+:root[data-look='bill'] .now { background: #f2b84b; border: 0; color: #14162a; padding: 6px 16px 6px 6px; }
+:root[data-look='bill'] .now :is(.now-label, .now-tempo) { color: #3f3310; }
+:root[data-look='bill'] .now :is(.next-symbol, .now-tempo b) { color: #14162a; }
+:root[data-look='bill'] .now-symbol { font-size: 56px; line-height: 0.95; } :root[data-look='bill'] .next-symbol { font-size: 34px; }
+:root[data-look='bill'] .now .btn { background: none; border: 2px solid #14162a; color: #14162a; width: 44px; min-height: 44px; }
+:root[data-look='bill'] .now .play { width: 68px; height: 68px; background: #a93425; color: #fff; }
+:root[data-look='bill'] .now .beat { background: #c98f2a; } :root[data-look='bill'] .now .beat.on { background: #14162a; box-shadow: none; }
+:root[data-look='bill'] .plan { position: relative; overflow: hidden; padding: 0; background: var(--t-amber) 0 -130px / 2200px auto; }
+:root[data-look='bill'] .plan h2 { font-size: 300px; line-height: 0.86; letter-spacing: -0.012em; white-space: nowrap; }
+:root[data-look='bill'] .plan.course h2 { font-size: 96px; line-height: 0.92; white-space: normal; max-width: 6.2em; }
+:root[data-look='bill'] .plan::after { content: ''; position: absolute; right: 8px; top: 112px; width: 330px; height: 560px; background: var(--who) 50% 0 / contain no-repeat; pointer-events: none; }
+:root[data-look='bill'] .plan::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 318px; background: var(--t-cream) 0 0 / 1200px 448px; }
+:root[data-look='bill'] .plan > :not(.plan-head) { z-index: 2; }
+:root[data-look='bill'] .plan-days i { width: 14px; height: 14px; border-color: #14162a; } :root[data-look='bill'] .plan-days .full { background: #14162a; border-color: #14162a; }
+:root[data-look='bill'] .plan-steps { position: relative; grid-template-columns: 1fr; gap: 0; }
+:root[data-look='bill'] .plan-step { flex-direction: row; align-items: center; gap: 12px; padding: 3px 0; border: 0; background: none; color: #14162a; }
+:root[data-look='bill'] .plan-step b { font-size: 46px; line-height: 1; text-align: left; }
+:root[data-look='bill'] .plan-step .pic, :root[data-look='bill'] .plan-step small { display: none; }
+:root[data-look='bill'] .plan-step.next { background: none; } :root[data-look='bill'] .plan-step.next b { color: #a93425; }
+:root[data-look='bill'] .plan-step.ticked b { text-decoration: line-through; text-decoration-thickness: 4px; } :root[data-look='bill'] .plan-step.ticked::after { position: static; background: none; border: 2.5px solid var(--stamp); color: var(--stamp); transform: rotate(-10deg); }
+
+:root[data-look='bill'] .panel.plan .plan-go { font-family: var(--disp); font-weight: 400; text-transform: uppercase; font-size: 32px; line-height: 1; background: #a93425; border: 0; color: #fff; }
+:root[data-look='bill'] .plan > .nm-more { position: relative; }
+:root[data-look='bill'] .plan > .nm-more > summary { border: 0; border-top: 2px dashed #14162a; padding: 12px 4px; color: #14162a; }
+:root[data-look='bill'] .door { --k: #eab04c; position: relative; display: grid; grid-template-columns: 96px minmax(0, 1fr); align-content: center; align-items: center; column-gap: 18px; min-height: 68px; padding: 6px 26px 6px 20px; border: 0; border-radius: 0; text-align: left; color: #14162a; background: radial-gradient(circle at 0 50%, transparent 10px, var(--k) 10.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 10px, var(--k) 10.5px) right / 51% 100% no-repeat; }
+:root[data-look='bill'] .door::before { content: ''; position: absolute; left: 122px; top: 13px; bottom: 13px; border-left: 2px dashed #14162a; }
+:root[data-look='bill'] .door .pic { grid-row: 1 / 3; width: 70px; height: 44px; margin: 0 auto 0 8px; filter: brightness(0); opacity: 0.86; }
+:root[data-look='bill'] .door b { font-size: 34px; line-height: 0.95; }
+:root[data-look='bill'] .door small { color: #14162a; font-size: 14px; font-weight: 600; -webkit-line-clamp: 1; }
+:root[data-look='bill'] .door-jam { --k: #d8603f; } :root[data-look='bill'] .door-songs { --k: #f0e3c4; } :root[data-look='bill'] .door-read { --k: #4d9d94; } :root[data-look='bill'] .door-scales { --k: #8f88d2; }
+:root[data-look='bill'] :is(.door-echo, .door-swaps) { --k: #7fa870; } :root[data-look='bill'] .door-friends { --k: #e58fa0; } :root[data-look='bill'] .door-recordings { --k: #6b93df; }
+:root[data-look='bill'] .doors-wrap h2 { font-size: 32px; margin: 0 0 10px; }
+@media (min-width: 701px) {
+  :root[data-look='bill'] .app:not(.stage) { position: relative; }
+  :root[data-look='bill'] .tabs { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); margin: 0; display: flex; gap: 8px; }
+  :root[data-look='bill'] .tabs .tab { min-height: 48px; padding: 0 14px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  :root[data-look='bill'] .tabs .tab b { font-size: 30px; line-height: 1; color: #f7edd8; }
+  :root[data-look='bill'] .tabs .tab.on { background: #f7edd8; } :root[data-look='bill'] .tabs .tab.on :is(b, .pic) { color: #14162a; }
+  :root[data-look='bill'] .stage .tabs { display: none; }
+}
+@media (min-width: 981px) {
+  :root[data-look='bill'] main:has(> .plan) { grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); gap: 26px; align-items: stretch; }
+  :root[data-look='bill'] main:has(> .plan) > :not(.plan):not(.doors-wrap) { grid-column: 1 / -1; }
+  :root[data-look='bill'] .doors { grid-template-columns: 1fr; gap: 9px; }
+  :root[data-look='bill'] .plan { min-height: 640px; display: flex; flex-direction: column; padding: 16px 26px 4px; }
+  :root[data-look='bill'] .plan-head { flex: 1; align-items: flex-start; }
+  :root[data-look='bill'] .plan-steps { margin-top: 210px; padding-right: 180px; }
+  :root[data-look='bill'] .plan-go { position: absolute; right: 26px; bottom: 74px; width: 150px; height: 150px; margin: 0; padding: 0 12px; border-radius: 50% !important; white-space: normal; }
+  :root[data-look='bill'] .plan:has(> .nm-more[open]) .plan-go { bottom: auto; top: 470px; }
+  :root[data-look='bill'] .plan > .nm-more { margin-top: 14px; background: none; } :root[data-look='bill'] .plan > .nm-more[open] { background: var(--p-paper); margin: 14px -26px -8px; padding: 0 26px 12px; }
+}
+@media (min-width: 701px) and (max-width: 980px) {
+  :root[data-look='bill'] .plan { min-height: 640px; display: flex; flex-direction: column; padding: 18px 22px 8px; } :root[data-look='bill'] .plan-head { flex: 1; align-items: flex-start; }
+  :root[data-look='bill'] .plan-steps { margin-top: 200px; } :root[data-look='bill'] .plan-go { position: absolute; right: 22px; bottom: 74px; width: 140px; height: 140px; margin: 0; border-radius: 50% !important; white-space: normal; }
+  :root[data-look='bill'] .doors { grid-template-columns: 1fr 1fr; }
+  :root[data-look='bill'] .tabs .tab .pic { display: none; } :root[data-look='bill'] .tabs { gap: 2px; }
+}
+/* songs: the title is the headline */
+:root[data-look='bill'] .song-panel { position: relative; padding: 16px 22px 20px; background: var(--t-coral) 0 -100px / 1900px auto; }
+:root[data-look='bill'] .song-panel .song-open { min-height: 92px; padding: 0; background: none; border: 0; color: #14162a; }
+:root[data-look='bill'] .song-panel .song-open-title { font-size: 76px; line-height: 1; padding-top: 4px; }
+:root[data-look='bill'] .song-panel .song-open i { background: #14162a; color: #f7edd8; padding: 12px 16px; font-size: 16px; font-weight: 650; }
+:root[data-look='bill'] .song-panel .song-star { width: 46px; min-height: 46px; align-self: center; background: #14162a; border: 0; color: #f2c25e; }
+:root[data-look='bill'] .song-go { margin: 0; gap: 12px; }
+:root[data-look='bill'] .song-go .btn { min-height: 84px; border: 0; border-radius: 0; background: #f7edd8; color: #14162a; } :root[data-look='bill'] .song-go .go-jam { background: #14162a; color: #f7edd8; }
+:root[data-look='bill'] .song-go b { font-size: 42px; line-height: 1; }
+:root[data-look='bill'] .song-panel .tool { background: rgba(247, 237, 216, 0.86); border: 0; min-height: 58px; } :root[data-look='bill'] .song-panel .tool.on { background: #14162a; }
+:root[data-look='bill'] .song-panel .tool-body { background: var(--p-paper); padding: 14px; }
+:root[data-look='bill'] .bar-chord .sym { font-family: var(--disp); font-weight: 400; font-size: 29px; line-height: 1.02; }
+/* practice */
+:root[data-look='bill'] .at-practice .play-panel { background: linear-gradient(#4d9d94, #4d9d94); } :root[data-look='bill'] .at-practice .play-panel > .panel-head h2 { font-size: 62px; }
+:root[data-look='bill'] .at-practice .stage .play-panel, :root[data-look='bill'] .stage.at-practice .play-panel { background: none; }
+:root[data-look='bill'] .at-practice .drill { background: #f7edd8; border: 0; }
+:root[data-look='bill'] .at-practice .play-panel .fold { background: #f7edd8; border: 0; }
+/* jam: three posters on a wall */
+:root[data-look='bill'] .game-card { --t: var(--t-green); position: relative; isolation: isolate; overflow: hidden; min-height: 430px; padding: 18px 20px 20px; border: 0; border-radius: 0; color: #14162a; background: var(--t) 0 -120px / 1900px auto; }
+:root[data-look='bill'] .game-card::after { content: ''; position: absolute; z-index: -1; right: 0; top: 84px; width: 250px; height: 400px; background: var(--in) 100% 0 / contain no-repeat; }
+:root[data-look='bill'] .game-card::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 168px; background: var(--t-cream) 0 0 / 900px 336px; z-index: 0; }
+:root[data-look='bill'] .game-card > * { position: relative; z-index: 1; } :root[data-look='bill'] .game-card > .pic { display: none; }
+:root[data-look='bill'] .gc-title { font-size: 74px; line-height: 0.88; max-width: 3.4em; margin-bottom: auto; }
+:root[data-look='bill'] .game-card :is(.gc-what, .gc-trains) { font-size: 15px; color: #14162a; } :root[data-look='bill'] .gc-play { margin-top: 0; color: #a93425; font-size: 17px; }
+:root[data-look='bill'] .gc-two { margin: 0; } :root[data-look='bill'] .gc-two .btn:not(.btn-primary) { background: #14162a; border: 0; color: #f7edd8; } :root[data-look='bill'] .gc-two .btn { min-height: 44px; }
+:root[data-look='bill'] .gc-main { --t: var(--t-coral); --in: var(--who); } :root[data-look='bill'] .gc-echo { --in: url('./assets/look/cut-clarinet.webp'); } :root[data-look='bill'] .gc-jamroom { --t: var(--t-pink); --in: url('./assets/look/cut-bass.webp'); }
+:root[data-look='bill'] .jam-steps .jam-step { background: #f0e3c4; border: 0; border-radius: 0; } :root[data-look='bill'] .jam-step b { font-size: 30px; line-height: 1; }
+:root[data-look='bill'] .night-bar { background: #f2b84b; } :root[data-look='bill'] .night-bar .night-title { font-size: 24px; color: #14162a; }
+:root[data-look='bill'] .stage .now { background: none; }
+@media (max-width: 700px) {
+  :root[data-look='bill'] .tabs { background: #1d2038; } :root[data-look='bill'] .tabs .tab b { font-size: 19px; line-height: 1; } :root[data-look='bill'] .tabs .tab.on :is(b, .pic) { color: #f2b84b; }
+  :root[data-look='bill'] .top .brand h1 { display: block; font-size: 34px; }
+  :root[data-look='bill'] .plan { padding: 12px 16px 6px; } :root[data-look='bill'] .plan h2 { font-size: min(47vw, 206px); } :root[data-look='bill'] .plan.course h2 { font-size: 66px; }
+  :root[data-look='bill'] .plan-head { min-height: 330px; align-items: flex-start; } :root[data-look='bill'] .plan::after { top: 92px; right: -4px; width: 220px; height: 400px; } :root[data-look='bill'] .plan::before { height: 232px; background-size: 800px 300px; }
+  :root[data-look='bill'] .plan-step b { font-size: 34px; } :root[data-look='bill'] .plan-steps { padding-right: 110px; }
+  :root[data-look='bill'] .plan-go { position: absolute; right: 14px; bottom: 60px; width: 104px; height: 104px; min-height: 0; margin: 0; padding: 0 6px; font-size: 25px; border-radius: 50% !important; white-space: normal; } :root[data-look='bill'] .plan:has(> .nm-more[open]) .plan-go { bottom: auto; top: 360px; } :root[data-look='bill'] .plan:has(> .nm-more[open])::before { height: calc(100% - 322px); }
+  :root[data-look='bill'] .doors { grid-template-columns: 1fr; } :root[data-look='bill'] .door { grid-template-columns: 74px minmax(0, 1fr); min-height: 62px; padding: 6px 22px 6px 14px; column-gap: 14px; } :root[data-look='bill'] .door::before { left: 92px; } :root[data-look='bill'] .door .pic { width: 58px; height: 37px; } :root[data-look='bill'] .door b { font-size: 28px; }
+  :root[data-look='bill'] .song-panel .song-open-title { font-size: 44px; } :root[data-look='bill'] .song-panel { padding: 10px 14px 14px; } :root[data-look='bill'] .song-go .btn { min-height: 64px; } :root[data-look='bill'] .song-go b { font-size: 29px; } :root[data-look='bill'] .bar-chord .sym { font-size: 23px; }
+  :root[data-look='bill'] .now-symbol { font-size: 42px; } :root[data-look='bill'] .now .play { width: 56px; height: 56px; }
+  :root[data-look='bill'] .game-card { display: flex; min-height: 340px; } :root[data-look='bill'] .gc-title { font-size: 60px; } :root[data-look='bill'] .game-card::after { width: 200px; height: 320px; top: 60px; }
+}
+
+:root:is([data-look='torn'], [data-look='bill']) .lt-head h2 { font-family: var(--disp); font-size: 34px; }
+:root[data-look='bill'] .lt-head h2 { font-size: 72px; line-height: 0.95; font-weight: 400; text-transform: uppercase; }
+:root[data-look='bill'] :is(.lt-empty, .lt-note, .lt-song, .lt-add, .lib-chip, .lib-search, .lib-list *, .lt-empty li) { border-radius: 0; }
+:root[data-look='bill'] .panel h2 .tag { font: 600 13px/1.4 'Avenir Next', system-ui, sans-serif; text-transform: none; }
+:root[data-look='bill'] .lib-head b, :root[data-look='bill'] .lib-head h2 { font-family: var(--disp); font-weight: 400; font-size: 34px; text-transform: uppercase; }
+:root:is([data-look='torn'], [data-look='bill']) .app:not(.stage) { padding-bottom: 84px; }
+@media (max-width: 700px) { :root:is([data-look='torn'], [data-look='bill']) .app:not(.stage) { padding-bottom: 150px; } }
+
+@media (min-width: 981px) { :root[data-look='bill'] .plan:has(> .nm-more[open])::before { height: calc(100% - 348px); } :root[data-look='bill'] .plan:has(> .nm-more[open]) .plan-go { top: 412px; } }
+:root[data-look='torn'] .song-panel .tool:not(.on) { background: #fdf8ea; }
+:root[data-look='torn'] .song-panel .tool-body { padding: 14px; border-radius: 14px; background: var(--p-paper) 0 0 / 380px; }
+:root:is([data-look='torn'], [data-look='bill']) .chart-grid .bar-chord :not(.sym) { color: #4a4334 !important; opacity: 1; }
+
+:root:is([data-look='torn'], [data-look='bill']) .stage.app .now .btn { background: rgba(20, 22, 42, 0.1); border: 0; color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .stage .lane-gutter rect:first-child { fill: #f3e9d2; }
+:root:is([data-look='torn'], [data-look='bill']) .stage { --paper: #f3e9d2; }
+:root:is([data-look='torn'], [data-look='bill']) .coach ~ :is(.plan, .doors-wrap) { display: none; }
+:root[data-look='torn'] .night-top { padding-top: 22px; }
+:root[data-look='bill'] .plan-head { align-content: flex-start; }
+@media (max-width: 700px) {
+  :root[data-look='torn'] .plan::before { inset: 38px -8px -8px; background-size: 1000px 900px; }
+  :root:is([data-look='torn'], [data-look='bill']) .now { flex-wrap: nowrap; gap: 9px; }
+  :root[data-look='torn'] .now-symbol { font-size: 24px; } :root[data-look='torn'] .next-symbol { font-size: 15px; } :root[data-look='torn'] .now { padding-right: 8px; }
+  :root[data-look='bill'] .now-symbol { font-size: 36px; } :root[data-look='bill'] .next-symbol { font-size: 22px; } :root[data-look='bill'] .now { padding-right: 8px; }
+  :root:is([data-look='torn'], [data-look='bill']) .now-tempo .btn { width: 38px; min-height: 40px; }
+  :root:is([data-look='torn'], [data-look='bill']) .song-panel .song-open { flex-wrap: wrap; row-gap: 6px; padding-block: 12px; white-space: normal; }
+  :root:is([data-look='torn'], [data-look='bill']) .song-panel .song-open-title { flex: 1 1 100%; white-space: normal; line-height: 1.05; }
+}
+@media (min-width: 701px) { :root[data-look='torn'] .plan.course { padding-top: 104px; } :root[data-look='torn'] .plan.course h2 { font-size: 30px; } }
