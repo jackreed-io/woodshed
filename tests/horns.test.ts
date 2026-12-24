@@ -42,14 +42,14 @@ describe('horns', () => {
     expect(writtenContext(instrumentDef('tenor-sax'), parseKey('F')!, null).key.tonic).toBe('G');
   });
 
-  it('starts the course on each horn’s own C', () => {
+  it('starts the course on each horn’s own first notes', () => {
     const day = (inst: (typeof winds)[number], readsInC: boolean) => {
       const ref = coursePlan(3, { inst, readsInC, items: [], today: '2026-12-23', date: new Date('2026-12-23'), level: 1, songs: [] }).steps[0].ref;
       return ref.kind === 'drill' ? ref.drill.tonicPc : -1;
     };
-    expect(winds.map((id) => day(id, false))).toEqual([0, 0, 0, 0, 0]);
+    expect(winds.map((id) => day(id, false))).toEqual([0, 7, 7, 7, 0]);
     // the same scales, named for what sounds
-    expect(horns.map((id) => day(id, true))).toEqual([10, 3, 10, 10]);
+    expect(horns.map((id) => day(id, true))).toEqual([10, 10, 5, 10]);
     for (const id of winds) expect(everydayPlan({ inst: id, readsInC: false, items: [], today: '2026-12-23', date: new Date('2026-12-23'), level: 2, songs: [] }).steps.length).toBeGreaterThan(1);
   });
 
@@ -59,5 +59,9 @@ describe('horns', () => {
     expect(noteWords('{C}', 'c')).toBe('B♭');
     expect(noteWords('{C}', 'eb')).toBe('G');
     expect(sightReading('eb')).toHaveLength(sightReading('bb').length);
+    expect(sightReading('eb', 'alto-sax')[0].title).toBe('Three notes: B, A, G');
+    expect(sightReading('c', 'flute')[0].title).toBe('Three notes: B, A, G');
+    expect(sightReading('bb', 'trumpet')[0].title).toBe('Three notes: E, D, C');
+    expect(sightReading('c', 'flute').some((x) => /register|break|throat/i.test(x.title + x.focus))).toBe(false);
   });
 });

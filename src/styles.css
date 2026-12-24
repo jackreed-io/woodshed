@@ -298,7 +298,7 @@ footer { text-align: center; color: #6f7686; font-size: 12px; padding: 22px 8px 
 .stage .nn-next .nn-chip { font-size: 20px; }
 .stage .nn .degree, .stage .nn-concert, .stage .nn .key-words { font-size: 14px; }
 .stage .stage-instrument .keyboard, .stage .stage-instrument .fretboard { width: 100%; max-width: 1400px; height: auto; margin: 0 auto; }
-.stage .stage-instrument .scroll-x { display: flex; justify-content: center; }
+.stage .stage-instrument .scroll-x { display: flex; }
 @media (max-width: 560px) {
   .drill select { max-width: 100%; flex: 1 1 45%; }
   .stage .nn { width: 110px; }

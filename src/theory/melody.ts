@@ -85,14 +85,31 @@ export function noteAt(notes: LineNote[], beat: number, totalBeats: number): num
   return -1;
 }
 
-/** The smallest move, in whole octaves, that puts as much of a line as possible between `low` and `high`. */
-export function octaveShift(line: LineNote[], low: number, high: number): number {
-  const out = (d: number) => line.reduce((n, x) => n + (x.midi + d < low || x.midi + d > high ? 1 : 0), 0);
+type Range = [number, number];
+const outside = (line: LineNote[], d: number, [low, high]: Range) => line.reduce((n, x) => n + (x.midi + d < low || x.midi + d > high ? 1 : 0), 0);
+
+/**
+ * The move, in whole octaves, that suits a line to an instrument: never past the
+ * notes it has (`hard`) if that can be helped, then as much as possible where it
+ * plays comfortably, then the smallest move.
+ */
+export function octaveShift(line: LineNote[], hard: Range, comfort: Range = hard): number {
   let best = 0;
-  for (const d of [-12, 12, -24, 24, -36, 36]) if (out(d) < out(best)) best = d;
+  let score = [outside(line, 0, hard), outside(line, 0, comfort)];
+  for (const d of [-12, 12, -24, 24, -36, 36]) {
+    const s = [outside(line, d, hard), outside(line, d, comfort)];
+    if (s[0] < score[0] || (s[0] === score[0] && s[1] < score[1])) [best, score] = [d, s];
+  }
   return best;
 }
-export function fitLine(line: LineNote[], low: number, high: number): LineNote[] {
-  const d = octaveShift(line, low, high);
-  return d ? line.map((x) => ({ ...x, midi: x.midi + d })) : line;
+/** Move a line, and bring any note that still doesn't exist on the instrument in by an octave. */
+export function placeLine(line: LineNote[], shift: number, [low, high]: Range): LineNote[] {
+  return line.map((x) => {
+    let midi = x.midi + shift;
+    while (midi < low) midi += 12;
+    while (midi > high) midi -= 12;
+    return midi === x.midi ? x : { ...x, midi };
+  });
 }
+/** Both at once, for a whole tune. */
+export const fitLine = (line: LineNote[], hard: Range, comfort: Range = hard): LineNote[] => placeLine(line, octaveShift(line, hard, comfort), hard);

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { COURSE_DAYS, coursePlan, everydayPlan, Plan, PlanInput, PlanInst } from '../theory/course';
+import { COURSE_DAYS, coursePlan, currentRef, everydayPlan, Plan, PlanInput, PlanInst } from '../theory/course';
 import { addTake, Item, Take } from '../theory/progress';
 import { practiceLog } from './practiceStore';
 
@@ -13,20 +13,22 @@ export interface Progress {
   items: Record<string, Item>;
   /** Which kind of plan each instrument is on. */
   path: Partial<Record<PlanInst, 'course' | 'daily'>>;
+  /** 1–5, by instrument. */
+  level: Partial<Record<PlanInst, number>>;
   /** Course days finished, by instrument. */
   course: Partial<Record<PlanInst, number>>;
   /** The plan being worked through: made once a day, so it doesn't change under the player. */
   today: { day: string; inst: PlanInst; sig: string; plan: Plan; done: string[] } | null;
 }
-const EMPTY: Progress = { items: {}, path: {}, course: {}, today: null };
+const EMPTY: Progress = { items: {}, path: {}, level: {}, course: {}, today: null };
 
 function load(): Progress {
   try {
     const r = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Progress> | null;
     if (!r || typeof r !== 'object') return EMPTY;
-    const items = Object.fromEntries(Object.entries(r.items ?? {}).filter(([, x]) => x && x.ref && Array.isArray(x.takes) && x.takes.length && x.next > 0 && typeof x.due === 'string'));
+    const items = Object.fromEntries(Object.entries(r.items ?? {}).filter(([, x]) => x && x.ref && Array.isArray(x.takes) && x.takes.length && x.next > 0 && typeof x.due === 'string').map(([k, x]) => [k, { ...x, ref: currentRef(x.inst, x.ref) }]));
     const t = r.today;
-    return { items, path: r.path ?? {}, course: r.course ?? {}, today: t && Array.isArray(t.plan?.steps) && Array.isArray(t.done) ? t : null };
+    return { items, path: r.path ?? {}, level: r.level ?? {}, course: r.course ?? {}, today: t && Array.isArray(t.plan?.steps) && Array.isArray(t.done) ? { ...t, plan: { ...t.plan, steps: t.plan.steps.map((s) => ({ ...s, ref: currentRef(t.inst, s.ref) })) } } : null };
   } catch {
     return EMPTY;
   }
@@ -60,9 +62,11 @@ export function rate(base: Pick<Item, 'id' | 'inst' | 'title' | 'ref' | 'target'
 
 /** New here: the course. Played before (there is a practice record): an everyday plan. The player can switch. */
 export const pathOf = (p: Pick<Progress, 'path' | 'course'>, inst: PlanInst): 'course' | 'daily' => p.path[inst] ?? (Object.keys(practiceLog().days).length > 0 && !p.course[inst] ? 'daily' : 'course');
-export function setPath(inst: PlanInst, path: 'course' | 'daily') {
-  set({ ...state, path: { ...state.path, [inst]: path }, today: null });
+export function setPath(inst: PlanInst, path: 'course' | 'daily', level?: number) {
+  set({ ...state, path: { ...state.path, [inst]: path }, level: level ? { ...state.level, [inst]: level } : state.level, today: null });
 }
+/** How hard, for this instrument: someone can be strong on one and new to another. */
+export const levelOf = (p: Pick<Progress, 'level'>, inst: PlanInst, otherwise: number) => p.level[inst] ?? otherwise;
 export const courseDone = (p: Progress, inst: PlanInst) => (p.course[inst] ?? 0) >= COURSE_DAYS;
 
 const makePlan = (input: PlanInput): Plan => {

@@ -94,6 +94,8 @@ export interface DrillOptions {
   rhythm: Rhythm;
   /** Rests: none (straight round again), one the length of a note after every note, or a bar at the end (the default). */
   rest?: RestPlan;
+  /** The written note to start on (the course's place on the instrument); otherwise the lowest tonic of the range chosen. */
+  start?: number;
   tempo: number;
 }
 
@@ -118,7 +120,7 @@ export interface DrillInstrument {
 }
 
 /** The ascending ladder of written MIDI notes a drill runs over. */
-export function drillLadder(material: Material, tonicPc: number, span: Span, inst: DrillInstrument): number[] {
+export function drillLadder(material: Material, tonicPc: number, span: Span, inst: DrillInstrument, start?: number): number[] {
   const tonic = tonicFor(tonicPc, 'major');
   const names = material.scale ? Scale.get(`${tonic} ${material.scale}`).notes : Chord.getChord(material.tones ?? '', tonic).notes;
   const pcs = new Set(names.map(pcOf));
@@ -132,14 +134,17 @@ export function drillLadder(material: Material, tonicPc: number, span: Span, ins
     low = inst.low;
     high = inst.high;
   } else {
-    low = inst.low + mod12(tonicPc - inst.low);
+    low = start ?? inst.low + mod12(tonicPc - inst.low);
     let octaves = Number(span);
+    // two octaves that don't fit going up from here may fit from an octave lower
+    if (octaves > 1 && low + 12 * octaves > inst.top && low - 12 >= (inst.bottom ?? inst.low)) low -= 12;
     while (octaves > 1 && low + 12 * octaves > inst.top) octaves--;
+    if (low + 12 * octaves > inst.top && low - 12 >= (inst.bottom ?? inst.low)) low -= 12;
     high = low + 12 * octaves;
   }
   if (material.limit) {
     // A hand position: the first N notes up from the tonic, whatever the range setting.
-    low = inst.low + mod12(tonicPc - inst.low);
+    low = start ?? inst.low + mod12(tonicPc - inst.low);
     high = low + 12;
   }
   const out: number[] = [];
@@ -197,7 +202,7 @@ export function buildDrill(opts: DrillOptions, inst: DrillInstrument): string {
         : { tonic: tonicFor(concertPc, material.mode), mode: material.mode };
     const root = material.mode === 'dorian' ? spellPcInKey(concertPc, key) : key.tonic;
     const chord = `${root}${material.chord}`;
-    const notes = applyPattern(drillLadder(material, writtenPc, opts.span, inst), opts.pattern).map((m) => Note.fromMidi(m - inst.transpose));
+    const notes = applyPattern(drillLadder(material, writtenPc, opts.span, inst, opts.start), opts.pattern).map((m) => Note.fromMidi(m - inst.transpose));
 
     // Lay the notes out in bars (with a rest after each note if asked), hold the last one to the barline, then (by default) a bar's rest to breathe.
     const rest = opts.rest ?? 'end';

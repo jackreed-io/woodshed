@@ -13,7 +13,7 @@ export type Feel = 0 | 1 | 2;
 
 /** What was played, with enough to put it back on the stand. */
 export type Ref =
-  | { kind: 'drill'; drill: Pick<DrillOptions, 'material' | 'pattern' | 'tonicPc' | 'plan' | 'span' | 'rhythm'> & { rest?: DrillOptions['rest'] } }
+  | { kind: 'drill'; drill: Pick<DrillOptions, 'material' | 'pattern' | 'tonicPc' | 'plan' | 'span' | 'rhythm'> & { rest?: DrillOptions['rest']; start?: number } }
   | { kind: 'song'; id: string; keyShift: number; loop: [number, number] | null };
 
 export interface Take {

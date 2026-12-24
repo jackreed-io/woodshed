@@ -1,4 +1,7 @@
-import { octaveForSpelling, parseKey, pcOf, pretty, spellPcInKey, tonicFor } from './keys';
+import { InstrumentId, INSTRUMENTS } from '../instruments/defs';
+import { homeShift } from '../instruments/ranges';
+import { transposeChordSymbol } from './chords';
+import { octaveForSpelling, parseKey, pcOf, pretty, spellPcInKey, tonicFor, transposeKey } from './keys';
 
 /**
  * Graded sight-reading pieces: short studies and tunes with a backing track,
@@ -7,9 +10,11 @@ import { octaveForSpelling, parseKey, pcOf, pretty, spellPcInKey, tonicFor } fro
  * They are written for B♭ clarinet (the levels follow the order a clarinettist
  * meets the notes: left hand, right hand, little-finger keys, throat notes, the
  * break, the upper register), but like every chart they are STORED IN CONCERT
- * PITCH and work on any instrument. Each one is authored as scale degrees of
- * its key and turned into ordinary chart text, so the band, the staff, the
- * fingerings, key changes and loops all work on it unchanged.
+ * PITCH. Each one is authored as scale degrees of its key and turned into
+ * ordinary chart text, so the band, the staff, the fingerings, key changes and
+ * loops all work on it unchanged. Every other instrument gets the same pieces
+ * moved to its own first notes (`homeShift`), without the ones that are only
+ * about the clarinet, and its own ladder of new pieces (`LADDERS`).
  *
  * Tunes are all first published before 1929 (US public domain).
  */
@@ -75,20 +80,41 @@ export type SightReads = 'bb' | 'c' | 'eb';
 /** Half steps from the note a B♭ clarinet reads to the note this player reads. */
 const WORD_SHIFT: Record<SightReads, number> = { bb: 0, c: -2, eb: 7 };
 
+/** Pieces about the clarinet itself: the break, the throat notes, its lowest keys. Nobody else is offered them. */
+const CLARINET_ONLY = new Set(['sr-low-f-e', 'sr-throat-notes', 'sr-over-the-break', 'sr-break-jumps', 'sr-twelfths', 'sr-long-tones-break', 'wu-long-tones-down', 'wu-throat-tones']);
+/** What the levels are called for everyone else. */
+const PLAIN_LEVELS: Record<SightPiece['level'], string> = {
+  1: 'Your first five notes',
+  2: 'A few more notes',
+  3: 'Quicker notes and new keys',
+  4: 'Two lines, low and high',
+  5: 'The whole instrument',
+};
+
 /**
  * Note names in titles and hints are written in braces as the B♭ clarinet reads
  * them ({E}, {Bb}, {F#}). A player reading concert pitch sees each one a whole
  * step lower, which is what the same fingering sounds.
  */
-export function noteWords(text: string, reads: SightReads): string {
-  return text.replace(/\{([A-G][b#]?)\}/g, (_, name: string) => pretty(WORD_SHIFT[reads] ? tonicFor(((pcOf(name) + WORD_SHIFT[reads]) % 12 + 12) % 12, 'major') : name));
+export function noteWords(text: string, reads: SightReads, moved = 0): string {
+  const by = WORD_SHIFT[reads] + moved;
+  return text.replace(/\{([A-G][b#]?)\}/g, (_, name: string) => pretty(by ? tonicFor((((pcOf(name) + by) % 12) + 12) % 12, 'major') : name));
 }
 
-function build(s: Spec, reads: SightReads): SightPiece {
-  const title = noteWords(s.title, reads);
-  const head = [`title: ${title}`, `key: ${s.key}`, `tempo: ${s.tempo}`, `style: ${s.style}`, ...(s.time ? [`time: ${s.time}/4`] : [])];
-  const body = s.rows.flatMap(([chords, melody]) => [chords.trim(), `> ${degreesToNotes(melody.trim().replace(/\|$/, '').trim(), s.key, s.one)} |`]);
-  return { id: s.id, level: s.level, title, focus: noteWords(s.focus, reads), text: [...head, ...body].join('\n'), kind: s.kind ?? (TUNES.has(s.id) ? 'tune' : 'study') };
+/** A line of chords moved to another key, bar lines and section marks left alone. */
+const moveChords = (line: string, by: number, key: string) =>
+  by % 12 === 0 ? line : line.replace(/(\[[^\]]*\])|([A-G][^\s|]*)/g, (all, mark?: string) => (mark ? all : transposeChordSymbol(all, by, parseKey(key)!)));
+
+function build(s: Spec, reads: SightReads, inst: InstrumentId): SightPiece {
+  const by = homeShift(inst);
+  const to = transposeKey(parseKey(s.key)!, by);
+  const key = by % 12 === 0 ? s.key : `${to.tonic}${to.mode === 'minor' ? 'm' : ''}`;
+  const own = inst === 'clarinet';
+  const title = noteWords(own ? s.title : s.title.replace(/, (low register|across the break)$/, ''), reads, by);
+  const head = [`title: ${title}`, `key: ${key}`, `tempo: ${s.tempo}`, `style: ${s.style}`, ...(s.time ? [`time: ${s.time}/4`] : [])];
+  const body = s.rows.flatMap(([chords, melody]) => [moveChords(chords.trim(), by, key), `> ${degreesToNotes(melody.trim().replace(/\|$/, '').trim(), key, s.one + by)} |`]);
+  const focus = own ? noteWords(s.focus, reads) : 'Look it over first: the lowest note, the highest note, the quickest bar. Then play it slowly without stopping.';
+  return { id: s.id, level: s.level, title, focus, text: [...head, ...body].join('\n'), kind: s.kind ?? (TUNES.has(s.id) ? 'tune' : 'study') };
 }
 
 // Degree 1 for the keys used below, as concert MIDI. The clarinet reads a whole step higher.
@@ -642,18 +668,32 @@ for (const m of MORE) SPECS.push(m);
 // stable: within a level, the earlier pieces keep their places
 SPECS.sort((a, b) => a.level - b.level);
 
-const LISTS: Record<SightReads, SightPiece[]> = { bb: SPECS.map((s) => build(s, 'bb')), c: SPECS.map((s) => build(s, 'c')), eb: SPECS.map((s) => build(s, 'eb')) };
-
+const lists = new Map<string, SightPiece[]>();
+/**
+ * The pieces for an instrument, in its own key and place, worded for the way the
+ * player reads. Reading a horn in C changes only the titles and hints.
+ */
+export function sightReading(reads: SightReads, inst: InstrumentId = 'clarinet'): SightPiece[] {
+  const k = `${reads}:${inst}`;
+  let list = lists.get(k);
+  if (!list) lists.set(k, (list = SPECS.filter((s) => inst === 'clarinet' || !CLARINET_ONLY.has(s.id)).map((s) => build(s, reads, inst))));
+  return list;
+}
 /** The pieces as a B♭ clarinet reads them (the levels are checked against these). */
-export const SIGHT_READING: SightPiece[] = LISTS.bb;
-
-/** The same pieces and the same sounds, worded for the way the player reads. Only titles and hints differ. */
-export const sightReading = (reads: SightReads): SightPiece[] => LISTS[reads];
-export const sightLevels = (reads: SightReads): Record<number, string> => Object.fromEntries(Object.entries(LEVEL_WORDS).map(([k, v]) => [k, noteWords(v, reads)]));
+export const SIGHT_READING: SightPiece[] = sightReading('bb');
+export const sightLevels = (reads: SightReads, inst: InstrumentId = 'clarinet'): Record<number, string> =>
+  Object.fromEntries(Object.entries(inst === 'clarinet' ? LEVEL_WORDS : PLAIN_LEVELS).map(([k, v]) => [k, noteWords(v, reads)]));
 export const SIGHT_LEVELS = sightLevels('bb');
 
-/** The piece this chart text is (in either wording), if it is one of them. */
-export const sightPieceOf = (chartText: string): SightPiece | undefined => LISTS.bb.find((x) => x.text === chartText) ?? LISTS.c.find((x) => x.text === chartText) ?? LISTS.eb.find((x) => x.text === chartText) ?? newPieceOf(chartText);
+const EVERY: [SightReads, InstrumentId][] = [['bb', 'clarinet'], ['c', 'clarinet'], ['c', 'flute'], ['eb', 'alto-sax'], ['c', 'alto-sax'], ['bb', 'tenor-sax'], ['c', 'tenor-sax'], ['bb', 'trumpet'], ['c', 'trumpet'], ['c', 'guitar'], ['c', 'bass'], ['c', 'piano']];
+/** The piece this chart text is (for any instrument, in either wording), if it is one of them. */
+export function sightPieceOf(chartText: string): SightPiece | undefined {
+  for (const [reads, inst] of EVERY) {
+    const x = sightReading(reads, inst).find((p) => p.text === chartText);
+    if (x) return x;
+  }
+  return newPieceOf(chartText);
+}
 
 // ── New pieces, made fresh at each level ───────────────────────────────
 //
@@ -663,13 +703,65 @@ export const sightPieceOf = (chartText: string): SightPiece | undefined => LISTS
 // piece, so it can be stored in the chart text and come back.
 
 /** Written keys (as the clarinet reads), the stretch of notes, and the tempo for each level. */
-const NEW_LEVELS: Record<SightPiece['level'], { keys: number[]; lines: [number, number][]; tempo: number; cells: string[] }> = {
+type Rung = { keys: number[]; lines: [number, number][] };
+const NEW_LEVELS: Record<SightPiece['level'], Rung & { tempo: number; cells: string[] }> = {
   // written MIDI bounds per line; keys as written tonic pitch classes (0 = C, 7 = G, 5 = F, 2 = D)
   1: { keys: [0], lines: [[60, 67], [60, 67]], tempo: 72, cells: ['h h', 'q q h', 'w', 'q q q q', 'h q q'] },
   2: { keys: [0, 7], lines: [[52, 67], [55, 67]], tempo: 76, cells: ['h h', 'q q h', 'q q q q', 'h q q', 'dh q', 'q h q'] },
   3: { keys: [0, 7, 5], lines: [[52, 70], [55, 70]], tempo: 84, cells: ['q q h', 'q q q q', 'h q q', 'dh q', 'e e q h', 'q e e h', 'q q e e q'] },
-  4: { keys: [0, 7, 5], lines: [[55, 72], [69, 79]], tempo: 88, cells: ['q q h', 'q q q q', 'dh q', 'e e q h', 'q e e h', 'q q e e q', 'e e e e h'] },
+  4: { keys: [0, 7, 5], lines: [[57, 72], [69, 79]], tempo: 88, cells: ['q q h', 'q q q q', 'dh q', 'e e q h', 'q e e h', 'q q e e q', 'e e e e h'] },
   5: { keys: [0, 7, 5, 2], lines: [[55, 79], [67, 86]], tempo: 96, cells: ['q q q q', 'e e q h', 'q e e h', 'q q e e q', 'e e e e h', 'q e e e e q', 'e e q e e q'] },
+};
+
+/**
+ * Every other instrument's own ladder: the notes and keys it meets at each level,
+ * as it reads them. Same rhythms and tempos as the clarinet's.
+ */
+const SAX: Rung[] = [
+  { keys: [7], lines: [[67, 74], [67, 74]] },
+  { keys: [7, 0], lines: [[62, 74], [62, 74]] },
+  { keys: [7, 0, 5], lines: [[62, 79], [62, 79]] },
+  { keys: [7, 0, 5, 2], lines: [[60, 77], [69, 84]] },
+  { keys: [0, 7, 5, 2, 10], lines: [[58, 79], [70, 89]] },
+];
+const LADDERS: Partial<Record<InstrumentId, Rung[]>> = {
+  flute: [
+    { keys: [7], lines: [[67, 74], [67, 74]] },
+    { keys: [7, 5], lines: [[65, 77], [65, 77]] },
+    { keys: [7, 5, 0], lines: [[62, 81], [62, 81]] },
+    { keys: [7, 5, 0, 2], lines: [[62, 79], [72, 86]] },
+    { keys: [7, 5, 0, 2, 10], lines: [[60, 81], [72, 91]] },
+  ],
+  'alto-sax': SAX,
+  'tenor-sax': SAX,
+  trumpet: [
+    { keys: [0], lines: [[60, 67], [60, 67]] },
+    { keys: [0, 5], lines: [[60, 72], [60, 72]] },
+    { keys: [0, 5, 7], lines: [[58, 74], [58, 74]] },
+    { keys: [0, 5, 7, 10], lines: [[57, 72], [67, 79]] },
+    { keys: [0, 5, 7, 10, 2], lines: [[55, 76], [67, 84]] },
+  ],
+  guitar: [
+    { keys: [7], lines: [[67, 74], [67, 74]] },
+    { keys: [7, 0], lines: [[64, 79], [64, 79]] },
+    { keys: [7, 0, 2], lines: [[55, 79], [55, 79]] },
+    { keys: [7, 0, 2, 9], lines: [[52, 74], [64, 79]] },
+    { keys: [7, 0, 2, 9, 4], lines: [[52, 79], [67, 86]] },
+  ],
+  bass: [
+    { keys: [7], lines: [[43, 50], [43, 50]] },
+    { keys: [7, 0], lines: [[40, 52], [40, 52]] },
+    { keys: [7, 0, 2], lines: [[40, 55], [40, 55]] },
+    { keys: [7, 0, 2, 5], lines: [[40, 55], [48, 60]] },
+    { keys: [7, 0, 2, 5, 9], lines: [[40, 60], [50, 67]] },
+  ],
+  piano: [
+    { keys: [0], lines: [[60, 67], [60, 67]] },
+    { keys: [0, 7], lines: [[60, 72], [60, 72]] },
+    { keys: [0, 7, 5], lines: [[57, 76], [57, 76]] },
+    { keys: [0, 7, 5, 2], lines: [[60, 79], [67, 84]] },
+    { keys: [0, 7, 5, 2, 10], lines: [[57, 81], [69, 88]] },
+  ],
 };
 
 /** Chord progressions, as [semitones above the tonic, quality] per bar. The second line always comes home. */
@@ -708,25 +800,27 @@ export const newPieceId = (level: number, seed: number) => `new-${level}-${seed}
  * A new piece to read at a level: eight bars in one of the level's keys, made
  * only of the notes that level has taught (as the clarinet reads them), moving
  * mostly by step with the odd skip to a chord note, and ending on the home note.
- * Levels 4 and 5 put the second line over the break.
+ * Levels 4 and 5 put the second line higher (over the break, on a clarinet).
+ * No jump is wider than an octave.
  */
-export function newPiece(level: SightPiece['level'], seed: number, reads: SightReads = 'bb'): SightPiece {
-  const L = NEW_LEVELS[level];
+export function newPiece(level: SightPiece['level'], seed: number, reads: SightReads = 'bb', inst: InstrumentId = 'clarinet'): SightPiece {
+  const L = { ...NEW_LEVELS[level], ...LADDERS[inst]?.[level - 1] };
+  const up = INSTRUMENTS[inst].transpose; // written = concert + up
   const rnd = seeded(seed * 7919 + level * 104729);
   const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)];
   const tonic = pick(L.keys); // written
-  const concertKeyName = tonicFor(tonic - 2, 'major');
+  const concertKeyName = tonicFor((((tonic - up) % 12) + 12) % 12, 'major');
   const concertKey = parseKey(concertKeyName)!;
   const scale = MAJOR.map((x) => (tonic + x) % 12);
   const progression = [pick(FIRST_LINES), pick(SECOND_LINES)];
   const style = level === 1 ? 'ballad' : pick(STYLES);
 
-  const chordName = ([up, q]: [number, string]) => {
-    const pc = (tonic - 2 + up + 120) % 12;
+  const chordName = ([above, q]: [number, string]) => {
+    const pc = (tonic - up + above + 120) % 12;
     return `${spellPcInKey(pc, concertKey)}${q}`;
   };
   const noteName = (written: number) => {
-    const concert = written - 2;
+    const concert = written - up;
     const name = spellPcInKey(concert, concertKey);
     return `${name}${octaveForSpelling(concert, name)}`;
   };
@@ -741,7 +835,6 @@ export function newPiece(level: SightPiece['level'], seed: number, reads: SightR
     // where this line starts: near the last note, or (over the break) up in the upper register
     let at: number;
     if (prev < 0) at = pool.indexOf(home[0]) >= 0 ? pool.indexOf(home[Math.floor(home.length / 2)] ?? home[0]) : Math.floor(pool.length / 2);
-    else if (level >= 4 && li === 1) at = pool.findIndex((m) => m >= (level === 4 ? 72 : 76));
     else at = pool.reduce((best, m, i) => (Math.abs(m - prev) < Math.abs(pool[best] - prev) ? i : best), 0);
     if (at < 0) at = 0;
     const bars: string[] = [];
@@ -756,7 +849,7 @@ export function newPiece(level: SightPiece['level'], seed: number, reads: SightR
         if (first) {
           first = false;
           // land on a chord note near where the line is
-          const near = pool.map((m, i) => ({ m, i })).filter((x) => isChordTone(x.m) && Math.abs(x.i - at) <= 3);
+          const near = pool.map((m, i) => ({ m, i })).filter((x) => isChordTone(x.m) && Math.abs(x.i - at) <= 3 && (prev < 0 || Math.abs(x.m - prev) <= 12));
           if (near.length) at = pick(near).i;
         } else {
           const r = rnd();
@@ -799,21 +892,21 @@ export function newPiece(level: SightPiece['level'], seed: number, reads: SightR
 
   const title = `New piece no. ${seed} (level ${level})`;
   const head = [`title: ${title}`, `key: ${concertKeyName}`, `tempo: ${L.tempo}`, `style: ${style}`];
-  const focus = noteWords(`Made fresh from level ${level}'s notes (${LEVEL_WORDS[level].replace(/^[^:]*: /, '').replace(/^./, (c) => c.toLowerCase())}). Read it once through without stopping, then again.`, reads);
+  const focus = noteWords(`Made fresh from level ${level}'s notes (${(inst === 'clarinet' ? LEVEL_WORDS : PLAIN_LEVELS)[level].replace(/^[^:]*: /, '').replace(/^./, (c) => c.toLowerCase())}). Read it once through without stopping, then again.`, reads);
   return { id: newPieceId(level, seed), level, title, focus, text: [...head, ...rows].join('\n'), kind: 'new' };
 }
 let pendingE = '';
 
 /** The new piece this chart text is, if it is one. */
-export function newPieceOf(chartText: string, reads: SightReads = 'bb'): SightPiece | undefined {
+export function newPieceOf(chartText: string, reads: SightReads = 'bb', inst: InstrumentId = 'clarinet'): SightPiece | undefined {
   const t = chartText.match(/^title: (.*)$/m)?.[1];
   const m = t?.match(NEW_TITLE);
-  return m ? newPiece(Number(m[2]) as SightPiece['level'], Number(m[1]), reads) : undefined;
+  return m ? newPiece(Number(m[2]) as SightPiece['level'], Number(m[1]), reads, inst) : undefined;
 }
 
 /** A piece by id: one of the written-out pieces, or a new one. */
-export function sightById(id: string, reads: SightReads): SightPiece | undefined {
+export function sightById(id: string, reads: SightReads, inst: InstrumentId = 'clarinet'): SightPiece | undefined {
   const m = id.match(NEW_ID);
-  if (m) return newPiece(Number(m[1]) as SightPiece['level'], Number(m[2]), reads);
-  return LISTS[reads].find((x) => x.id === id);
+  if (m) return newPiece(Number(m[1]) as SightPiece['level'], Number(m[2]), reads, inst);
+  return sightReading(reads, inst).find((x) => x.id === id);
 }

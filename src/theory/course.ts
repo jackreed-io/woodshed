@@ -1,4 +1,5 @@
 import { InstrumentId } from '../instruments/defs';
+import { REACH } from '../instruments/ranges';
 import { dayNumber } from './session';
 import { dueItems, Item, Ref, refId } from './progress';
 
@@ -35,15 +36,15 @@ export interface Plan {
 
 export const COURSE_DAYS = 10;
 
-/** The course tunes are written in concert B♭ (a clarinet's C, and a trumpet's and a tenor's). Alto plays them in its own C, flute and keys in C, guitar and bass in open G. */
-export const COURSE_SHIFT: Record<PlanInst, number> = { clarinet: 0, trumpet: 0, 'tenor-sax': 0, 'alto-sax': 5, flute: 2, piano: 2, guitar: -3, bass: -3 };
 /** Jam songs, moved to a friendly key: concert B♭ for a clarinet, C for keys; guitar and bass play them where they are. */
 const JAM_SHIFT: Record<string, Partial<Record<PlanInst, number>>> = {
   'one-chord-e': { clarinet: 6, trumpet: 6, 'tenor-sax': 6, 'alto-sax': -1, flute: -4, piano: -4 },
   'pop-axis': { clarinet: 3, trumpet: 3, 'tenor-sax': 3, 'alto-sax': -4, flute: 5, piano: 5 },
 };
-/** The same home note, as the player reads it: where the course's scales start. */
-const courseTonic = (inst: PlanInst, readsInC: boolean) => (10 + COURSE_SHIFT[inst] + (readsInC ? 0 : HORN[inst] ?? 0) + 12) % 12;
+/** Half steps from the horn's own part to the page of a player reading in C. */
+const readShift = (inst: PlanInst, readsInC: boolean) => (readsInC ? HORN[inst] ?? 0 : 0);
+/** Where the course's scales start, as read: the same home note as its tunes. A clarinet's whole scale is the low one, so it doesn't meet the break in week one. */
+const courseStart = (inst: PlanInst, readsInC: boolean, material: string) => (inst === 'clarinet' && material === 'major' ? 55 : REACH[inst].home) - readShift(inst, readsInC);
 
 interface Day {
   title: string;
@@ -69,7 +70,7 @@ const DAYS: Day[] = [
 ];
 export const courseTitle = (day: number) => DAYS[day - 1]?.title ?? '';
 
-const drillRef = (material: string, tonicPc: number, rhythm: 2 | 4 | 8, span: '1' | '2' = '1'): Ref => ({ kind: 'drill', drill: { material, pattern: 'updown', tonicPc, plan: 'one', span, rhythm, rest: 'end' } });
+const drillRef = (material: string, tonicPc: number, rhythm: 2 | 4 | 8, span: '1' | '2' = '1', start?: number): Ref => ({ kind: 'drill', drill: { material, pattern: 'updown', tonicPc, plan: 'one', span, rhythm, rest: 'end', ...(start === undefined ? {} : { start }) } });
 const songRef = (id: string, keyShift = 0): Ref => ({ kind: 'song', id, keyShift, loop: null });
 
 export interface PlanInput {
@@ -89,16 +90,18 @@ export interface PlanInput {
 /** One day of the course (1–10). Things played before start at the tempo they had reached. */
 export function coursePlan(day: number, p: PlanInput): Plan {
   const d = DAYS[Math.min(COURSE_DAYS, Math.max(1, day)) - 1];
-  const shift = COURSE_SHIFT[p.inst];
-  const tonic = courseTonic(p.inst, p.readsInC);
+  const scale = (material: string, rhythm: 2 | 4 | 8) => {
+    const start = courseStart(p.inst, p.readsInC, material);
+    return drillRef(material, start % 12, rhythm, '1', start);
+  };
   const step = (kind: PlanStep['kind'], ref: Ref, times: number): PlanStep => ({ id: `${kind}-${refId(p.inst, ref)}`, kind, ref, tempo: p.items.find((x) => x.id === refId(p.inst, ref))?.next ?? (ref.kind === 'drill' ? 60 : null), times, help: d.help });
   return {
     courseDay: Math.min(COURSE_DAYS, Math.max(1, day)),
     title: d.title,
     steps: [
-      step('warm', 'piece' in d.warm ? songRef(d.warm.piece, shift) : drillRef(d.warm.material, tonic, d.warm.rhythm), 2),
-      step('learn', songRef(d.learn, shift), 2),
-      'tune' in d.last ? step('tune', songRef(d.last.tune, shift), 2) : { ...step('jam', songRef(d.last.jam, JAM_SHIFT[d.last.jam]?.[p.inst] ?? 0), 3), tempo: null },
+      step('warm', 'piece' in d.warm ? songRef(d.warm.piece) : scale(d.warm.material, d.warm.rhythm), 2),
+      step('learn', songRef(d.learn), 2),
+      'tune' in d.last ? step('tune', songRef(d.last.tune), 2) : { ...step('jam', songRef(d.last.jam, JAM_SHIFT[d.last.jam]?.[p.inst] ?? 0), 3), tempo: null },
     ],
   };
 }
@@ -106,9 +109,9 @@ export function coursePlan(day: number, p: PlanInput): Plan {
 /** Scale keys as read, in the order they are met: the easy ones for each instrument first. */
 const KEYS: Record<PlanInst, number[]> = {
   clarinet: [0, 7, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
-  flute: [0, 7, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
-  'alto-sax': [0, 7, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
-  'tenor-sax': [0, 7, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
+  flute: [7, 0, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
+  'alto-sax': [7, 0, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
+  'tenor-sax': [7, 0, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
   trumpet: [0, 7, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
   piano: [0, 7, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
   guitar: [7, 0, 2, 9, 4, 5, 10, 11, 3, 6, 8, 1],
@@ -127,7 +130,9 @@ export function everydayPlan(p: PlanInput): Plan {
   const tempoOf = (ref: Ref) => p.items.find((x) => x.id === refId(p.inst, ref))?.next ?? null;
 
   const dueDrill = due.find((x) => x.ref.kind === 'drill');
-  const keys = KEYS[p.inst].slice(0, 2 + level * 2).map((pc) => (p.readsInC ? (pc - (HORN[p.inst] ?? 0) + 12) % 12 : pc));
+  // two octaves of G don't fit on a sax: the keys that do come first
+  const order = level >= 4 && /sax/.test(p.inst) ? [0, 5, 2, 10, 3, 4, 11, 7, 9, 8, 1, 6] : KEYS[p.inst];
+  const keys = order.slice(0, 2 + level * 2).map((pc) => (p.readsInC ? (pc - (HORN[p.inst] ?? 0) + 12) % 12 : pc));
   const mats = SCALES.slice(0, level < 2 ? 1 : level * 2 - 1);
   // the next scale never rated yet, walking the keys first and the kinds of scale after
   const fresh = mats.flatMap((m) => keys.map((k) => drillRef(m, k, level >= 2 ? 8 : 4, level >= 4 ? '2' : '1'))).find((r) => tempoOf(r) === null);
@@ -150,3 +155,9 @@ export function everydayPlan(p: PlanInput): Plan {
   };
 }
 
+
+/** Lesson pieces used to be moved into an instrument's key when played; now they are written in it. Anything saved before that is put right here. */
+const OLD_SHIFT: Partial<Record<string, number>> = { 'alto-sax': 5, flute: 2, piano: 2, guitar: -3, bass: -3 };
+export function currentRef(inst: string, ref: Ref): Ref {
+  return ref.kind === 'song' && /^(sr|wu|new)-/.test(ref.id) && ref.keyShift && ref.keyShift === OLD_SHIFT[inst] ? { ...ref, keyShift: 0 } : ref;
+}

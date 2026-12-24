@@ -2,6 +2,23 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.60 — Every instrument gets its own notes (23 Dec 2026)
+
+Jack asked for a test of every instrument at every level, then: "let's fix those things first ... if you find more things that need to be fixed, let's fix them, or add them to the fix list".
+
+- **No more notes your instrument hasn't got.** Joy to the World and five other songs used to go below a bass's lowest string. Every song now fits every instrument, in every key.
+- **Beginners start on the right notes.** Sax, flute and guitar begin with B, A, G. Clarinet, trumpet and keys begin with C, D, E. Bass begins on low G. The warm-up is in the same place as the tune.
+- **Each instrument has its own five levels** of new pieces, in easy keys to start with. Nothing jumps more than an octave.
+- **Clarinet exercises are only for clarinets.** The other horns get the rest, worded for them.
+- **The big chord name matches the music** on sax, trumpet and clarinet.
+- **"How well do you play?"** One question at the start, three pictures: I'm new to it, Getting there, I play well. It's remembered for each instrument, and you can change it under *Change the plan*.
+- **Also fixed:** two-octave scales on sax and flute were cut to one. On a phone, the small guitar neck hid the first frets. In Jam, a tune now sits under your hand on the neck. Changing instrument brings the lesson along in the new instrument's notes.
+
+![How well do you play?](screenshots/v60-how-well.png)
+![Alto sax, day 1: B, A, G, and the chord at the top matches](screenshots/v60-alto-first-notes.png)
+![Joy to the World on bass, all of it on the neck](screenshots/v60-bass-joy.png)
+![Guitar on a phone, with the first frets showing](screenshots/v60-guitar-phone.png)
+
 ## v0.59 — The guitar plays the chords, and root, 3rd, 7th in colour (23 Dec 2026)
 
 Jack: "on the guitar, you can't really hear it ... piano plays, so we should play the guitar sound when it's ... guitar", and earlier, about the neck: "we just need to do like roots, thirds, and sevenths ... and they should be color coded".

@@ -61,18 +61,14 @@ export function PlanPanel({ plan, done, courseDays, path, level, titleOf, onStar
             { id: 'daily', label: 'Everyday plan', pic: 'practice', on: path === 'daily', onClick: () => onPath('daily'), title: 'A scale, something to come back to, and a song to jam on' },
           ]}
         />
-        {path === 'daily' && (
-          <>
-            <span className="nv-label">How hard</span>
-            <div className="plan-levels" role="group" aria-label="How hard">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button key={n} className={n === level ? 'on' : ''} aria-pressed={n === level} aria-label={`Level ${n} of 5`} onClick={() => onLevel(n)}>
-                  <i style={{ height: `${n * 20}%` }} />
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+        <span className="nv-label">{path === 'daily' ? 'How hard' : 'Play already? How hard'}</span>
+        <div className="plan-levels" role="group" aria-label="How hard">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} className={path === 'daily' && n === level ? 'on' : ''} aria-pressed={path === 'daily' && n === level} aria-label={`Level ${n} of 5`} title={`Everyday plan, level ${n} of 5`} onClick={() => onLevel(n)}>
+              <i style={{ height: `${n * 20}%` }} />
+            </button>
+          ))}
+        </div>
       </More>
     </section>
   );

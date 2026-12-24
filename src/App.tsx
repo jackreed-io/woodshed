@@ -51,11 +51,12 @@ import { parseChord } from './theory/chords';
 import { buildDrill, MATERIALS } from './theory/drills';
 import { coursePlan, courseTitle, COURSE_DAYS, Plan, PlanInput, PlanInst, PlanStep } from './theory/course';
 import { DRILL_TARGET, Item, Ref, refId } from './theory/progress';
-import { courseDone, nextPlan, pathOf, rate, setPath, stepDone, todaysPlan, useProgress } from './state/progressStore';
+import { courseDone, levelOf, nextPlan, pathOf, rate, setPath, stepDone, todaysPlan, useProgress } from './state/progressStore';
 import { askFeel } from './components/FeelCard';
 import { GettingBetter, PlanPanel } from './components/Plan';
 import { pianoFingering } from './theory/fingering';
-import { LineNote, noteAt, octaveShift } from './theory/melody';
+import { LineNote, noteAt, octaveShift, placeLine } from './theory/melody';
+import { soundingReach } from './instruments/ranges';
 import { Key, keyLabel, keyShort, mod12, pretty, tonicFor, transposeKey } from './theory/keys';
 import { keyCentres } from './theory/keycentres';
 import { buildToneSet, LayerId, LAYERS, Role, ROLE_LABELS } from './theory/layers';
@@ -140,21 +141,26 @@ export function App() {
   // Sight-reading pieces are worded for the way this player reads: a B♭ part, or concert pitch.
   const wordsFor = (d: InstrumentDef): SightReads => (d.transpose % 12 === 0 ? 'c' : d.transpose % 12 === 9 ? 'eb' : 'bb');
   const sightWords = wordsFor(lead);
-  const sightList = sightReading(sightWords);
+  const sightList = sightReading(sightWords, lead.id);
   const leadRegister = registerOf(lead, settings.registers[lead.id]);
   const hasMelody = chart.melody.length > 0;
   const lineKind: LineKind = settings.lineKind === 'melody' && !hasMelody ? 'arpeggio' : settings.lineKind;
-  // A tune written for another instrument is moved by octaves to where this one plays (worked out over the whole song, so a loop stays put).
-  const tuneShift = useMemo(() => {
-    if (settings.isDrill || !parsed.chart.melody.length) return 0;
-    const full = lead.view === 'wind' ? lead.registers : [leadRegister];
-    // the course keeps a guitar in one place: its tunes sit where its scales do, on the low strings
-    if (running?.plan.courseDay && lead.id === 'guitar') return -12;
-    return octaveShift(transposeChart(parsed.chart, settings.keyShift).melody, Math.min(...full.map((r) => r.low)) - lead.transpose, Math.max(...full.map((r) => r.high)) - lead.transpose);
-  }, [parsed.chart, settings.isDrill, settings.keyShift, lead, leadRegister, running?.plan.courseDay]);
+  // A tune is moved by octaves to where this instrument plays, never past the notes it has (worked out over the whole song, so a loop stays put).
+  const fit = useMemo(() => {
+    const { hard, comfort } = soundingReach(lead);
+    if (settings.isDrill || !parsed.chart.melody.length) return { shift: 0, hard };
+    // a place on the neck or keys the player has chosen comes before the usual one
+    const chosen = lead.view !== 'wind' && settings.registers[lead.id] && leadRegister.id !== lead.defaultRegister;
+    const place: [number, number] = chosen ? [leadRegister.low - lead.transpose, leadRegister.high - lead.transpose] : comfort;
+    const tune = transposeChart(parsed.chart, settings.keyShift).melody;
+    // a piece made for this instrument is already where it should be
+    const own = settings.keyShift === 0 && !!sightPieceOf(settings.chartText) && tune.every((n) => n.midi >= hard[0] && n.midi <= hard[1]);
+    return { shift: own && !chosen ? 0 : octaveShift(tune, hard, place), hard };
+  }, [parsed.chart, settings.chartText, settings.isDrill, settings.keyShift, settings.registers, lead, leadRegister]);
+  const tune = useMemo(() => (settings.isDrill ? chart.melody : placeLine(chart.melody, fit.shift, fit.hard)), [chart, fit, settings.isDrill]);
   const line = useMemo(
-    () => (lineKind === 'melody' ? (tuneShift ? chart.melody.map((n) => ({ ...n, midi: n.midi + tuneShift })) : chart.melody) : buildExercise(chart, chart.key, lineKind, leadRegister.low - lead.transpose)),
-    [chart, lineKind, tuneShift, leadRegister.low, lead.transpose],
+    () => (lineKind === 'melody' ? tune : buildExercise(chart, chart.key, lineKind, leadRegister.low - lead.transpose)),
+    [chart, tune, lineKind, leadRegister.low, lead.transpose],
   );
   // ── Piano: hands and fingering ──────────────────────────────────────
   const isPiano = lead.view === 'keyboard';
@@ -197,7 +203,14 @@ export function App() {
   // Keyboard players get Night Keys; clarinet, guitar and bass get the jam road.
   const nightKeys = night && lead.view === 'keyboard';
   const nightComp = useRef<CompFn | null>(null);
-  const nightLine = useMemo(() => (chart.melody.length ? chart.melody : buildExercise(chart, chart.key, 'guide', 60)), [chart]);
+  // On a neck, the tune goes in the octave that sits under the hand position showing.
+  const jamSpan = handSpan(settings.night.jam.position, settings.night.jam.hands ?? 1);
+  const handTune = useMemo(() => {
+    if (!night || !lead.strings || !chart.melody.length) return tune;
+    const under: [number, number] = [lead.strings[0] + jamSpan[0], lead.strings[lead.strings.length - 1] + jamSpan[1]];
+    return placeLine(chart.melody, octaveShift(transposeChart(parsed.chart, settings.keyShift).melody, fit.hard, under), fit.hard);
+  }, [night, lead, chart, parsed.chart, settings.keyShift, tune, fit, jamSpan[0], jamSpan[1]]);
+  const nightLine = useMemo(() => (chart.melody.length ? (nightKeys ? chart.melody : handTune) : buildExercise(chart, chart.key, 'guide', 60)), [chart, handTune, nightKeys]);
   const nightFingers = useMemo(() => pianoFingering(nightLine.map((n) => n.midi), 'R'), [nightLine]);
 
   // On the jam road, "Play the tune" shows the written melody; the band plays that same line when asked to.
@@ -411,6 +424,9 @@ export function App() {
     },
     [showWritten, transposer, chart, safeBar],
   );
+  // The big Now / Next chords match the music beside them: full screen and Practice show the player's own part, so the chord is named in it too.
+  const barWritten = lead.transpose % 12 !== 0 && (stage || settings.tab === 'practice');
+  const nowName = (symbol: string) => pretty(barWritten ? (writtenContext(lead, chart.bars[safeBar].key, symbol).symbol ?? symbol) : display(symbol));
   const barKey = chart.bars[safeBar].key;
   const shownKey = showWritten && transposer ? writtenContext(transposer, barKey, null).key : barKey;
 
@@ -478,7 +494,10 @@ export function App() {
     window.scrollTo({ top: 0 });
   };
   const chooseInstrument = (id: InstrumentId, readsAs?: ClarinetReads) => {
-    update({ instruments: [id, ...settings.instruments.filter((i) => i !== id)].slice(0, 1), chosen: true, voicingTab: id === 'guitar' ? 'guitar' : 'piano', ...(readsAs ? { clarinetReads: readsAs } : {}) });
+    // a lesson piece on the stand comes along in the new instrument's own notes
+    const on = settings.isDrill ? undefined : sightPieceOf(settings.chartText);
+    const mine = on && sightById(on.id, wordsFor(instrumentDef(id, readsAs ?? reads)), id)?.text;
+    update({ instruments: [id, ...settings.instruments.filter((i) => i !== id)].slice(0, 1), chosen: true, voicingTab: id === 'guitar' ? 'guitar' : 'piano', ...(readsAs ? { clarinetReads: readsAs } : {}), ...(mine ? { chartText: mine, keyShift: 0 } : {}) });
     setPicking(false);
   };
 
@@ -595,6 +614,7 @@ export function App() {
   // ── Today's plan, and how things went ─────────────────────────────────
   const prog = useProgress();
   const todayKey = dayKey(new Date());
+  const playLevel = levelOf(prog, lead.id as PlanInst, settings.sessionLevel);
   const planInput = useMemo<PlanInput>(
     () => ({
       inst: lead.id as PlanInst,
@@ -602,14 +622,14 @@ export function App() {
       items: Object.values(prog.items),
       today: todayKey,
       date: new Date(),
-      level: settings.sessionLevel,
+      level: playLevel,
       // songs to jam on: the starred ones, then the built-in changes
       songs: [...new Set([...lib.favs.filter((id) => !/^(sr|wu|new)-/.test(id)), ...JAM_SONGS])],
     }),
-    [lead.id, sightWords, prog, todayKey, settings.sessionLevel, lib.favs],
+    [lead.id, sightWords, prog, todayKey, playLevel, lib.favs],
   );
   const { plan, done: planDone } = useMemo(() => todaysPlan(planInput), [planInput]);
-  const songText = (id: string) => PRESETS.find((x) => x.id === id)?.text ?? sightById(id, sightWords)?.text ?? library().songs.find((x) => x.id === id)?.text;
+  const songText = (id: string) => PRESETS.find((x) => x.id === id)?.text ?? sightById(id, sightWords, lead.id)?.text ?? library().songs.find((x) => x.id === id)?.text;
   const refTitle = (ref: Ref) => {
     if (ref.kind === 'drill') return `${(MATERIALS.find((m) => m.id === ref.drill.material)?.label ?? 'Scale').replace(/^Five-finger position \(major\)/, 'Five notes').replace(/^Broken triad.*/, 'Chord notes').replace(/ \(.*\)$/, '')} in ${pretty(tonicFor(ref.drill.tonicPc, 'major'))}`;
     const text = songText(ref.id);
@@ -631,7 +651,7 @@ export function App() {
     const common: Partial<Settings> = { session: null, tab: 'practice', style: null, barOneAt: 0, jazz: 0, subs: [], practice: { tempoStep: 0, keyStep: 0 }, lineKind: 'melody', tempo: how.tempo ?? st.tempo, songText: beforeRun.current.songText };
     let chartText: string;
     if (st.ref.kind === 'drill') {
-      const drill = { ...settings.drill, ...st.ref.drill };
+      const drill = { ...settings.drill, start: undefined, ...st.ref.drill };
       chartText = buildDrill(drill, drillInstrument);
       update({ ...common, drill, chartText, isDrill: true, loop: null, keyShift: 0 });
     } else {
@@ -657,10 +677,13 @@ export function App() {
     setStage(false);
     setNight(false);
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    // the course's place on the instrument is only for the course
+    const rest0: Partial<Settings> = {};
+    if (settings.drill.start !== undefined) rest0.drill = { ...settings.drill, start: undefined };
     const { songText: mine, tab: from, tempo: was, style: feel, ...rest } = beforeRun.current ?? {};
     beforeRun.current = null;
-    if (from === 'practice') update({ ...rest, ...(mine ? { songText: mine } : {}), tab: 'practice', chartText: drillText, isDrill: true, tempo: null, style: null });
-    else update({ ...rest, tab: 'home', chartText: mine || PRESETS[0].text, isDrill: false, tempo: was ?? null, style: feel ?? null });
+    if (from === 'practice') update({ ...rest, ...rest0, ...(mine ? { songText: mine } : {}), tab: 'practice', chartText: drillText, isDrill: true, tempo: null, style: null });
+    else update({ ...rest, ...rest0, tab: 'home', chartText: mine || PRESETS[0].text, isDrill: false, tempo: was ?? null, style: feel ?? null });
     window.scrollTo({ top: 0 });
   };
   const rateNow = (ref: Ref, target: number, at: number) => (feel: 0 | 1 | 2) => rate({ id: refId(lead.id, ref), inst: lead.id, title: refTitle(ref), ref, target }, { day: dayKey(new Date()), tempo: at, feel });
@@ -691,7 +714,7 @@ export function App() {
   /** A fresh piece at the player's level, full screen, then "how did that go?". */
   const readNew = () => {
     const seed = Math.floor(Math.random() * 9000) + 1;
-    startStep({ courseDay: null, title: '', steps: [{ id: 'read-new', kind: 'learn', ref: { kind: 'song', id: `new-${settings.sessionLevel}-${seed}`, keyShift: 0, loop: null }, tempo: null, times: 2, help: null }] }, 0, { solo: true });
+    startStep({ courseDay: null, title: '', steps: [{ id: 'read-new', kind: 'learn', ref: { kind: 'song', id: `new-${playLevel}-${seed}`, keyShift: 0, loop: null }, tempo: null, times: 2, help: null }] }, 0, { solo: true });
   };
   const doors: Door[] = [
     { id: 'jam', label: 'Jam', what: `on ${songNow}`, pic: 'jam', go: () => startJam() },
@@ -900,11 +923,11 @@ export function App() {
     lead.view === 'wind'
       ? {
           pieces: sightList,
-          levels: sightLevels(sightWords),
+          levels: sightLevels(sightWords, lead.id),
           currentId: settings.isDrill ? undefined : sightPieceOf(settings.chartText)?.id,
           current: settings.isDrill ? undefined : (() => {
             const on = sightPieceOf(settings.chartText);
-            return on ? sightById(on.id, sightWords) : undefined;
+            return on ? sightById(on.id, sightWords, lead.id) : undefined;
           })(),
           bars: parsed.chart.bars.length,
           loop: settings.loop,
@@ -913,7 +936,7 @@ export function App() {
             if (!playing) setPos({ bar: 0, span: 0, beatInBar: 0, countIn: null });
           },
           onPick: (id: string) => {
-            const x = sightById(id, sightWords);
+            const x = sightById(id, sightWords, lead.id);
             if (x) update({ session: null, choruses: settings.session ? 0 : settings.choruses, chartText: x.text, tempo: null, barOneAt: 0, isDrill: false, keyShift: 0, loop: null, night: { ...settings.night, jam: { ...settings.night.jam, play: 'tune', notation: 'staff' } } });
           },
         }
@@ -921,7 +944,7 @@ export function App() {
   /** Read the clarinet in B♭ or in C. A sight-reading piece on the stand is reworded to match (same music). */
   const setReads = (to: ClarinetReads) => {
     const on = settings.isDrill ? undefined : sightPieceOf(settings.chartText);
-    const text = on ? sightById(on.id, wordsFor(instrumentDef(lead.id, to)))?.text : undefined;
+    const text = on ? sightById(on.id, wordsFor(instrumentDef(lead.id, to)), lead.id)?.text : undefined;
     update({ clarinetReads: to, ...(text && text !== settings.chartText ? { chartText: text } : {}) });
   };
   const nightSong = settings.isDrill ? null : (
@@ -1169,7 +1192,7 @@ export function App() {
           {stage ? <>✕<span className="nb-label"> Exit</span></> : <>⛶<span className="nb-label"> Full screen</span></>}
         </button>
       </div>
-      {tab === 'practice' && <DrillBar options={settings.drill} def={lead} active={settings.isDrill} onChange={(drill) => update({ drill })} onStart={startDrill} />}
+      {tab === 'practice' && <DrillBar options={settings.drill} def={lead} active={settings.isDrill} onChange={(drill) => update({ drill: { ...drill, start: undefined } })} onStart={startDrill} />}
       {tab === 'play' && !stage && (
         <Tiles
           label="What the lane shows"
@@ -1289,11 +1312,11 @@ export function App() {
           </button>
           <div className="now-chord">
             <span className="now-label">{pos.countIn !== null ? 'Count-in' : 'Now'}</span>
-            <span className="now-symbol">{pos.countIn !== null ? pos.countIn : current.symbol ? pretty(display(current.symbol)) : 'N.C.'}</span>
+            <span className="now-symbol">{pos.countIn !== null ? pos.countIn : current.symbol ? nowName(current.symbol) : 'N.C.'}</span>
           </div>
           <div className="now-next">
             <span className="now-label">Next</span>
-            <span className="next-symbol">{upcoming ? (upcoming.symbol ? pretty(display(upcoming.symbol)) : 'N.C.') : '—'}</span>
+            <span className="next-symbol">{upcoming ? (upcoming.symbol ? nowName(upcoming.symbol) : 'N.C.') : '—'}</span>
           </div>
           <div className="beats" aria-hidden="true">
             {beatDots.map((i) => (
@@ -1330,19 +1353,20 @@ export function App() {
                 setPath(planInput.inst, 'course');
                 startStep(coursePlan((prog.course[planInput.inst] ?? 0) + 1, planInput), 0);
               }}
-              onPlayer={() => setPath(planInput.inst, 'daily')}
+              onPlayer={(level) => setPath(planInput.inst, 'daily', level)}
+              instrument={INSTRUMENTS[lead.id].short.toLowerCase()}
             />
             <PlanPanel
               plan={plan}
               done={planDone}
               courseDays={prog.course[planInput.inst] ?? 0}
               path={courseDone(prog, planInput.inst) ? 'daily' : pathOf(prog, planInput.inst)}
-              level={settings.sessionLevel}
+              level={playLevel}
               titleOf={stepTitle}
               onStart={(i) => startStep(plan, i)}
               onMore={() => startStep(nextPlan(planInput), 0)}
               onPath={(p) => setPath(planInput.inst, p)}
-              onLevel={(n) => update({ sessionLevel: n })}
+              onLevel={(n) => setPath(planInput.inst, 'daily', n)}
             />
             <Doors doors={doors} />
           </>
@@ -1473,7 +1497,7 @@ export function App() {
             {laneAndSheet}
             </div>
 
-            <Fold id="fit-section" label="Notes that fit right now" summary={`${current.symbol ? pretty(display(current.symbol)) : 'N.C.'} on your ${lead.short.toLowerCase()} · ${fitSummary}`} className="fold-section" verb="Open">
+            <Fold id="fit-section" label="Notes that fit right now" summary={`${current.symbol ? nowName(current.symbol) : 'N.C.'} on your ${lead.short.toLowerCase()} · ${fitSummary}`} className="fold-section" verb="Open">
             <section className="panel helper">
               <Fold id="fit-options" label="Show" summary={fitSummary} className="fold-inline">
                 <div className="seg" role="group" aria-label="Labels">

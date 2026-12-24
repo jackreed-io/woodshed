@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { addTake, bestTempo, dueItems, feelWords, gainOf, isNewBest, Item, nextGap, nextTempo, Ref, refId } from '../src/theory/progress';
-import { COURSE_DAYS, COURSE_SHIFT, coursePlan, everydayPlan, PlanInput, PlanInst } from '../src/theory/course';
+import { COURSE_DAYS, coursePlan, currentRef, everydayPlan, PlanInput, PlanInst } from '../src/theory/course';
 import { sightById } from '../src/theory/sightread';
 import { PRESETS } from '../src/data/presets';
 import { MATERIALS } from '../src/theory/drills';
 import { parseChart } from '../src/theory/chart';
-import { transposeChart } from '../src/theory/arrange';
 import { fitLine } from '../src/theory/melody';
-import { INSTRUMENTS, registerOf } from '../src/instruments/defs';
+import { INSTRUMENT_ORDER, INSTRUMENTS } from '../src/instruments/defs';
+import { REACH, soundingReach } from '../src/instruments/ranges';
 
 const ref: Ref = { kind: 'song', id: 'sr-mary-lamb', keyShift: 0, loop: null };
 const base = { id: refId('clarinet', ref), inst: 'clarinet', title: 'Mary', ref, target: 92 };
@@ -52,7 +52,7 @@ describe('how it went', () => {
 
 const input = (inst: PlanInst, over: Partial<PlanInput> = {}): PlanInput => ({ inst, readsInC: false, items: [], today: '2026-12-22', date: new Date(2026, 11, 22), level: 1, songs: ['autumn-leaves'], ...over });
 const textOf = (id: string) => PRESETS.find((x) => x.id === id)?.text ?? sightById(id, 'bb')?.text;
-const INSTS: PlanInst[] = ['clarinet', 'guitar', 'bass', 'piano'];
+const INSTS: PlanInst[] = INSTRUMENT_ORDER;
 
 describe('the ten-day course', () => {
   it('has three playable steps every day on every instrument', () => {
@@ -66,22 +66,34 @@ describe('the ten-day course', () => {
         }
       }
   });
-  it('keeps every tune inside the instrument', () => {
+  it('keeps every tune in the instrument’s own comfortable place, with nothing moved', () => {
     for (const inst of INSTS) {
-      const def = INSTRUMENTS[inst];
-      const reg = registerOf(def, undefined);
-      const [low, high] = inst === 'clarinet' ? [50, 89] : [reg.low - def.transpose, reg.high - def.transpose];
+      const { hard } = soundingReach(INSTRUMENTS[inst]);
       for (let day = 1; day <= COURSE_DAYS; day++)
         for (const s of coursePlan(day, input(inst)).steps) {
           if (s.ref.kind !== 'song' || s.kind === 'jam') continue;
-          const chart = transposeChart(parseChart(textOf(s.ref.id)!).chart, COURSE_SHIFT[inst]);
-          const line = inst === 'guitar' ? chart.melody.map((n) => ({ ...n, midi: n.midi - 12 })) : fitLine(chart.melody, low, high); // the guitar's course tunes sit an octave down
-          for (const n of line) {
-            expect(n.midi, `${inst} ${s.ref.id}`).toBeGreaterThanOrEqual(low);
-            expect(n.midi, `${inst} ${s.ref.id}`).toBeLessThanOrEqual(high);
+          expect(s.ref.keyShift).toBe(0);
+          for (const n of parseChart(sightById(s.ref.id, 'bb', inst)!.text).chart.melody) {
+            expect(n.midi, `${inst} ${s.ref.id}`).toBeGreaterThanOrEqual(hard[0]);
+            expect(n.midi, `${inst} ${s.ref.id}`).toBeLessThanOrEqual(hard[1]);
           }
         }
     }
+  });
+  it('starts sax, flute and guitar on B A G, and warms up in the same place as the tune', () => {
+    for (const inst of INSTS) {
+      const [warm, learn] = coursePlan(1, input(inst)).steps;
+      const read = parseChart(sightById((learn.ref as { id: string }).id, 'bb', inst)!.text).chart.melody.map((n) => n.midi + INSTRUMENTS[inst].transpose);
+      expect(read.slice(0, 3), inst).toEqual([4, 2, 0].map((x) => x + REACH[inst].home));
+      expect(warm.ref.kind === 'drill' && warm.ref.drill.start, inst).toBe(REACH[inst].home);
+    }
+    expect(['alto-sax', 'tenor-sax', 'flute', 'guitar'].map((i) => REACH[i as PlanInst].home)).toEqual([67, 67, 67, 67]);
+  });
+  it('puts right pieces saved when lessons were still moved between keys', () => {
+    const old: Ref = { kind: 'song', id: 'sr-mary-lamb', keyShift: -3, loop: null };
+    expect(currentRef('guitar', old)).toMatchObject({ keyShift: 0 });
+    expect(currentRef('clarinet', old)).toBe(old);
+    expect(currentRef('guitar', { ...old, id: 'autumn-leaves' })).toMatchObject({ keyShift: -3 });
   });
   it('takes help away and never puts it back', () => {
     const order = { names: 0, colour: 1, plain: 2 };
@@ -119,9 +131,16 @@ describe('the everyday plan', () => {
 describe('fitLine', () => {
   const l = (...m: number[]) => m.map((midi, i) => ({ start: i, beats: 1, midi }));
   it('moves a line by whole octaves into range, and leaves one that fits', () => {
-    expect(fitLine(l(58, 65), 28, 43).map((n) => n.midi)).toEqual([34, 41]);
+    expect(fitLine(l(58, 65), [28, 43]).map((n) => n.midi)).toEqual([34, 41]);
     const ok = l(60, 67);
-    expect(fitLine(ok, 60, 84)).toBe(ok);
-    expect(fitLine([], 60, 84)).toEqual([]);
+    expect(fitLine(ok, [60, 84])).toEqual(ok);
+    expect(fitLine([], [60, 84])).toEqual([]);
+  });
+  it('would rather leave the comfortable part than the instrument', () => {
+    // two octaves lower is where a bass likes to be, but the low note isn't there
+    expect(fitLine(l(48, 65), [28, 58], [28, 45]).map((n) => n.midi)).toEqual([36, 53]);
+  });
+  it('brings in a note that no octave fits', () => {
+    expect(fitLine(l(50, 60, 86), [54, 80]).every((n) => n.midi >= 54 && n.midi <= 80)).toBe(true);
   });
 });
