@@ -12,6 +12,5 @@ The players on the "What are you playing today?" screen are real people from old
 | Guitar | August Ländin, parish constable, Kårsta, Sweden (born 1863) | [5493576767](https://www.flickr.com/photo.gne?id=5493576767) |
 | Bass | One of the Klein brothers, Missouri | Vanishing Missouri Collection, [11051657706](https://www.flickr.com/photo.gne?id=11051657706) |
 | Keys | A woman playing the piano, by C.W. Tucker, about 1906 | New York Public Library, 832819, [4056449954](https://www.flickr.com/photo.gne?id=4056449954) |
-| Behind the title | The Circle Six Orchestra, Deseronto | Deseronto Archives, DESHIS-08-04, [2925376328](https://www.flickr.com/photo.gne?id=2925376328) |
 
 "No known restrictions" is the museums' own wording, not a guarantee. Before a paid or App Store release, check each page again. Famous players are left out on purpose: using a well-known face to promote a product can need permission even when the photograph is free.

@@ -8,10 +8,9 @@ import trumpet from '../assets/players/trumpet.webp';
 import guitar from '../assets/players/guitar.webp';
 import bass from '../assets/players/bass.webp';
 import piano from '../assets/players/piano.webp';
-import band from '../assets/players/band.webp';
 import torn from '../assets/players/torn.webp';
 
-/** Real players from old public photographs, cut out and printed in two inks (see scripts/art and docs/PHOTOS.md). */
+/** Real players from old public photographs, cut out and printed in ink on torn colored paper (see scripts/art and docs/PHOTOS.md). */
 const ART: Record<InstrumentId, string> = { clarinet, flute, 'alto-sax': altoSax, 'tenor-sax': tenorSax, trumpet, guitar, bass, piano };
 
 interface Props {
@@ -26,7 +25,6 @@ interface Props {
 export function PickInstrument({ current, reads, onPick, onCancel }: Props) {
   return (
     <div className="welcome">
-      <img className="welcome-band" src={band} alt="" />
       <header>
         <Logo big />
         <div>

@@ -1425,7 +1425,6 @@ details.also { background: var(--panel); }
 
 /* ── What are you playing? A wall of prints: a real player on colored paper, the name on a torn strip. ── */
 .welcome { position: relative; isolation: isolate; display: grid; justify-items: center; align-content: center; gap: 20px; min-height: 90vh; padding: 14px 0; }
-.welcome-band { position: absolute; z-index: -1; top: -14px; left: 50%; width: 100vw; height: 400px; object-fit: cover; object-position: 50% 12%; transform: translateX(-50%); opacity: 0.34; -webkit-mask-image: linear-gradient(#000 20%, transparent); mask-image: linear-gradient(#000 20%, transparent); pointer-events: none; }
 .welcome header { display: flex; align-items: center; gap: 16px; width: min(1120px, 100%); }
 .welcome .logo.big { width: 64px; height: 64px; }
 .welcome h1 { margin: 0; font-size: clamp(25px, 4vw, 40px); font-weight: 850; letter-spacing: -0.025em; line-height: 1.05; text-shadow: 0 2px 14px var(--bg); }
@@ -1473,7 +1472,6 @@ details.also { background: var(--panel); }
 @media (max-width: 860px) and (min-width: 701px) { .ic-strip b { font-size: 18px; } .ic-strip { padding-inline: 11px 9px; } }
 @media (max-width: 700px) {
   .welcome { align-content: start; gap: 16px; padding: 8px 0 24px; }
-  .welcome-band { height: 260px; }
   .welcome .logo.big { width: 52px; height: 52px; }
   .inst-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .inst-card { aspect-ratio: 3 / 4.15; border-radius: 12px; }

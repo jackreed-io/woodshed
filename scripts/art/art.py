@@ -25,14 +25,14 @@ def mask(n):
         keep=np.zeros_like(M); cv2.drawContours(keep,big if n!='piano' else [x for x in c if cv2.contourArea(x)>3000],-1,255,-1); M=keep
     return im,M
 # scale: figure height in card heights; x,y: where a source point (ax,ay) lands on the card
-C={'clarinet':dict(s=1.06,a=(560,300),at=(.51,.25),paper='#a99cf2',sun='#ffcf5a',ink='#6c3fd0'),
-'flute':dict(s=1.12,a=(290,200),at=(.48,.24),paper='#7ccbc3',sun='#ff7d57',ink='#147a86'),
-'alto2':dict(s=1.42,a=(330,250),at=(.50,.36),paper='#f3b83f',sun='#f0573a',ink='#c0561b'),
-'tenor':dict(s=.98,a=(690,330),at=(.57,.28),paper='#ec7b52',sun='#ffe19a',ink='#a8301f'),
-'trumpet':dict(s=1.04,a=(410,300),at=(.50,.29),paper='#6a9bf0',sun='#ffb03a',ink='#2447b5'),
-'guitar':dict(s=.96,a=(480,300),at=(.44,.28),paper='#f6a37d',sun='#3f9d86',ink='#b4432c'),
-'bass':dict(s=.96,a=(560,250),at=(.47,.25),paper='#8cc783',sun='#ffd75e',ink='#22764f'),
-'piano':dict(s=1.12,a=(530,130),at=(.60,.19),paper='#f294a6',sun='#4a74dc',ink='#b02f63')}
+C={'clarinet':dict(s=.93,a=(560,300),at=(.50,.185),paper='#a99cf2',sun='#ffcf5a',ink='#6c3fd0'),
+'flute':dict(s=.96,a=(290,200),at=(.48,.185),paper='#7ccbc3',sun='#ff7d57',ink='#147a86'),
+'alto2':dict(s=1.38,a=(330,250),at=(.50,.31),paper='#f3b83f',sun='#f0573a',ink='#c0561b'),
+'tenor':dict(s=.80,a=(690,330),at=(.56,.20),paper='#ec7b52',sun='#ffe19a',ink='#a8301f'),
+'trumpet':dict(s=.92,a=(410,300),at=(.50,.215),paper='#6a9bf0',sun='#ffb03a',ink='#2447b5'),
+'guitar':dict(s=.84,a=(480,300),at=(.44,.21),paper='#f6a37d',sun='#3f9d86',ink='#b4432c'),
+'bass':dict(s=.90,a=(560,250),at=(.47,.19),paper='#8cc783',sun='#ffd75e',ink='#22764f'),
+'piano':dict(s=1.12,a=(530,130),at=(.60,.155),paper='#f294a6',sun='#4a74dc',ink='#b02f63')}
 def screen(w,h,per,ang,dx=0):
     y,x=np.mgrid[0:h,0:w].astype(np.float32); a=np.deg2rad(ang); u=(x*np.cos(a)+y*np.sin(a)+dx)*2*np.pi/per; v=(-x*np.sin(a)+y*np.cos(a))*2*np.pi/per
     return (np.cos(u)+np.cos(v))/4+.5
@@ -45,10 +45,12 @@ def card(n):
     g=cv2.warpAffine(im,A,(w,h),flags=cv2.INTER_AREA if k<1 else cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); m=cv2.warpAffine(M,A,(w,h))
     m=cv2.GaussianBlur(m,(0,0),2.2*SS); m=np.clip((m.astype(np.float32)-110)/40,0,1)
     v=g[m>.5]; lo,hi=np.percentile(v,(1.5,99.6 if n=='alto2' else 98.5)); t=np.clip((g.astype(np.float32)-lo)/(hi-lo),0,1); med=np.median(t[m>.5]); t=t**(np.log(.46)/np.log(np.clip(med,.12,.85))) if med<.46 else t
+    if n=='alto2': t=t**1.75
+    if n=='tenor': t=t**1.2
     cl=cv2.createCLAHE(1.8,(6,6)).apply((t*255).astype(np.uint8)); d=1-cl/255.
     out=np.full((h,w,3),paper,np.float32)
     # background: sun with a dotted edge, and a wash of dots rising from the floor
-    y,x=np.mgrid[0:h,0:w].astype(np.float32); cx,cy,r=c['at'][0]*w,(c['at'][1]+.12)*h,.40*w; R=np.hypot(x-cx,y-cy)/r
+    y,x=np.mgrid[0:h,0:w].astype(np.float32); cx,cy,r=c['at'][0]*w,(c['at'][1]+.13)*h,.40*w; R=np.hypot(x-cx,y-cy)/r
     out=mix(out,sun,np.clip((1-R)*r/2+.5,0,1)*(R<1.02)); ring=np.clip(1-(R-1)/.55,0,1)*.62*(R>=1); out=mix(out,sun,dots(ring,13*SS,45))
     out=mix(out,ink,dots(np.clip((y/h-.42)/.62,0,1)*.62,11*SS,15)*.9)
     # shadow, cream cut edge, then the print

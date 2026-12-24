@@ -2,6 +2,15 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.62 — Torn paper behind the players (23 Dec 2026)
+
+Jack liked the torn paper but not the background: "you have a solid circle and then this like fade around it ... it kind of blends in a way that doesn't feel good to the eye."
+
+- **The circles and the dotted fades are gone.** Behind each player there are now two sheets of torn colored paper. The dots are only on the player, so the edges are clean.
+- **Calmer colors,** and the dotted photo behind the title is gone too.
+
+![Two torn sheets behind each player](screenshots/v62-cards.png)
+
 ## v0.61 — Real players on the cards (23 Dec 2026)
 
 Jack: "can we make these cards better? ... key art in the background that's duotone and maybe has some halftone on it ... bring in some real images, people playing, collages, kind of like we've been doing with the Walker cutouts ... people from history."
