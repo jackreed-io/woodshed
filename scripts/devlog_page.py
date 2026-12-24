@@ -14,6 +14,7 @@ for line in (root / 'docs' / 'DEVLOG.md').read_text().splitlines():
         body.append(f'<figure><img src="{m.group(2)}" alt="{html.escape(m.group(1))}" loading="lazy"><figcaption>{html.escape(m.group(1))}</figcaption></figure>')
     elif line.startswith('# '): body.append(f'<h1>{inline(line[2:])}</h1>')
     elif line.startswith('## '): body.append(f'<h2>{inline(line[3:])}</h2>')
+    elif line.startswith('### '): body.append(f'<h3>{inline(line[4:])}</h3>')
     elif line.startswith('- '):
         if not in_list: body.append('<ul>'); in_list = True
         body.append(f'<li>{inline(line[2:])}</li>')
@@ -27,6 +28,7 @@ if in_list: body.append('</ul>')
 body{{margin:0;background:#14161b;color:#ece9e2;font:16px/1.55 'Avenir Next','Segoe UI',system-ui,sans-serif}}
 main{{max-width:980px;margin:0 auto;padding:24px 16px 60px}}
 h1{{font-size:30px;margin:0 0 4px}} h2{{font-size:21px;margin:44px 0 10px;padding-top:18px;border-top:1px solid #2e333f;color:#f2b84b}}
+h3{{font-size:18px;margin:28px 0 8px}}
 p{{color:#9aa0ad;margin:6px 0}} ul{{padding-left:20px;margin:8px 0 16px}} li{{margin:6px 0}} b{{color:#fff}}
 figure{{margin:14px 0}} img{{max-width:100%;height:auto;border-radius:12px;border:1px solid #2e333f;display:block}}
 figcaption{{font-size:13px;color:#9aa0ad;margin-top:6px}}

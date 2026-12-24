@@ -2,16 +2,21 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
-## Preview: two new looks (not in the app yet)
+## v0.64 — Torn Sheet, and everything from the preview (24 Dec 2026)
 
-Torn Sheet and Concert Bill, laid over the working app so every screen can be tried. A switch at the bottom swaps between them and the app as it is now. Everything does what it did before: only the styling, artwork, fonts and the Jam screen's colors change (`src/looks.css`, `src/look.ts`). Days played are ink stamps on a library slip. Also fixed on the way: the reading screen could freeze if it was ever drawn with no height.
+Jack picked Torn Sheet as the app's look, so the preview has moved into the main app. The look switcher and the Concert Bill look are gone (Concert Bill is kept on the `looks-preview` branch). Songs, stars, streaks and progress carry over.
 
-![Torn Sheet](screenshots/look-torn-home.png)
-![Concert Bill](screenshots/look-bill-home.png)
+- **The look:** torn paper, old sheet music and the players cut out in halftone, on every screen. Paper by day, *Night* with one tap. Days played are ink stamps on a library slip.
+- Also fixed on the way: the reading screen could freeze if it was ever drawn with no height.
+- Fixed in the move: at night the player's photo turned into a negative; the *C* button was cut off on the Tenor sax welcome card.
+
+![Home](screenshots/v64-home.png)
+![Home by night](screenshots/v64-home-night.png)
+![On a phone](screenshots/v64-home-phone.png)
 
 ### Round two: Jack's live walk-through (23 Dec 2026)
 
-Everything below came from Jack tapping through the preview on a call. Still the preview only.
+Everything below came from Jack tapping through the preview on a call.
 
 - **Reading:** *Moving* or a still *Page*; switches for the line, for notes that light up, for names, and for the melody (with its volume). Take hold of the music and drag it, even while it plays.
 - **Drills:** pictures with filters; 15 patterns (3rds up, turned round and woven, 4ths, 6ths, 7th chords, half-step approaches, enclosures) over 29 scales and arpeggios. A big Play on the drill, *Next drill*, and playlists: five ready-made, or your own.

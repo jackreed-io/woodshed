@@ -1,35 +1,8 @@
 /**
- * Two printed looks laid over the app (a preview to choose from): `torn`, torn paper on sheet music,
- * and `bill`, a concert poster. Styles are in looks.css under `[data-look]`; this file remembers the
- * choice and repaints the Jam screen's canvases, whose neon is mixed in code, as flat printed inks.
+ * The app's look, Torn Sheet: torn paper over old sheet music. The styling is in looks.css under
+ * `[data-look='torn']` (set in index.html). This file holds paper or night, and repaints the Jam
+ * screen's canvases, whose neon is mixed in code, as flat printed inks.
  */
-export type Look = 'now' | 'torn' | 'bill';
-export const LOOKS: { id: Look; label: string }[] = [
-  { id: 'torn', label: 'Torn Sheet' },
-  { id: 'bill', label: 'Concert Bill' },
-  { id: 'now', label: 'As it is now' },
-];
-const KEY = 'woodshed.look.v1';
-
-export function readLook(): Look {
-  const asked = new URLSearchParams(location.search).get('look');
-  let kept: string | null = null;
-  try {
-    kept = localStorage.getItem(KEY);
-  } catch {
-    /* private window */
-  }
-  const l = asked ?? kept;
-  return l === 'now' || l === 'bill' ? l : 'torn';
-}
-export function setLook(l: Look) {
-  document.documentElement.dataset.look = l;
-  try {
-    localStorage.setItem(KEY, l);
-  } catch {
-    /* private window */
-  }
-}
 // ── paper or night ────────────────────────────────────────────────────
 export type Mode = 'paper' | 'night';
 const MODE = 'woodshed.mode.v1';
@@ -60,7 +33,6 @@ export function setMode(m: Mode) {
   }
   hear.forEach((f) => f());
 }
-const printed = () => document.documentElement.dataset.look !== 'now' && document.documentElement.dataset.look !== undefined;
 
 // ── the printing press ────────────────────────────────────────────────
 const seen = new Map<string, string>();
@@ -110,19 +82,18 @@ export function inkOf(c: string): string {
   return out;
 }
 const pressed = new WeakSet<CanvasRenderingContext2D>();
-/** Make a canvas draw in printed inks while a printed look is on. */
+/** Make a canvas draw in printed inks. */
 export function press(ctx: CanvasRenderingContext2D | null): CanvasRenderingContext2D | null {
   if (!ctx || pressed.has(ctx)) return ctx;
   pressed.add(ctx);
   const P = CanvasRenderingContext2D.prototype;
   for (const k of ['fillStyle', 'strokeStyle'] as const) {
     const d = Object.getOwnPropertyDescriptor(P, k)!;
-    Object.defineProperty(ctx, k, { configurable: true, get: () => d.get!.call(ctx), set: (v) => d.set!.call(ctx, typeof v === 'string' && printed() ? inkOf(v) : v) });
+    Object.defineProperty(ctx, k, { configurable: true, get: () => d.get!.call(ctx), set: (v) => d.set!.call(ctx, typeof v === 'string' ? inkOf(v) : v) });
   }
   const blur = Object.getOwnPropertyDescriptor(P, 'shadowBlur')!;
-  Object.defineProperty(ctx, 'shadowBlur', { configurable: true, get: () => blur.get!.call(ctx), set: (v) => blur.set!.call(ctx, printed() ? 0 : v) });
+  Object.defineProperty(ctx, 'shadowBlur', { configurable: true, get: () => blur.get!.call(ctx), set: () => blur.set!.call(ctx, 0) });
   const wrap = (g: CanvasGradient) => {
-    if (!printed()) return g;
     const add = g.addColorStop.bind(g);
     g.addColorStop = (o, c) => add(o, inkOf(c));
     return g;
@@ -133,6 +104,6 @@ export function press(ctx: CanvasRenderingContext2D | null): CanvasRenderingCont
   ctx.createRadialGradient = (...a) => wrap(rad(...a));
   // no stars on paper
   const rect = ctx.fillRect.bind(ctx);
-  ctx.fillRect = (x, y, w, h) => void (printed() && w <= 2 && h <= 2 ? 0 : rect(x, y, w, h));
+  ctx.fillRect = (x, y, w, h) => void (w <= 2 && h <= 2 ? 0 : rect(x, y, w, h));
   return ctx;
 }
