@@ -296,6 +296,8 @@ export function App() {
   const sessionNext = useRef<() => void>(() => undefined);
   const drillDone = useRef<() => void>(() => undefined);
   const levelNow = useRef(1);
+  /** The reading screen's Help sheet. */
+  const [helpOpen, setHelpOpen] = useState(false);
   useDrillLists();
   /** The changes lab's last substitution played, so a plain round in between doesn't lose the place. */
   const lastLabSub = useRef<string | undefined>(undefined);
@@ -1236,20 +1238,28 @@ export function App() {
                 <Pic name="read-page" />
                 <span>Page</span>
               </button>
-                <button className={settings.pageLine ? 'on' : ''} aria-pressed={settings.pageLine} title="A line that moves along the page with the band. Off: plain sheet music" onClick={() => update({ pageLine: !settings.pageLine })}>
-                  <Pic name="read-line" />
-                  <span>Line</span>
-                </button>
-              <button className={settings.lightNotes ? 'on' : ''} aria-pressed={settings.lightNotes} title="Each note lights up as it is played" onClick={() => update({ lightNotes: !settings.lightNotes })}>
-                <Pic name="read-light" />
-                <span>Light up</span>
-              </button>
             </div>
+            <div className="read-set read-tune">
+              <button className={tuneOn ? 'on' : ''} aria-pressed={tuneOn} title={tuneOn ? 'The band plays your line with you. Tap to play it alone' : 'Hear your line with the band'} onClick={() => update({ mix: { ...settings.mix, melody: !tuneOn }, levels: { ...settings.levels, lead: settings.levels.lead || 0.6 } })}>
+                <Pic name="tune" />
+                <span>{tuneOn ? 'Melody' : 'Melody off'}</span>
+              </button>
+              <input type="range" aria-label="Melody volume" min={0} max={1.5} step={0.05} value={tuneOn ? settings.levels.lead : 0} onChange={(e) => update({ mix: { ...settings.mix, melody: Number(e.target.value) > 0 }, levels: { ...settings.levels, lead: Number(e.target.value) } })} />
+            </div>
+            <button className={`btn read-help-btn${helpOpen ? ' on' : ''}`} aria-expanded={helpOpen} aria-controls="read-help" title="Names, colors, fingerings, and how big the music is" onClick={() => setHelpOpen(!helpOpen)}>
+              <Pic name={`read-${readHelp}`} />
+              <span>Help</span>
+            </button>
+            {helpOpen && (
+              <>
+                <div className="read-scrim" onClick={() => setHelpOpen(false)} aria-hidden="true" />
+                <div className="read-help" id="read-help" role="dialog" aria-label="Help with reading" onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setHelpOpen(false))}>
+                  <b>On the notes</b>
             <div className="read-set" role="group" aria-label="How much help the notes give">
               {(
                 [
-                  ['names', 'Names', 'Every note named and coloured by its job in the chord'],
-                  ['colour', 'Colors', 'The same music without the names: read the note, the colour is a hint'],
+                  ['names', 'Names', 'Every note named and colored by its job in the chord'],
+                  ['colour', 'Colors', 'The same music without the names: read the note, the color is a hint'],
                   ['plain', 'Plain', 'Plain printed music'],
                 ] as const
               ).map(([id, name, why]) => (
@@ -1265,6 +1275,18 @@ export function App() {
                 </button>
               )}
             </div>
+                  <b>While it plays</b>
+                  <div className="read-set" role="group" aria-label="While it plays">
+                <button className={settings.pageLine ? 'on' : ''} aria-pressed={settings.pageLine} title="A line that moves along the page with the band. Off: plain sheet music" onClick={() => update({ pageLine: !settings.pageLine })}>
+                  <Pic name="read-line" />
+                  <span>Line</span>
+                </button>
+              <button className={settings.lightNotes ? 'on' : ''} aria-pressed={settings.lightNotes} title="Each note lights up as it is played" onClick={() => update({ lightNotes: !settings.lightNotes })}>
+                <Pic name="read-light" />
+                <span>Light up</span>
+              </button>
+                  </div>
+                  <b>Size</b>
             <div className="read-set" role="group" aria-label="How big the music is">
               <button className="read-size small" title="Smaller notes, more music" disabled={settings.readMore >= 2} onClick={() => update({ readMore: Math.min(2, Math.round((settings.readMore + 0.2) * 10) / 10) })}>
                 <i aria-hidden="true">♪</i>
@@ -1275,13 +1297,9 @@ export function App() {
                 <span>Bigger</span>
               </button>
             </div>
-            <div className="read-set read-tune">
-              <button className={tuneOn ? 'on' : ''} aria-pressed={tuneOn} title={tuneOn ? 'The band plays your line with you. Tap to play it alone' : 'Hear your line with the band'} onClick={() => update({ mix: { ...settings.mix, melody: !tuneOn }, levels: { ...settings.levels, lead: settings.levels.lead || 0.6 } })}>
-                <Pic name="tune" />
-                <span>{tuneOn ? 'Melody' : 'Melody off'}</span>
-              </button>
-              <input type="range" aria-label="Melody volume" min={0} max={1.5} step={0.05} value={tuneOn ? settings.levels.lead : 0} onChange={(e) => update({ mix: { ...settings.mix, melody: Number(e.target.value) > 0 }, levels: { ...settings.levels, lead: Number(e.target.value) } })} />
-            </div>
+                </div>
+              </>
+            )}
           </div>
         )}
         {stage && <ModeButton />}
@@ -1608,7 +1626,7 @@ export function App() {
                   </div>
                   )}
                   <div className="kc-options">
-                    <div className="seg" role="group" aria-label="Key colours on the chart">
+                    <div className="seg" role="group" aria-label="Key colors on the chart">
                       <button className={settings.keyColours ? 'on' : ''} onClick={() => update({ keyColours: true })}>
                         Key colours
                       </button>
@@ -1718,6 +1736,8 @@ export function App() {
           <>
             <VoicingsPanel
               symbol={current.symbol}
+              song={parsed.chart.title}
+              chords={[...new Set(chart.bars.flatMap((b) => b.spans.map((c) => c.symbol)).filter((x): x is string => !!x))]}
               tab={settings.voicingTab}
               pianoId={settings.pianoVoicing}
               guitarId={settings.guitarVoicing}

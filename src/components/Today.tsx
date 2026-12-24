@@ -131,6 +131,24 @@ function BackupRow() {
       setMsg({ text: "This browser wouldn't save the file.", bad: true });
     }
   };
+  // the Claude viewer can hand over a file itself, when it is allowed to
+  const [viewer, setViewer] = useState<{ save: (f: { filename: string; data: Blob }) => Promise<unknown> } | null>(null);
+  useEffect(() => {
+    let live = true;
+    const c = (window as unknown as { claude?: { use?: (n: string) => Promise<unknown> } }).claude;
+    if (embedded) void c?.use?.('downloads').then((d) => live && d && setViewer(d as never), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [embedded]);
+  const saveInViewer = async () => {
+    try {
+      await viewer!.save({ filename: `woodshed-backup-${dayKey(new Date())}.json`, data: new Blob([backupText()], { type: 'application/json' }) });
+      setMsg({ text: 'Saved. Keep it somewhere safe: it has your songs, stars, practice record and settings (not your recordings).' });
+    } catch {
+      setMsg({ text: 'Not saved. You can copy the backup as text instead.', bad: true });
+    }
+  };
   const copy = async () => {
     const t = backupText();
     setText(t);
@@ -158,6 +176,11 @@ function BackupRow() {
       <span className="pp-label">Your data</span>
       {embedded ? (
         <>
+          {viewer && (
+            <button className="btn btn-small btn-primary" onClick={() => void saveInViewer()}>
+              Save a backup
+            </button>
+          )}
           <button className="btn btn-small" onClick={() => void copy()}>
             Copy a backup
           </button>

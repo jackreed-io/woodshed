@@ -1,5 +1,5 @@
 import { GripPic, KeysPic, Pic } from './Pics';
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Note } from 'tonal';
 import { parseChord } from '../theory/chords';
 import { mod12, pretty } from '../theory/keys';
@@ -9,6 +9,9 @@ import { ROLE_COLORS } from '../theme';
 interface Props {
   /** Current chord, concert pitch. */
   symbol: string | null;
+  song: string;
+  /** Every different chord in the song, in the order they come. */
+  chords: string[];
   tab: 'piano' | 'guitar';
   pianoId: string;
   guitarId: string;
@@ -34,8 +37,10 @@ const SHORT: Record<string, string> = { shell: 'Shell', 'rootless-a': 'Rootless,
 
 /** A four-octave keyboard showing exactly which keys a voicing uses, and with which hand. */
 function VoicingKeyboard({ notes, onHear }: { notes: VoicedNote[]; onHear: (midi: number) => void }) {
-  const low = Math.min(36, ...notes.map((n) => n.midi - mod12(n.midi)));
-  const high = Math.max(83, ...notes.map((n) => n.midi + (11 - mod12(n.midi))));
+  // four octaves on a wide screen; on a phone just the octaves in use, so no hand is out of sight
+  const narrow = window.innerWidth < 700;
+  const low = Math.min(narrow ? 127 : 36, ...notes.map((n) => n.midi - mod12(n.midi)));
+  const high = Math.max(narrow ? 0 : 83, ...notes.map((n) => n.midi + (11 - mod12(n.midi))));
   const by = new Map(notes.map((n) => [n.midi, n]));
   const W = 26;
   const H = 120;
@@ -48,17 +53,19 @@ function VoicingKeyboard({ notes, onHear }: { notes: VoicedNote[]; onHear: (midi
   const width = whites.length * W + 2;
   const label = (n: VoicedNote, x: number, y: number, black: boolean) => (
     <>
-      <text x={x} y={y} textAnchor="middle" className="vk-degree" fontSize={black ? 8.5 : 11}>
+      <text x={x} y={y} textAnchor="middle" className={`vk-degree${black ? ' vk-black' : ''}`}>
         {n.degree}
       </text>
-      <text x={x} y={black ? y - 12 : y - 15} textAnchor="middle" className="vk-name" fontSize={black ? 7.5 : 9}>
-        {pretty(Note.pitchClass(Note.fromMidi(n.midi)))}
-      </text>
+      {!black && (
+        <text x={x} y={y - 15} textAnchor="middle" className="vk-name">
+          {pretty(Note.pitchClass(Note.fromMidi(n.midi)))}
+        </text>
+      )}
     </>
   );
   return (
     <div className="scroll-x">
-      <svg viewBox={`0 0 ${width} ${H + 22}`} className="vk" style={{ minWidth: Math.min(width, 620) }} role="img" aria-label="Piano voicing">
+      <svg viewBox={`0 0 ${width} ${H + 22}`} className={`vk${narrow ? ' vk-narrow' : ''}`} role="img" aria-label="Piano voicing">
         {whites.map((m, i) => {
           const n = by.get(m);
           return (
@@ -143,7 +150,12 @@ function ChordBox({ v }: { v: GuitarVoicing }) {
  * formulas, so every chord in every chart gets them, and they follow along as
  * the chart plays.
  */
-export function VoicingsPanel({ symbol, tab, pianoId, guitarId, onTab, onPiano, onGuitar, onHear }: Props) {
+export function VoicingsPanel({ symbol: at, song, chords, tab, pianoId, guitarId, onTab, onPiano, onGuitar, onHear }: Props) {
+  // a chord picked from the song stays until the band moves on
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => setPicked(null), [at, song]);
+  const symbol = picked && chords.includes(picked) ? picked : at;
+  const play = useRef(false);
   const chord = useMemo(() => (symbol ? parseChord(symbol) : null), [symbol]);
   const options = useMemo(() => (chord ? pianoVoicings(chord) : []), [chord]);
   const previous = useRef<number[] | null>(null);
@@ -157,11 +169,27 @@ export function VoicingsPanel({ symbol, tab, pianoId, guitarId, onTab, onPiano, 
   const guitar = chord ? guitarVoicing(chord, shape) : null;
   const sounding = tab === 'piano' ? (piano?.notes.map((n) => n.midi) ?? []) : (guitar?.notes.map((n) => n.midi) ?? []);
 
+  // picking a chord or a shape plays it
+  useEffect(() => {
+    if (!play.current) return;
+    play.current = false;
+    if (sounding.length) onHear(sounding);
+  });
+  const choose = (go: () => void) => {
+    play.current = true;
+    go();
+  };
+  const step = (by: number) => {
+    const i = Math.max(0, chords.indexOf(symbol ?? ''));
+    choose(() => setPicked(chords[(i + by + chords.length) % chords.length]));
+  };
+
   return (
-    <section className="panel voicings">
+    <section className={`panel voicings on-${tab}`}>
       <div className="panel-head">
         <h2>
-          Chord voicings <span className="tag">{symbol ? pretty(symbol) : 'no chord'}</span>
+          Rich chords
+          <small>{song}</small>
         </h2>
         <div className="seg" role="group" aria-label="Instrument">
           <button className={tab === 'piano' ? 'on' : ''} onClick={() => onTab('piano')}>
@@ -172,18 +200,27 @@ export function VoicingsPanel({ symbol, tab, pianoId, guitarId, onTab, onPiano, 
           </button>
         </div>
       </div>
+      {chords.length > 0 && (
+        <div className="vc-chords" role="group" aria-label="Chords in this song">
+          {chords.map((c) => (
+            <button key={c} className={c === symbol ? 'on' : ''} aria-pressed={c === symbol} onClick={() => choose(() => setPicked(c))}>
+              {pretty(c)}
+            </button>
+          ))}
+        </div>
+      )}
       {!chord && <p className="muted">No chord at this point in the chart.</p>}
       {chord && (
         <div className="voicing-body">
           <div className="voicing-list tiles" role="group" aria-label="Voicings">
             {tab === 'piano' ? (
               <>
-                <button className={`tile${pianoId === AUTO ? ' on' : ''}`} onClick={() => onPiano(AUTO)} title="Rootless shapes, whichever moves your hand least from the chord before">
+                <button className={`tile${pianoId === AUTO ? ' on' : ''}`} onClick={() => choose(() => onPiano(AUTO))} title="Rootless shapes, whichever moves your hand least from the chord before">
                   <Pic name="p-flow" />
                   <span>Smoothest move</span>
                 </button>
                 {options.map((v) => (
-                  <button key={v.id} className={`tile${pianoId === v.id || (pianoId !== AUTO && piano?.id === v.id) ? ' on' : ''}`} onClick={() => onPiano(v.id)} title={v.about}>
+                  <button key={v.id} className={`tile${pianoId === v.id || (pianoId !== AUTO && piano?.id === v.id) ? ' on' : ''}`} onClick={() => choose(() => onPiano(v.id))} title={v.about}>
                     <KeysPic left={v.notes.filter((n) => n.hand === 'L').map((n) => n.midi)} right={v.notes.filter((n) => n.hand !== 'L').map((n) => n.midi)} />
                     <span>{SHORT[v.id] ?? v.name}</span>
                   </button>
@@ -193,7 +230,7 @@ export function VoicingsPanel({ symbol, tab, pianoId, guitarId, onTab, onPiano, 
               GUITAR_SHAPES.map((g) => {
                 const fit = guitarVoicing(chord, g);
                 return (
-                  <button key={g.id} className={`tile${shape.id === g.id ? ' on' : ''}`} onClick={() => onGuitar(g.id)} title={g.about}>
+                  <button key={g.id} className={`tile${shape.id === g.id ? ' on' : ''}`} onClick={() => choose(() => onGuitar(g.id))} title={g.about}>
                     <GripPic frets={fit?.frets ?? [null]} root={g.degrees[0] === '1' ? g.strings[0] : -1} />
                     <span>{SHORT[g.id] ?? g.name}</span>
                   </button>
@@ -202,8 +239,29 @@ export function VoicingsPanel({ symbol, tab, pianoId, guitarId, onTab, onPiano, 
             )}
           </div>
           <div className="voicing-view">
+            <div className="vc-big">
+              <button className="btn" onClick={() => step(-1)} aria-label="Chord before">
+                ‹
+              </button>
+              <b>{symbol ? pretty(symbol) : ''}</b>
+              <button className="btn" onClick={() => step(1)} aria-label="Next chord">
+                ›
+              </button>
+              <button className="btn btn-primary" onClick={() => onHear(sounding)} disabled={!sounding.length}>
+                ♪ Hear it
+              </button>
+            </div>
             {tab === 'piano' && piano && <VoicingKeyboard notes={piano.notes} onHear={(m) => onHear([m])} />}
             {tab === 'guitar' && (guitar ? <ChordBox v={guitar} /> : <p className="muted">That shape doesn't fit this chord.</p>)}
+            {sounding.length > 0 && (
+              <div className="vc-notes" role="group" aria-label="The notes, low to high">
+                {((tab === 'piano' ? piano?.notes : guitar?.notes) ?? []).map((n, i) => (
+                  <button key={i} style={{ background: SPEC_COLOR[n.spec] }} onClick={() => onHear([n.midi])} title="Hear this note">
+                    <b>{pretty(Note.pitchClass(Note.fromMidi(n.midi)))}</b> {n.degree}
+                  </button>
+                ))}
+              </div>
+            )}
             <p className="voicing-about">
               {tab === 'piano'
                 ? pianoId === AUTO
@@ -211,9 +269,6 @@ export function VoicingsPanel({ symbol, tab, pianoId, guitarId, onTab, onPiano, 
                   : piano?.about
                 : shape.about}
             </p>
-            <button className="btn btn-primary" onClick={() => onHear(sounding)} disabled={!sounding.length}>
-              ♪ Hear it
-            </button>
           </div>
         </div>
       )}

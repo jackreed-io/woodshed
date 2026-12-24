@@ -32,13 +32,15 @@ export function NightMenu({ tabs, tab, onTab, onClose }: Props) {
     <>
       <div className="nm-scrim" onClick={onClose} aria-hidden="true" />
       <div className="night-menu" role="dialog" aria-label="Menu">
-        <div className="nm-tabs" role="tablist">
+        <div className="nm-tabs">
+          <div className="nm-tablist" role="tablist">
           {tabs.map((t) => (
             <button key={t.id} role="tab" aria-selected={t.id === current.id} className={t.id === current.id ? 'on' : ''} onClick={() => onTab(t.id)}>
               <Pic name={t.icon} />
               <span>{t.label}</span>
             </button>
           ))}
+          </div>
           <button className="nm-close" onClick={onClose} aria-label="Close menu">
             ✕
           </button>

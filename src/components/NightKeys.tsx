@@ -328,7 +328,7 @@ export function NightKeys(p: Props) {
         {shuffling && <button onClick={() => setSeed((x) => x + 1)}>⟳ Reshuffle</button>}
       </MenuGroup>
       {p.changesMenu && (
-        <MenuGroup label="Or practise">
+        <MenuGroup label="Or practice">
           <Tiles label="Practise" cols={2} items={[{ id: 'changes', label: 'Chord swaps', pic: 'changes', onClick: () => setMenuPage(true), title: 'A short progression round and round, with its substitutions' }]} />
         </MenuGroup>
       )}

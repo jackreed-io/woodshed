@@ -17,7 +17,7 @@ export function SubsPanel({ active, changes, onToggle, level, onLevel }: Props) 
     <section className="panel subs">
       <div className="panel-head">
         <h2>
-          Reharmonise <span className="tag">{changes.length ? `${changes.length} change${changes.length > 1 ? 's' : ''}` : 'original chords'}</span>
+          Reharmonize <span className="tag">{changes.length ? `${changes.length} change${changes.length > 1 ? 's' : ''}` : 'original chords'}</span>
         </h2>
       </div>
       <div className="seg reharm-seg" role="group" aria-label="How much to reharmonise">

@@ -320,7 +320,7 @@ export function JamRoom(p: Props) {
               <header className="jr-head">
                 <span className="jr-who">
                   <b>
-                    {r.part.icon} {r.part.name}
+                    <Pic name={PART_PIC[r.part.id] ?? 'jam'} /> {r.part.name}
                   </b>
                   <small>
                     {r.part.reads ? `reads ${r.part.reads} · ` : ''}

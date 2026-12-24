@@ -18,7 +18,7 @@ export function JobKey({ view, onView }: { view: HighwayView; onView: (v: Highwa
   return (
     <>
       {ALL_JOBS.map((s) => (
-        <button key={s} className={`job-chip${on(s) ? '' : ' off'}`} onClick={() => toggle(s)} title={on(s) ? `Grey out the ${LABELS[s]}` : `Colour the ${LABELS[s]} again`} aria-pressed={on(s)}>
+        <button key={s} className={`job-chip${on(s) ? '' : ' off'}`} onClick={() => toggle(s)} title={on(s) ? `Gray out the ${LABELS[s]}` : `Colour the ${LABELS[s]} again`} aria-pressed={on(s)}>
           <i style={{ background: on(s) ? jobColor(s) : 'rgba(140, 138, 170, 0.45)' }} /> {view.steps && STEP_LABELS[s] ? STEP_LABELS[s] : LABELS[s]}
         </button>
       ))}

@@ -9,7 +9,7 @@ export type VoicingMode = 'shell' | 'rootless' | 'lush' | 'shuffle1' | 'shuffle2
 export const VOICING_MODES: { id: VoicingMode; label: string; hint: string }[] = [
   { id: 'shell', label: 'Shells (easiest)', hint: 'Root in the left hand, 3rd and 7th in the right.' },
   { id: 'rootless', label: 'Rootless · one hand', hint: 'Four-note rootless voicings that glide from chord to chord.' },
-  { id: 'lush', label: 'Lush · two hands', hint: 'Root and 7th low, 3rd, colour note and 9th on top.' },
+  { id: 'lush', label: 'Lush · two hands', hint: 'Root and 7th low, 3rd, color note and 9th on top.' },
   { id: 'shuffle1', label: 'Shuffle · one hand', hint: 'A random one-hand voicing for every chord.' },
   { id: 'shuffle2', label: 'Shuffle · two hands', hint: 'A random two-hand voicing for every chord.' },
   { id: 'shuffleAll', label: 'Shuffle · everything', hint: 'Any voicing at all. Different every time round.' },

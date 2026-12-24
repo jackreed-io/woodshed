@@ -1108,7 +1108,7 @@ export function NightJam(p: Props) {
           {def.transposingLabel ? ` · written ${def.transposingLabel}` : shift ? ' · read in C' : ''}
         </span>
         <ModeButton />
-        <button className={`night-btn night-menu-btn${menu ? ' on' : ''}`} onClick={() => setMenu((m) => (m ? null : 'practice'))} aria-expanded={!!menu} title="Everything else: what to practise, pieces, song, band, how it looks">
+        <button className={`night-btn night-menu-btn${menu ? ' on' : ''}`} onClick={() => setMenu((m) => (m ? null : 'practice'))} aria-expanded={!!menu} title="Everything else: what to practice, pieces, song, band, how it looks">
           ☰ Menu
         </button>
       </div>
@@ -1138,7 +1138,7 @@ export function NightJam(p: Props) {
         </div>
       ) : play === 'echo' ? (
         <div className={`jam-hint echo-strip echo-${echoAt.role}`}>
-          <span className="echo-big">{echoAt.role === 'call' ? '👂 Listen' : echoAt.role === 'answer' ? '🎷 Your turn' : '▶ Press play'}</span>
+          <span className="echo-big">{echoAt.role === 'call' ? 'Listen' : echoAt.role === 'answer' ? 'Your turn' : '▶ Press play'}</span>
           <span>
             {echoAt.role === 'ready'
               ? 'The band plays a short phrase, then you play it back.'
@@ -1225,7 +1225,7 @@ export function NightJam(p: Props) {
       )}
       <div className={`night-stage${fretted ? '' : ' jam-stage'}`}>
         {showSide && (
-          <div className={`jam-side${sheet ? ' with-sheet' : ''}`} aria-label="Fingerings">
+          <div className={`jam-side${sheet ? ' with-sheet' : ''}`} role="group" aria-label="Fingerings">
             {single ? (
               <>
                 {(

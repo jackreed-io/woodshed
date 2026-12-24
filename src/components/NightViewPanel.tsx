@@ -20,7 +20,7 @@ export function NightViewPanel({ view, onView, onClose, parts = 'all', children,
   const Box = bare ? BareBox : PanelBox;
   const same = (specs: string[] | null) => (specs === null ? !view.focus : !!view.focus && specs.length === view.focus.length && specs.every((x) => (view.focus as string[]).includes(x)));
   const colours: Tile[] = [
-    { id: 'chord', label: 'By chord', pic: 'c-chord', on: view.colour === 'chord', onClick: () => onView({ ...view, colour: 'chord', focus: null }), title: 'Every chord has its own colour' },
+    { id: 'chord', label: 'By chord', pic: 'c-chord', on: view.colour === 'chord', onClick: () => onView({ ...view, colour: 'chord', focus: null }), title: 'Every chord has its own color' },
     ...FOCUS_PRESETS.map((f) => ({ id: f.id, label: f.id === 'all' ? 'By note' : f.label, pic: (f.id === 'chord' ? 'c-chordtones' : `c-${f.id}`) as PicName, on: view.colour === 'job' && same(f.specs), onClick: () => onView({ ...view, colour: 'job', focus: f.specs }), title: f.hint })),
   ];
   const names = view.marks === 'names' || view.marks === 'both';
@@ -33,8 +33,8 @@ export function NightViewPanel({ view, onView, onClose, parts = 'all', children,
   );
   return (
     <Box onClose={onClose}>
-      <span className="nv-label">Colours</span>
-      <Tiles label="Colours" cols={4} items={colours} />
+      <span className="nv-label">Colors</span>
+      <Tiles label="Colors" cols={4} items={colours} />
       <span className="nv-label">On each note</span>
       <Tiles
         label="On each note"
@@ -60,7 +60,7 @@ export function NightViewPanel({ view, onView, onClose, parts = 'all', children,
           label="Chord names"
           items={(['road', 'side', 'off'] as const).map((m) => ({ id: m, label: m === 'road' ? 'Above' : m === 'side' ? 'Beside' : 'Hidden', pic: `cn-${m}` as PicName, on: view.chordNames === m, onClick: () => onView({ ...view, chordNames: m }) }))}
         />
-        <span className="nv-label">Call the high colours</span>
+        <span className="nv-label">Call the high colors</span>
         <div className="nv-row">
           <button className={!view.steps ? 'on' : ''} onClick={() => onView({ ...view, steps: false })} title="Named as extensions over the chord">
             9 · 11 · 13

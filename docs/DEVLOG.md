@@ -2,6 +2,25 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.65 — Whole players, a calmer reading screen, and Rich chords (24 Dec 2026)
+
+Jack: "It kind of bothers me that clarinet guy has part of his body cut off." And: keep going on everything else.
+
+- **The clarinet player is whole.** In the photo his hip is behind a fur-covered chair, and the cut-out had sliced through it. His jacket and trousers are now filled in from the cloth on his other side. The flute player had the same trouble (a cello) and the same fix. On Home every player now stands on the bottom of the card, hat to knees.
+- **Reading, full screen:** the bar is down to *Moving*, *Page* and *Melody*. Names, colors, plain, fingerings, the line, notes that light up and size are under *Help*.
+- **Rich chords:** every chord in the song is across the top. Tap one, or a shape, and it plays. Its notes are named underneath, and each one can be tapped too.
+- **Night:** the Home card is a deeper color, so the words stand out.
+- **Easier to read and tap:** labels that were 8 to 10 px are 11 or more, *Next* is no longer faint, and the phone's Jam buttons are bigger.
+- **Save a backup** now gives you a real file inside Claude.
+- Also: the clarinet has its own icon in With friends (it was a sax), and spelling is American throughout.
+
+![The whole clarinet player](screenshots/v65-home.png)
+![Help on the reading screen](screenshots/v65-reading-help.png)
+![Rich chords](screenshots/v65-rich-chords.png)
+![Rich chords on guitar](screenshots/v65-rich-chords-guitar.png)
+![Home by night](screenshots/v65-home-night.png)
+![With friends on a phone](screenshots/v65-friends-phone.png)
+
 ## v0.64 — Torn Sheet, and everything from the preview (24 Dec 2026)
 
 Jack picked Torn Sheet as the app's look, so the preview has moved into the main app. The look switcher and the Concert Bill look are gone (Concert Bill is kept on the `looks-preview` branch). Songs, stars, streaks and progress carry over.

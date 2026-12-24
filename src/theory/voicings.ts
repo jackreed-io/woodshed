@@ -113,7 +113,7 @@ export function pianoVoicings(c: ParsedChord): PianoVoicing[] {
   out.push({
     id: 'lush',
     name: 'Lush two-hand spread',
-    about: 'Root and 7th wide apart in the left hand, then 3rd, colour note and 9th in the right. Big, warm and open — the "creamy" ballad sound.',
+    about: 'Root and 7th wide apart in the left hand, then 3rd, color note and 9th in the right. Big, warm and open — the "creamy" ballad sound.',
     notes: [...stack(c, ['1', '7'], 36 + mod12(c.rootPc - 36) > 45 ? 34 : 36, 'L'), ...stack(c, ['3', colour, top], 59, 'R')],
   });
   if (fam === 'minor') {
@@ -183,7 +183,7 @@ export const GUITAR_SHAPES: GuitarShape[] = [
   { id: 'shell6', name: 'Shell, root on the 6th string', about: 'Root, 7th, 3rd on strings 6-4-3. Three notes, fits under any singer or horn. The first jazz shapes to learn.', strings: [0, 2, 3], degrees: ['1', '7', '3'] },
   { id: 'shell5', name: 'Shell, root on the 5th string', about: 'Root, 3rd, 7th on strings 5-4-3. Alternate with the 6th-string shell and a ii–V–I stays in one place.', strings: [1, 2, 3], degrees: ['1', '3', '7'] },
   { id: 'ninth5', name: '9th chord, root on the 5th string', about: 'Root, 3rd, 7th, 9th on strings 5-4-3-2. The soft, full "9" sound — the go-to funk and jazz-blues grip.', strings: [1, 2, 3, 4], degrees: ['1', '3', '7', '9'] },
-  { id: 'thirteen6', name: '13th colour, root on the 6th string', about: 'Root, 7th, 3rd, then the 13th (11th on minor chords) on strings 6-4-3-2. One finger added to the shell for a much richer chord.', strings: [0, 2, 3, 4], degrees: ['1', '7', '3', '13'] },
+  { id: 'thirteen6', name: '13th color, root on the 6th string', about: 'Root, 7th, 3rd, then the 13th (11th on minor chords) on strings 6-4-3-2. One finger added to the shell for a much richer chord.', strings: [0, 2, 3, 4], degrees: ['1', '7', '3', '13'] },
   { id: 'drop3', name: 'Drop 3, root on the 6th string', about: 'Root, 7th, 3rd, 5th on strings 6-4-3-2. A complete four-note chord with the root in the bass — solid for solo playing.', strings: [0, 2, 3, 4], degrees: ['1', '7', '3', '5'] },
   { id: 'drop2', name: 'Drop 2, top four strings', about: 'Root, 5th, 7th, 3rd on strings 4-3-2-1. Light and clear; the standard comping voicing when a bass player is covering the low end.', strings: [2, 3, 4, 5], degrees: ['1', '5', '7', '3'] },
 ];

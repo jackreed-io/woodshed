@@ -164,9 +164,9 @@ export { gripBase };
 export type Material = 'shell' | 'arpeggio' | 'triad' | 'scale' | 'rootFifth' | 'extended' | '357';
 export const MATERIALS: { id: Material; label: string; hint: string }[] = [
   { id: '357', label: '3rd, 5th, 7th', hint: 'Three notes that say what the chord is. The bass has the root.' },
-  { id: 'shell', label: 'Root, 3rd, 7th', hint: 'The three notes that say what the chord is, each in its own colour.' },
+  { id: 'shell', label: 'Root, 3rd, 7th', hint: 'The three notes that say what the chord is, each in its own color.' },
   { id: 'arpeggio', label: '7th chords', hint: 'The chord tones: root, 3rd, 5th, 7th. The safest notes to land on.' },
-  { id: 'extended', label: 'Extended (9, 11, 13)', hint: 'The chord tones plus the colours that suit the chord: the 9th, the 13th, and the 11th where it doesn\'t clash with a major 3rd.' },
+  { id: 'extended', label: 'Extended (9, 11, 13)', hint: 'The chord tones plus the colors that suit the chord: the 9th, the 13th, and the 11th where it doesn\'t clash with a major 3rd.' },
   { id: 'triad', label: 'Triads', hint: 'Just root, 3rd and 5th, as three-note shapes.' },
   { id: 'scale', label: 'Scales', hint: 'The scale that goes with each chord; chord tones stay bright, the rest are softer.' },
   { id: 'rootFifth', label: 'Roots and 5ths', hint: "A bass player's home base: each chord's root, and its 5th above and below." },
@@ -319,7 +319,7 @@ export function triadShapes(chord: ParsedChord, key: Key, strings: number[], low
 export type GripStyle = 'shells' | 'colours' | 'drop3' | 'drop2' | 'drop2nine';
 export const GRIP_STYLES: { id: GripStyle; label: string; level: number; about: string }[] = [
   { id: 'shells', label: 'Shells (root, 3rd, 7th)', level: 1, about: 'Three notes on the low strings. The first jazz chords to learn.' },
-  { id: 'colours', label: '9ths and 13ths', level: 2, about: 'A shell plus one colour note on top: the 9th from the 5th string, the 13th from the 6th.' },
+  { id: 'colours', label: '9ths and 13ths', level: 2, about: 'A shell plus one color note on top: the 9th from the 5th string, the 13th from the 6th.' },
   { id: 'drop3', label: 'Drop 3 (root in the bass)', level: 2, about: 'A full four-note chord with the root on the 6th string.' },
   { id: 'drop2', label: 'Drop 2, all four inversions', level: 3, about: 'Four-note chords on the top four strings. Each chord has four shapes, one for each note in the bass.' },
   { id: 'drop2nine', label: 'Drop 2 with the 9th', level: 4, about: 'The same four shapes with the 9th in place of the root: the rootless, extended sound, in every inversion.' },

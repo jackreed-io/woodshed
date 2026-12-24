@@ -93,13 +93,13 @@ export const degreeName = (d: string, steps?: boolean) => (steps ? d.replace(/13
 
 /** Ready-made focus choices: which jobs keep their colour. */
 export const FOCUS_PRESETS: { id: string; label: string; specs: DegreeSpec[] | null; hint: string }[] = [
-  { id: 'all', label: 'Everything', specs: null, hint: 'Every job in its own colour.' },
+  { id: 'all', label: 'Everything', specs: null, hint: 'Every job in its own color.' },
   { id: 'r3', label: 'Root + 3rd', specs: ['1', '3'], hint: 'Just where the chord is and whether it\'s major or minor.' },
-  { id: 'triad', label: 'Root, 3rd, 5th', specs: ['1', '3', '5'], hint: 'The triad in colour; 7ths and colours go grey.' },
-  { id: 'shell', label: 'Root, 3rd, 7th', specs: ['1', '3', '7'], hint: 'What the chord is, in three colours; 5ths and extensions go grey.' },
+  { id: 'triad', label: 'Root, 3rd, 5th', specs: ['1', '3', '5'], hint: 'The triad in color; 7ths and colors go gray.' },
+  { id: 'shell', label: 'Root, 3rd, 7th', specs: ['1', '3', '7'], hint: 'What the chord is, in three colors; 5ths and extensions go gray.' },
   { id: 'guide', label: 'Guide tones', specs: ['3', '7'], hint: 'The 3rd and 7th: the two notes that say what the chord is. Voice-lead from one to the next.' },
-  { id: 'chord', label: 'Chord tones', specs: ['1', '3', '5', '7'], hint: 'The 7th chord in colour; 9, 11 and 13 go grey.' },
-  { id: 'colours', label: 'Colours only', specs: ['9', '11', '13'], hint: 'Just the extensions, to hear what each one adds.' },
+  { id: 'chord', label: 'Chord tones', specs: ['1', '3', '5', '7'], hint: 'The 7th chord in color; 9, 11 and 13 go gray.' },
+  { id: 'colours', label: 'Colors only', specs: ['9', '11', '13'], hint: 'Just the extensions, to hear what each one adds.' },
 ];
 export const ALL_JOBS: DegreeSpec[] = ['1', '3', '5', '7', '9', '11', '13'];
 
@@ -112,7 +112,7 @@ export type NameMode = 'road' | 'side' | 'off';
 export const ROAD_LOOKS: { id: RoadLook; label: string; hint: string }[] = [
   { id: 'lanes', label: 'Key lanes', hint: 'The keys run up the road. Light, fat notes for white keys; dark, skinny notes for black keys.' },
   { id: 'neon', label: 'Neon', hint: 'Dark road. White-key notes are solid; black-key notes are glowing outlines.' },
-  { id: 'classic', label: 'Classic', hint: 'The first look: plain road, every note in its chord colour.' },
+  { id: 'classic', label: 'Classic', hint: 'The first look: plain road, every note in its chord color.' },
 ];
 export const TILTS: { id: Tilt; label: string; hint: string }[] = [
   { id: 'mid', label: '3D', hint: 'Notes come at you down the road.' },

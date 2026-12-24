@@ -7,7 +7,7 @@ import { audibleNotes, barsOf, beatAt, chordFor, keyMove, keyOf, ListenAnalysis,
 import { chordColor } from './highway';
 import { drawListenKeys, KeysMark, KeysNote } from './listenKeys';
 import { MenuGroup, NightMenu } from './NightMenu';
-import { Tiles } from './Pics';
+import { Pic, Tiles } from './Pics';
 import { Pick } from './Pick';
 import { lineFor, ListenPlayAlong, PlaySource } from './ListenPlayAlong';
 import { PartId, partOf, PARTS } from '../instruments/parts';
@@ -436,7 +436,7 @@ export function ListenPlayer(p: Props) {
           onClick={() => setPrefs({ view: prefs.view === 'chords' ? 'keys' : prefs.view === 'keys' ? 'play' : 'chords' })}
           title="Chord grid, falling notes, or play along on your instrument"
         >
-          {prefs.view === 'chords' ? '🎹' : prefs.view === 'keys' ? '🎷' : '▦'}
+          {<Pic name={prefs.view === 'chords' ? 'keysinst' : prefs.view === 'keys' ? 'tune' : 'chart'} />}
           <span className="nb-label">{prefs.view === 'chords' ? ' Notes' : prefs.view === 'keys' ? ' Play along' : ' Chords'}</span>
         </button>
         <button
