@@ -80,6 +80,8 @@ function buildRoad(chart: Chart, part: JamPart, help: Help, show: 'fits' | 'tune
     const ms = written.map((m) => m + shift);
     return { chords, keys, frets, shapes, tuning, low: Math.min(part.low, Math.min(...ms) - 2), high: Math.max(part.high, Math.max(...ms) + 2) };
   }
+  // a few notes: each one once, in the easy octave. Every chord tone or a scale: all over
+  const top = part.kind === 'line' && (help === 'guide' || help === 'roots' || help === 'fifths') ? part.low + 11 : part.high;
   let hand = 3;
   chords.forEach((c, i) => {
     if (help === 'shapes' && strings.length >= 6) {
@@ -101,14 +103,14 @@ function buildRoad(chart: Chart, part: JamPart, help: Help, show: 'fits' | 'tune
     } else {
       const hard: RoadNote[] = [];
       const soft: RoadNote[] = [];
-      for (let m = part.low; m <= part.high; m++) {
+      for (let m = part.low; m <= top; m++) {
         const t = tones.find((x) => x.pc === mod12(m));
         if (t) (t.soft ? soft : hard).push({ midi: m, spec: t.spec, degree: t.degree, name: t.name });
       }
       keys.push({ key, start: c.start, end: c.start + c.beats, plan: { symbol: c.symbol, chord: c.chord, voicing: { notes: hard }, bass: null }, soft });
     }
   });
-  return { chords, keys, frets, shapes, tuning, low: part.low, high: part.high };
+  return { chords, keys, frets, shapes, tuning, low: part.low, high: top };
 }
 
 /**
@@ -143,7 +145,7 @@ export function JamRoom(p: Props) {
         let nx = beat < 0 ? 0 : (at + 1) % Math.max(1, r.chords.length);
         for (let k = 0; k < r.chords.length && at >= 0 && r.chords[nx]?.symbol === r.chords[at]?.symbol; k++) nx = (nx + 1) % r.chords.length;
         nexts.push(r.chords.length ? r.chords[nx] : null);
-        notes.push(beat < 0 && !s.preview ? { now: null, next: null, fit: [] } : panelNotes(r.keys, beat < 0 ? 0 : local, r.part.low, r.part.high));
+        notes.push(beat < 0 && !s.preview ? { now: null, next: null, fit: [] } : panelNotes(r.keys, beat < 0 ? 0 : local, r.low, r.high));
         const cv = canvases.current[i];
         if (!cv) return;
         const dpr = Math.min(2, window.devicePixelRatio || 1);

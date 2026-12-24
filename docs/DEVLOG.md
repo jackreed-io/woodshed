@@ -2,6 +2,16 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.66 — Two full legs, and fewer notes with friends (24 Dec 2026)
+
+Jack: "The clarinet player, one of his legs isn't quite full. I wonder if we can just make him look full, kind of, and normal."
+
+- **The clarinet player has two full legs.** In the photo the chair's shadow covered a third of one. It now matches the other, on Home, the welcome card and everywhere else he appears.
+- **With friends:** each horn's 3rd, 5th and 7th show once, in one octave, instead of twice.
+
+![Two full legs](screenshots/v66-home.png)
+![With friends: three notes, once each](screenshots/v66-friends.png)
+
 ## v0.65 — Whole players, a calmer reading screen, and Rich chords (24 Dec 2026)
 
 Jack: "It kind of bothers me that clarinet guy has part of his body cut off." And: keep going on everything else.
