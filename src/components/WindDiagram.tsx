@@ -50,6 +50,40 @@ export function WindDiagram({ fingering: f, width = 54, x, y }: Props) {
         })}
       </svg>
     );
+  if (f.kind === 'violin') {
+    // the neck as the player sees it: G D A E, with the tapes a teacher puts on for fingers 1, 2 and 3
+    const strings = ['G', 'D', 'A', 'E'];
+    const at = strings.indexOf(f.string);
+    const X = (i: number) => 10 + i * 13;
+    const Y = (half: number) => 34 + half * 15.5;
+    const half = f.finger === 0 ? 0 : { 1: 2, 2: 4, 3: 5, 4: 7 }[f.finger as 1 | 2 | 3 | 4] + (f.finger === 1 && f.place === 'low' ? -1 : f.finger === 2 && f.place === 'low' ? -1 : f.finger === 3 && f.place === 'high' ? 1 : 0);
+    return (
+      <svg {...box} aria-label={windWords(f).join(', ')}>
+        {[2, 4, 5].map((h) => (
+          <line key={h} x1={6} x2={53} y1={Y(h)} y2={Y(h)} stroke={INK} strokeWidth={1.4} opacity={0.4} />
+        ))}
+        <line x1={5} x2={54} y1={34} y2={34} stroke={INK} strokeWidth={3} />
+        {strings.map((s, i) => (
+          <g key={s} opacity={i === at ? 1 : 0.45}>
+            <line x1={X(i)} x2={X(i)} y1={34} y2={156} stroke={INK} strokeWidth={i === at ? 4 : 1.6} />
+            <text x={X(i)} y={i === at ? 18 : 15} textAnchor="middle" fontSize={i === at ? 21 : 11} fontWeight={i === at ? 900 : 600} fontFamily="Inter, system-ui, sans-serif" fill={INK}>
+              {s}
+            </text>
+          </g>
+        ))}
+        {f.finger === 0 ? (
+          <circle cx={X(at)} cy={34} r={7.5} fill="#fff" stroke={INK} strokeWidth={3.4} />
+        ) : (
+          <>
+            <circle cx={X(at)} cy={Y(half)} r={14} fill={INK} />
+            <text x={X(at)} y={Y(half) + 7} textAnchor="middle" fontSize={21} fontWeight={800} fontFamily="Inter, system-ui, sans-serif" fill="#fff">
+              {f.finger}
+            </text>
+          </>
+        )}
+      </svg>
+    );
+  }
   if (f.kind === 'flute')
     return (
       <svg {...box} aria-label="flute fingering">
@@ -90,6 +124,7 @@ export function WindDiagram({ fingering: f, width = 54, x, y }: Props) {
 export function windWords(f: WindFingering): string[] {
   if (f.kind === 'clarinet') return extraKeyWords(f);
   if (f.kind === 'trumpet') return [f.valves.length ? f.valves.join(' + ') : 'open'];
+  if (f.kind === 'violin') return [`${f.string} string, ${f.finger === 0 ? 'open' : `${f.place ? `${f.place} ` : ''}${['', '1st', '2nd', '3rd', '4th'][f.finger]} finger`}`];
   if (f.kind === 'flute') return [f.thumb === 'bb' ? 'B♭ thumb' : '', f.gs ? 'G♯ key' : '', f.foot ?? ''].filter(Boolean);
   return [f.octave ? 'octave key' : '', ...f.extra].filter(Boolean);
 }

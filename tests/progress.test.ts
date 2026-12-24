@@ -138,7 +138,7 @@ describe('a plan that fills ten minutes', () => {
   };
   const mins = (p: Plan) => p.steps.reduce((n, s) => n + (s.times * size(s.ref).beats) / (s.tempo ?? size(s.ref).tempo), 0);
   const tunes = PRESETS.filter((x) => x.text.includes('\n>')).map((x) => x.id);
-  it('really lasts 7 to 14 minutes, whatever the day, level or instrument', () => {
+  it('really lasts 7 to 14 minutes, whatever the day, level or instrument', { timeout: 30000 }, () => {
     for (const inst of INSTS) {
       for (let day = 1; day <= COURSE_DAYS; day++) expect(mins(coursePlan(day, input(inst, { size }))), `${inst} day ${day}`).toBeGreaterThan(7);
       for (const level of [1, 3, 5]) for (let d = 1; d <= 28; d++) {

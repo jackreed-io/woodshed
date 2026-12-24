@@ -17,6 +17,7 @@
 :root[data-look][data-inst='alto-sax'] { --who: url('./assets/look/cut-alto2.webp'); --t-inst: var(--t-amber); --c-inst: #eab04c; }
 :root[data-look][data-inst='tenor-sax'] { --who: url('./assets/look/cut-tenor.webp'); --t-inst: var(--t-coral); --c-inst: #d8603f; }
 :root[data-look][data-inst='trumpet'] { --who: url('./assets/look/cut-trumpet.webp'); --t-inst: var(--t-blue); --c-inst: #4066b4; --on-inst: #fff; }
+:root[data-look][data-inst='fiddle'] { --who: url('./assets/look/cut-fiddle.webp'); --t-inst: var(--t-amber); --c-inst: #eab04c; }
 :root[data-look][data-inst='guitar'] { --who: url('./assets/look/cut-guitar.webp'); --t-inst: var(--t-teal); --c-inst: #3f8f86; }
 :root[data-look][data-inst='bass'] { --who: url('./assets/look/cut-bass.webp'); --t-inst: var(--t-green); --c-inst: #7fa870; }
 :root[data-look][data-inst='piano'] { --who: url('./assets/look/cut-piano.webp'); --t-inst: var(--t-pink); --c-inst: #d98394; }
@@ -387,7 +388,7 @@
 @media (min-width: 701px) { :root[data-look='torn'] .plan::after { bottom: -9px; } }
 .nm-tablist { display: contents; }
 .nn-next { opacity: 1; }
-.nn-next :is(.nn-chip, svg) { opacity: 0.72; }
+.nn-next svg { opacity: 0.8; }
 .jr-who b .pic { width: 34px; height: 21px; vertical-align: -4px; margin-right: 2px; }
 .night-btn > .pic { width: 26px; height: 17px; vertical-align: -3px; }
 .echo-big { letter-spacing: -0.01em; }
@@ -473,3 +474,42 @@
 .jr-who b { display: flex; align-items: center; gap: 5px; }
 @media (max-width: 700px) { :root[data-look='torn'] .night-bar > .night-btn { min-width: 36px; } }
 @media (max-width: 700px) { .jr-panel:has(.jr-minus) .jr-head { padding-right: 46px; } }
+/* finding the chords in a recording */
+.lt-busy { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 22px; border-radius: 6px; background: var(--panel); color: #14162a; }
+:root[data-look='torn'] .lt-busy { background: var(--p-paper) 0 0 / 380px; }
+.lt-busy .pic { grid-row: 1 / 3; width: 76px; color: #a93425; }
+.lt-busy b { font-family: var(--disp); font-size: 24px; line-height: 1.15; overflow-wrap: anywhere; }
+.lt-busy small { grid-column: 1 / -1; color: #595140; font-size: 14px; }
+.lt-bar { grid-column: 1 / -1; height: 14px; margin: 10px 0 4px; border-radius: 7px; background: rgba(20, 22, 42, 0.16); overflow: hidden; }
+.lt-bar i { display: block; height: 100%; border-radius: 7px; background: #a93425; transition: width 0.4s; }
+.lt-songs { min-height: 44px; color: inherit; font-size: 15px; }
+/* the chord grid of a recording: ink on colored blocks */
+:root[data-look='torn']:not([data-mode='night']) .ls-beat { color: #14162a; border-top: 0; background: rgba(20, 22, 42, 0.06); }
+:root[data-look='torn'] .ls-beat span { text-shadow: none; }
+:root[data-look='torn']:not([data-mode='night']) .ls-bar { background: none; border-left: 2.5px solid rgba(20, 22, 42, 0.55); border-radius: 0; }
+:root[data-look='torn']:not([data-mode='night']) .ls-beat.has { background: hsl(var(--h) 72% 80%); }
+:root[data-look='torn']:not([data-mode='night']) .ls-beat.has.at { background: hsl(var(--h) 82% 64%); outline: 3px solid #14162a; outline-offset: -3px; }
+/* fiddle: header icon in ink, finger panel readable on paper */
+:root[data-look='torn'][data-inst='fiddle'] .inst-switch > .pic { filter: brightness(0) opacity(0.85); }
+:root[data-mode='paper'][data-look='torn'] :is(.jr-f small, .pf-sax small, .pf-trumpet small, .pf-violin small, .pf-violin .pf-string, .pf-none) { color: #4a4335; }
+@media (min-width: 701px) { .listen .jr-fingers { width: 132px; } }
+.listen .night-exit { margin-left: auto; }
+/* songs by melody and difficulty */
+.hard { display: inline-flex; gap: 3px; flex: none; align-items: center; }
+.hard b { width: 8px; height: 8px; min-width: 8px; border-radius: 50%; border: 1.5px solid currentColor; opacity: 0.55; padding: 0; }
+.hard b.f { background: currentColor; opacity: 1; }
+.lib-kinds { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 10px; flex: none; }
+.lib-seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex: 1 1 auto; }
+.lib-seg button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 4px 11px; border: 0; border-left: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.lib-seg button:first-child { border-left: 0; }
+.lib-seg button.on { background: #14162a; color: #fdf8ea; }
+.lib-seg .pic { width: 34px; height: 22px; }
+.lib-row .lib-song { flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; }
+.lib-song > .pic { flex: none; width: 34px; height: 22px; opacity: 0.8; }
+.lib-song > b { flex: 0 1 auto; min-width: 0; }
+.lib-song > small { flex: none; }
+.lib-song > .hard { margin-left: auto; padding-right: 4px; }
+.song-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font: 600 14px Inter, system-ui, sans-serif; opacity: 0.92; }
+.song-kind > span { display: inline-flex; align-items: center; gap: 6px; }
+.song-go .ease { grid-column: 1 / -1; }
+.read-help .tiles { margin-bottom: 6px; }

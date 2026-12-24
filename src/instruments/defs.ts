@@ -1,6 +1,6 @@
-export type InstrumentId = 'clarinet' | 'flute' | 'alto-sax' | 'tenor-sax' | 'trumpet' | 'guitar' | 'bass' | 'piano';
-/** The instruments you blow: one note at a time, each with a fingering. */
-export type WindId = 'clarinet' | 'flute' | 'alto-sax' | 'tenor-sax' | 'trumpet';
+export type InstrumentId = 'clarinet' | 'flute' | 'alto-sax' | 'tenor-sax' | 'trumpet' | 'fiddle' | 'guitar' | 'bass' | 'piano';
+/** Played one note at a time, each with a fingering: the horns, and the fiddle, which shows a string and a finger the same way (`view: 'wind'`). */
+export type WindId = 'clarinet' | 'flute' | 'alto-sax' | 'tenor-sax' | 'trumpet' | 'fiddle';
 
 export interface Register {
   id: string;
@@ -104,6 +104,16 @@ export const INSTRUMENTS: Record<InstrumentId, InstrumentDef> = {
     registers: [reg('mid', 'Middle', 60, 79), reg('low', 'Low', 54, 67), reg('high', 'High', 72, 84), reg('full', 'Full range', 54, 84)],
     defaultRegister: 'mid',
   },
+  fiddle: {
+    id: 'fiddle',
+    name: 'Fiddle',
+    short: 'Fiddle',
+    transpose: 0,
+    clef: 'treble',
+    view: 'wind',
+    registers: [reg('mid', 'Middle', 62, 79), reg('low', 'Low strings', 55, 69), reg('high', 'High strings', 69, 83), reg('full', 'Whole first position', 55, 83)],
+    defaultRegister: 'mid',
+  },
   guitar: {
     id: 'guitar',
     name: 'Guitar',
@@ -202,7 +212,7 @@ export function instrumentDef(id: InstrumentId, reads: ClarinetReads = 'bb'): In
   return (reads === 'c' && IN_C[id]) || INSTRUMENTS[id];
 }
 
-export const INSTRUMENT_ORDER: InstrumentId[] = ['clarinet', 'flute', 'alto-sax', 'tenor-sax', 'trumpet', 'guitar', 'bass', 'piano'];
+export const INSTRUMENT_ORDER: InstrumentId[] = ['clarinet', 'flute', 'alto-sax', 'tenor-sax', 'trumpet', 'fiddle', 'guitar', 'bass', 'piano'];
 
 export function registerOf(def: InstrumentDef, id: string | undefined): Register {
   return def.registers.find((r) => r.id === id) ?? def.registers.find((r) => r.id === def.defaultRegister)!;

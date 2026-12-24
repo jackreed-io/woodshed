@@ -24,5 +24,6 @@ for n in Db3 E3 G3 Bb3 Db4 E4 G4 Bb4 Db5 E5; do curl -sf -o "$T/as-$n.mp3" $M/al
 for n in Ab2 B2 D3 F3 Ab3 B3 D4 F4 Ab4 C5; do curl -sf -o "$T/ts-$n.mp3" $M/tenor_sax-mp3/$n.mp3; done
 for n in E3 G3 Bb3 Db4 E4 G4 Bb4 Db5 E5 G5; do curl -sf -o "$T/tp-$n.mp3" $M/trumpet-mp3/$n.mp3; done
 for n in E2 Ab2 C3 E3 Ab3 C4 E4 Ab4 C5 E5; do curl -sf -o "$T/gt-$n.mp3" $M/electric_guitar_jazz-mp3/$n.mp3; done
+for n in G3 Bb3 Db4 E4 G4 Bb4 Db5 E5 G5 Bb5; do curl -sf -o "$T/fd-$n.mp3" $M/violin-mp3/$n.mp3; done
 HERE=$(pwd); SCRIPT="$HERE/../../scripts/make_lead_samples.py"
-(cd "$T" && python3 "$SCRIPT"); for d in clarinet flute alto-sax tenor-sax trumpet guitar; do mkdir -p $d; cp "$T"/out/$d/*.mp3 $d/; done
+(cd "$T" && python3 "$SCRIPT"); for d in clarinet flute alto-sax tenor-sax trumpet guitar fiddle; do mkdir -p $d; cp "$T"/out/$d/*.mp3 $d/; done

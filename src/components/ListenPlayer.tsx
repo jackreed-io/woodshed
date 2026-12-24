@@ -3,8 +3,8 @@ import { practiceActive } from '../state/practiceStore';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { parseChord } from '../theory/chords';
 import { Key, keyLabel, pretty } from '../theory/keys';
-import { audibleNotes, barsOf, beatAt, chordFor, keyMove, keyOf, ListenAnalysis, romanOf, simpleChord, spanAt, timeAt } from '../theory/listen';
-import { chordColor } from './highway';
+import { audibleNotes, countIn, halfTheBeats, moveOne, onTheAnd, twiceTheBeats, barsOf, beatAt, chordFor, keyMove, keyOf, ListenAnalysis, romanOf, simpleChord, spanAt, timeAt } from '../theory/listen';
+import { chordColor, chordHue } from './highway';
 import { drawListenKeys, KeysMark, KeysNote } from './listenKeys';
 import { MenuGroup, NightMenu } from './NightMenu';
 import { Pic, Tiles } from './Pics';
@@ -26,6 +26,10 @@ interface Props {
   /** The player's instrument as a Jam Room part (line instruments), for Play along. */
   myPart: PartId;
   readsTranspose: number;
+  /** The count was put right by hand: keep it. */
+  onFix: (a: ListenAnalysis) => void;
+  /** Take the chords to the band. */
+  onChart: () => void;
   onExit: () => void;
   onDelete: () => void;
 }
@@ -80,6 +84,7 @@ export function ListenPlayer(p: Props) {
       }
       return next;
     });
+  const view = prefs.view === 'keys' && !a.notes.length && !a.melody.length && !a.parts ? 'chords' : prefs.view;
   const [menu, setMenu] = useState<string | null>(null);
   // Play along: which instrument, which part of the song
   const playPart = partOf(prefs.playPart ?? p.myPart);
@@ -132,7 +137,9 @@ export function ListenPlayer(p: Props) {
   // the transcription, played back on piano in step with the recording
   const notePlayer = useMemo(() => new NotePlayer(), []);
   useEffect(() => () => notePlayer.dispose(), [notePlayer]);
-  const hear = prefs.hear ?? 'recording';
+  // only chords were worked out (no notes to show or play)
+  const chordsOnly = !a.notes.length && !a.melody.length && !a.parts;
+  const hear = chordsOnly ? 'recording' : (prefs.hear ?? 'recording');
   useEffect(() => {
     engine.setMuted(hear === 'notes' || hear === 'melody');
     const list = hear === 'melody' ? a.melody.map(([t0, t1, midi]) => ({ t0, t1, midi, vel: 0.75 })) : hear === 'recording' ? [] : audible.map(([t0, t1, midi, vel]) => ({ t0, t1, midi, vel }));
@@ -193,7 +200,7 @@ export function ListenPlayer(p: Props) {
 
   // ── what is sounding ───────────────────────────────────────────────
   // chords and key as the part reads them: in Play along, always the instrument on the staff
-  const transpose = prefs.view === 'play' ? playPart.transpose % 12 : prefs.mine ? p.readsTranspose % 12 : 0;
+  const transpose = view === 'play' ? playPart.transpose % 12 : prefs.mine ? p.readsTranspose % 12 : 0;
   const keyIdx = spanAt(a.keys, Math.max(0, beat));
   const keySpan = a.keys[keyIdx] ?? a.keys[0];
   const key: Key = keyOf(keySpan);
@@ -219,9 +226,9 @@ export function ListenPlayer(p: Props) {
   const curBar = bars.findIndex((b) => b.includes(beat));
   const rowRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (prefs.view !== 'chords') return;
+    if (view !== 'chords') return;
     rowRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [Math.floor(curBar / 4), prefs.view]);
+  }, [Math.floor(curBar / 4), view]);
 
   // ── falling notes ──────────────────────────────────────────────────
   const canvas = useRef<HTMLCanvasElement | null>(null);
@@ -249,7 +256,7 @@ export function ListenPlayer(p: Props) {
     return out;
   }, [a, prefs.simple, transpose]);
   useEffect(() => {
-    if (prefs.view !== 'keys') return;
+    if (view !== 'keys') return;
     let raf = 0;
     const draw = () => {
       const c = canvas.current;
@@ -285,7 +292,7 @@ export function ListenPlayer(p: Props) {
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [prefs.view, prefs.show, prefs.speed, keysData, marks, a]);
+  }, [view, prefs.show, prefs.speed, keysData, marks, a]);
 
   const [removing, setRemoving] = useState(false);
   const seg = (on: boolean) => (on ? 'on' : '');
@@ -304,12 +311,17 @@ export function ListenPlayer(p: Props) {
                   ['keys', 'Falling notes', 'l-fall', 'Every note falling onto a keyboard, with the chords and key named'],
                   ['play', 'Play along', 'l-staff', 'A part on your own instrument'],
                 ] as const
-              ).map(([id, label, pic, title]) => ({ id, label, pic, title, on: prefs.view === id, onClick: () => setPrefs({ view: id }) }))}
+              )
+                .filter(([id]) => id !== 'keys' || !chordsOnly)
+                .map(([id, label, pic, title]) => ({ id, label, pic, title, on: view === id, onClick: () => setPrefs({ view: id }) }))}
             />
           </MenuGroup>
+          {!chordsOnly && (
           <MenuGroup label="Hear">
             <Tiles label="Hear" cols={4} items={HEAR.map((h) => ({ id: h.id, label: h.short, pic: ({ recording: 'recordings', both: 'h-both', notes: 'h-notes', melody: 'tune' } as const)[h.id], title: `${h.label}. The notes are what was worked out from the recording, played on piano`, on: hear === h.id, onClick: () => setHear(h.id) }))} />
           </MenuGroup>
+          )}
+          {!chordsOnly && (
           <MenuGroup label="Notes shown">
             <button className={seg(prefs.show === 'all')} onClick={() => setPrefs({ show: 'all' })}>
               Every note
@@ -318,6 +330,7 @@ export function ListenPlayer(p: Props) {
               Melody only
             </button>
           </MenuGroup>
+          )}
           <MenuGroup label="Speed" hint={engine.usingWebAudio && prefs.speed !== 1 ? 'Slower also sounds lower on this page.' : undefined}>
             {[0.5, 0.75, 0.9, 1].map((s) => (
               <button key={s} className={seg(prefs.speed === s)} onClick={() => setPrefs({ speed: s })}>
@@ -390,10 +403,49 @@ export function ListenPlayer(p: Props) {
       ),
     },
     {
+      id: 'count',
+      label: 'Count', icon: 'ct-four' as const,
+      content: (
+        <>
+          <MenuGroup label="Where is the one?" hint="If the bar lines are in the wrong place, move them a beat at a time.">
+            <Tiles
+              label="Where is the one"
+              cols={2}
+              items={[
+                { id: 'sooner', label: 'A beat sooner', pic: 'ct-sooner', onClick: () => p.onFix(moveOne(a, -1)) },
+                { id: 'later', label: 'A beat later', pic: 'ct-later', onClick: () => p.onFix(moveOne(a, 1)) },
+              ]}
+            />
+          </MenuGroup>
+          <MenuGroup label="Beats in a bar">
+            <Tiles
+              label="Beats in a bar"
+              cols={2}
+              items={[
+                { id: '3', label: 'Three', pic: 'ct-three', on: a.beatsPerBar === 3, onClick: () => p.onFix(countIn(a, 3)) },
+                { id: '4', label: 'Four', pic: 'ct-four', on: a.beatsPerBar === 4, onClick: () => p.onFix(countIn(a, 4)) },
+              ]}
+            />
+          </MenuGroup>
+          <MenuGroup label="The beat itself">
+            <Tiles
+              label="The beat itself"
+              items={[
+                { id: 'twice', label: 'Twice as fast', pic: 'ct-twice', disabled: a.tempo > 190, onClick: () => p.onFix(twiceTheBeats(a)), title: 'For a fast song that was counted in half' },
+                { id: 'half', label: 'Half as fast', pic: 'ct-half', disabled: a.tempo < 60, onClick: () => p.onFix(halfTheBeats(a)), title: 'For a slow song that was counted double' },
+                { id: 'and', label: 'It’s on the “and”', pic: 'ct-and', onClick: () => p.onFix(onTheAnd(a)), title: 'Moves every beat by half a beat' },
+              ]}
+            />
+          </MenuGroup>
+        </>
+      ),
+    },
+    {
       id: 'song',
       label: 'Song', icon: 'song' as const,
       content: (
         <>
+          <Tiles label="With the band" cols={1} items={[{ id: 'band', label: 'Play it with the band', pic: 'band', onClick: p.onChart, title: 'Puts these chords in My songs, to play in any key at any tempo' }]} />
           <MenuGroup label="Chords">
             <button className={seg(!prefs.simple)} onClick={() => setPrefs({ simple: false })}>
               As heard
@@ -412,7 +464,7 @@ export function ListenPlayer(p: Props) {
               </button>
             </MenuGroup>
           )}
-          <MenuGroup label={a.title} hint={`About ${Math.round(a.tempo)} beats a minute · ${a.keys.map((k) => keyLabel(keyOf(k))).join(' → ')} · worked out from the recording, so a chord or two may be off (faded chords are the least sure).`}>
+          <MenuGroup label={a.title} hint={`About ${Math.round(a.tempo)} beats a minute · ${a.keys.map((k) => keyLabel(keyOf(k))).join(' → ')} · worked out from the recording, so a chord or two may be off (faded chords are the least sure).${a.cents ? ` This recording is tuned a little ${a.cents < 0 ? 'low' : 'high'} (${Math.abs(a.cents)}% of a half step).` : ''}`}>
             <button onClick={() => (removing ? p.onDelete() : setRemoving(true))}>{removing ? 'Yes, remove it' : 'Remove from this device'}</button>
             {removing && <button onClick={() => setRemoving(false)}>Keep it</button>}
           </MenuGroup>
@@ -433,19 +485,19 @@ export function ListenPlayer(p: Props) {
         </button>
         <button
           className="night-btn"
-          onClick={() => setPrefs({ view: prefs.view === 'chords' ? 'keys' : prefs.view === 'keys' ? 'play' : 'chords' })}
+          onClick={() => setPrefs({ view: view === 'chords' ? (chordsOnly ? 'play' : 'keys') : view === 'keys' ? 'play' : 'chords' })}
           title="Chord grid, falling notes, or play along on your instrument"
         >
-          {<Pic name={prefs.view === 'chords' ? 'keysinst' : prefs.view === 'keys' ? 'tune' : 'chart'} />}
-          <span className="nb-label">{prefs.view === 'chords' ? ' Notes' : prefs.view === 'keys' ? ' Play along' : ' Chords'}</span>
+          {<Pic name={view === 'chords' ? (chordsOnly ? 'tune' : 'keysinst') : view === 'keys' ? 'tune' : 'chart'} />}
+          <span className="nb-label">{view === 'chords' ? (chordsOnly ? ' Play along' : ' Notes') : view === 'keys' ? ' Play along' : ' Chords'}</span>
         </button>
-        <button
+        {!chordsOnly && <button
           className={`night-btn ls-hear${hear !== 'recording' ? ' on' : ''}`}
           onClick={() => setHear(HEAR[(HEAR.findIndex((h) => h.id === hear) + 1) % HEAR.length].id)}
           title="What you hear: the recording, the notes the analysis heard (played on piano), or both. Tap to change."
         >
           🎧<span className="nb-label"> {HEAR.find((h) => h.id === hear)?.short}</span>
-        </button>
+        </button>}
         <button className={`night-btn night-menu-btn${menu ? ' on' : ''}`} onClick={() => setMenu((m) => (m ? null : 'view'))}>
           ☰ Menu
         </button>
@@ -512,7 +564,7 @@ export function ListenPlayer(p: Props) {
         </div>
       </div>
 
-      {prefs.view === 'chords' ? (
+      {view === 'chords' ? (
         <div className="ls-grid">
           {Array.from({ length: Math.ceil(bars.length / 4) }, (_, row) => {
             const rowBars = bars.slice(row * 4, row * 4 + 4);
@@ -521,7 +573,7 @@ export function ListenPlayer(p: Props) {
               <div key={row} ref={Math.floor(curBar / 4) === row ? rowRef : undefined} className="ls-row">
                 {keyChange && <div className="ls-keychange">Key: {shownKey(keyOf(keyChange))}</div>}
                 {rowBars.map((bar, bi) => (
-                  <div key={bi} className={`ls-bar${bar.length < a.beatsPerBar ? ' short' : ''}`}>
+                  <div key={bi} style={{ ['--per' as string]: a.beatsPerBar }} className={`ls-bar${bar.length < a.beatsPerBar ? ' short' : ''}`}>
                     {bar.map((b) => {
                       const ci = spanAt(a.chords, b);
                       const c = a.chords[ci];
@@ -531,12 +583,12 @@ export function ListenPlayer(p: Props) {
                       return (
                         <button
                           key={b}
-                          className={`ls-beat${b === beat ? ' at' : ''}${b < beat ? ' past' : ''}${unsure ? ' unsure' : ''}`}
-                          style={pc !== undefined ? { borderTopColor: chordColor(pc, 0.9), background: b === beat ? chordColor(pc, 0.32) : undefined } : undefined}
+                          className={`ls-beat${b === beat ? ' at' : ''}${b < beat ? ' past' : ''}${unsure ? ' unsure' : ''}${pc !== undefined ? ' has' : ''}`}
+                          style={pc !== undefined ? { ['--h' as string]: chordHue(pc) } : undefined}
                           onClick={() => seekBeat(b)}
                           title="Play from here"
                         >
-                          {starts && c ? <span style={pc !== undefined ? { color: chordColor(pc, 1, 76) } : undefined}>{shown(c.symbol, keyAtBeat(b))}</span> : null}
+                          {starts && c ? <span>{shown(c.symbol, keyAtBeat(b))}</span> : null}
                         </button>
                       );
                     })}
@@ -546,7 +598,7 @@ export function ListenPlayer(p: Props) {
             );
           })}
         </div>
-      ) : prefs.view === 'play' ? (
+      ) : view === 'play' ? (
         <ListenPlayAlong analysis={a} time={clock} part={playPart} source={playSource} notation={prefs.playNotes} />
       ) : (
         <div className="ls-keys">

@@ -9,6 +9,7 @@ The players on the "What are you playing today?" screen are real people from old
 | Alto sax | Sam Babicci | Thomas Lennon collection, Powerhouse Museum, [4623731458](https://www.flickr.com/photo.gne?id=4623731458) |
 | Tenor sax | A U.S. Army band practicing in Brisbane, 1942 | State Library of Queensland, [4925716680](https://www.flickr.com/photo.gne?id=4925716680) |
 | Trumpet | A trumpet player, tintype, 1875 | Gift of Stanley B. Burns, 1986.041.038, [5710940359](https://www.flickr.com/photo.gne?id=5710940359) |
+| Fiddle | "A mountain fiddler", by Barnhill Studios, Asheville, North Carolina, 1920 | New York Public Library, 833064, [4055707105](https://www.flickr.com/photo.gne?id=4055707105) |
 | Guitar | August Ländin, parish constable, Kårsta, Sweden (born 1863) | [5493576767](https://www.flickr.com/photo.gne?id=5493576767) |
 | Bass | One of the Klein brothers, Missouri | Vanishing Missouri Collection, [11051657706](https://www.flickr.com/photo.gne?id=11051657706) |
 | Keys | A woman playing the piano, by C.W. Tucker, about 1906 | New York Public Library, 832819, [4056449954](https://www.flickr.com/photo.gne?id=4056449954) |

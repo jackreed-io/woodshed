@@ -5,13 +5,14 @@ import flute from '../assets/players/flute.webp';
 import altoSax from '../assets/players/alto-sax.webp';
 import tenorSax from '../assets/players/tenor-sax.webp';
 import trumpet from '../assets/players/trumpet.webp';
+import fiddle from '../assets/players/fiddle.webp';
 import guitar from '../assets/players/guitar.webp';
 import bass from '../assets/players/bass.webp';
 import piano from '../assets/players/piano.webp';
 import torn from '../assets/players/torn.webp';
 
 /** Real players from old public photographs, cut out and printed in ink on torn colored paper (see scripts/art and docs/PHOTOS.md). */
-const ART: Record<InstrumentId, string> = { clarinet, flute, 'alto-sax': altoSax, 'tenor-sax': tenorSax, trumpet, guitar, bass, piano };
+const ART: Record<InstrumentId, string> = { clarinet, flute, 'alto-sax': altoSax, 'tenor-sax': tenorSax, trumpet, fiddle, guitar, bass, piano };
 
 interface Props {
   /** The instrument being played now, if one has been picked. */

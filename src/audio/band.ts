@@ -8,7 +8,7 @@ import { Strum } from './guitarComp';
 import { loadSet, SampleSet } from './samples';
 
 /** Who plays the player's own line and the notes they tap. */
-export type LeadVoice = 'clarinet' | 'flute' | 'alto-sax' | 'tenor-sax' | 'trumpet' | 'guitar' | 'bass' | 'piano';
+export type LeadVoice = 'clarinet' | 'flute' | 'alto-sax' | 'tenor-sax' | 'trumpet' | 'fiddle' | 'guitar' | 'bass' | 'piano';
 
 export interface Mix {
   drums: boolean;
@@ -68,6 +68,7 @@ const LEAD_SOUND: Record<LeadVoice, { release: number; volume: number; attack?: 
   'alto-sax': { release: 0.12, volume: -12, attack: 0.012 },
   'tenor-sax': { release: 0.12, volume: -11, attack: 0.012 },
   trumpet: { release: 0.12, volume: -13, attack: 0.012 },
+  fiddle: { release: 0.14, volume: -13, attack: 0.02 },
   guitar: { release: 0.35, volume: -10 },
   bass: { release: 0.3, volume: 5 },
   piano: { release: 0.8, volume: 1 },
@@ -81,7 +82,7 @@ export class Band {
   onExternalStop?: () => void;
   private ready = false;
   /** Which recordings are in (each part stands on its own). */
-  private has: Record<SampleSet, boolean> = { piano: false, bass: false, drums: false, clarinet: false, guitar: false, flute: false, 'alto-sax': false, 'tenor-sax': false, trumpet: false };
+  private has: Record<SampleSet, boolean> = { piano: false, bass: false, drums: false, clarinet: false, guitar: false, flute: false, 'alto-sax': false, 'tenor-sax': false, trumpet: false, fiddle: false };
   private voice: LeadVoice = 'piano';
   private leads: Partial<Record<LeadVoice, Tone.Sampler>> = {};
   private leadBus!: Tone.Gain;

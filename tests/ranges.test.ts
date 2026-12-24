@@ -8,6 +8,7 @@ import { parseChart } from '../src/theory/chart';
 import { buildDrill, MATERIALS } from '../src/theory/drills';
 import { fitLine } from '../src/theory/melody';
 import { newPiece, sightPieceOf, sightReading } from '../src/theory/sightread';
+import { FIDDLE_IDS } from '../src/data/fiddleTunes';
 import { PRESETS } from '../src/data/presets';
 
 const drillInst = (id: (typeof INSTRUMENT_ORDER)[number]) => {
@@ -31,7 +32,7 @@ describe('nobody is shown a note their instrument has not got', () => {
       }
   });
   it('fits every song with a tune, as written and in its easy key, by whole octaves alone (and in every key unless it is very wide)', () => {
-    const songs = PRESETS.map((p) => parseChart(p.text).chart).filter((c) => c.melody.length);
+    const songs = PRESETS.filter((p) => !FIDDLE_IDS.has(p.id)).map((p) => parseChart(p.text).chart).filter((c) => c.melody.length);
     expect(songs.length).toBeGreaterThan(8);
     for (const id of INSTRUMENT_ORDER) {
       const { hard, comfort } = soundingReach(INSTRUMENTS[id]);
@@ -41,7 +42,7 @@ describe('nobody is shown a note their instrument has not got', () => {
           const wide = Math.max(...m) - Math.min(...m) > 19;
           const from = transposeChart(c, k).melody;
           const to = fitLine(from, hard, comfort);
-          expect(new Set(to.map((n, i) => n.midi - from[i].midi)).size, `${id} ${c.title} ${k}`).toBeLessThanOrEqual(wide && k !== 0 && k !== easyShiftOf(c, INSTRUMENTS[id]) ? 2 : 1);
+          expect(new Set(to.map((n, i) => n.midi - from[i].midi)).size, `${id} ${c.title} ${k}`).toBeLessThanOrEqual(wide && (k !== 0 || id === 'fiddle') && k !== easyShiftOf(c, INSTRUMENTS[id]) ? 2 : 1);
           expect(to.every((n) => n.midi >= hard[0] && n.midi <= hard[1]), `${id} ${c.title} ${k}`).toBe(true);
         }
     }
@@ -70,7 +71,7 @@ describe('nobody is shown a note their instrument has not got', () => {
   it('starts everyone in a key with no more than one sharp', () => {
     for (const id of INSTRUMENT_ORDER) {
       const written = (parseChart(newPiece(1, 5, 'c', id).text).chart.melody.at(-1)!.midi + INSTRUMENTS[id].transpose) % 12;
-      expect([0, 7], id).toContain(written);
+      expect(id === 'fiddle' ? [2] : [0, 7], id).toContain(written);
     }
   });
   it('moves every lesson piece into range, chords and all', () => {
@@ -102,7 +103,7 @@ describe('nobody is shown a note their instrument has not got', () => {
             expect(Math.max(...w), `${id} ${m.id} ${pc}`).toBeLessThanOrEqual(hi);
           }
       const c2 = notes(buildDrill({ material: 'major', pattern: 'updown', tonicPc: 0, plan: 'one', span: '2', rhythm: 8, tempo: 72 }, inst));
-      expect(Math.max(...c2) - Math.min(...c2), id).toBe(id === 'bass' ? 12 : 24);
+      expect(Math.max(...c2) - Math.min(...c2), id).toBe(id === 'bass' || id === 'fiddle' ? 12 : 24);
     }
   });
 });

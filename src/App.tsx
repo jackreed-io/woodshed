@@ -16,7 +16,7 @@ import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
 import { PickInstrument } from './components/PickInstrument';
 import { ReadingLane } from './components/ReadingLane';
-import { ShareSheet, SongEntry, SongPicker } from './components/SongPicker';
+import { HardDots, ShareSheet, SongEntry, SongPicker } from './components/SongPicker';
 import { Pic, PicName, Tile, Tiles } from './components/Pics';
 import { drillLists, setDrillLists, useDrillLists } from './state/drillListStore';
 import { drillOf, listNow, neighbour } from './theory/drillList';
@@ -47,6 +47,7 @@ import { Player } from './components/Player';
 import { CHRISTMAS } from './data/moreTunes';
 import { PRESETS } from './data/presets';
 import { TUNES } from './data/tunes';
+import { FIDDLE_IDS, FIDDLE_TUNES } from './data/fiddleTunes';
 import { easyShiftOf, gentleTempo } from './theory/easyKey';
 import { SightReads, sightById, sightLevels, sightPieceOf, sightReading } from './theory/sightread';
 import { changesChart, changesOf, nextInRotation, PROGRESSIONS } from './theory/changes';
@@ -62,13 +63,15 @@ import { courseDone, levelOf, nextPlan, pathOf, rate, setPath, stepDone, todaysP
 import { askFeel } from './components/FeelCard';
 import { GettingBetter, PlanPanel } from './components/Plan';
 import { pianoFingering } from './theory/fingering';
+import { easeLine, EASES, easesFor, HARD_NAMES, hardness, nearestEase } from './theory/ease';
 import { LineNote, noteAt, octaveShift, placeLine } from './theory/melody';
 import { soundingReach } from './instruments/ranges';
 import { Key, keyLabel, keyShort, mod12, pretty, tonicFor, transposeKey } from './theory/keys';
 import { keyAhead, keyCentres } from './theory/keycentres';
 import { buildToneSet, LayerId, LAYERS, Role, ROLE_LABELS } from './theory/layers';
 import { Settings, useSettings, DEFAULT_SETTINGS } from './state/settings';
-import { deleteSong, getSong, ListenSong } from './state/listenStore';
+import { deleteSong, getSong, ListenSong, saveSong } from './state/listenStore';
+import { chartOf } from './theory/listen';
 import { ListenTab } from './components/ListenTab';
 import { ListenPlayer } from './components/ListenPlayer';
 import type { PartId } from './instruments/parts';
@@ -87,7 +90,7 @@ const LEGEND: Role[] = ['root', 'third', 'fifth', 'seventh', 'extension', 'blue'
 /** The songs that come with the app, for the song list. */
 const BUILT_IN: SongEntry[] = PRESETS.map((x) => {
   const { chart } = parseChart(x.text);
-  return { id: x.id, title: chart.title, tune: chart.melody.length > 0, christmas: CHRISTMAS.has(x.id) };
+  return { id: x.id, title: chart.title, tune: chart.melody.length > 0, hard: hardness(chart), christmas: CHRISTMAS.has(x.id), fiddle: FIDDLE_IDS.has(x.id) };
 });
 /** Tunes for the everyday plan, easiest first: fewer different notes, fewer quick ones, a smaller stretch. */
 const easyFirst = PRESETS.filter((x) => TUNES.some((t) => t.id === x.id)).map((x) => {
@@ -97,7 +100,7 @@ const easyFirst = PRESETS.filter((x) => TUNES.some((t) => t.id === x.id)).map((x
 });
 const READ_TUNES = easyFirst.sort((a, b) => a.hard - b.hard).map((x) => x.id);
 /** The day's tunes: Christmas ones only in December. */
-const tunesFor = (d: Date) => READ_TUNES.filter((id) => d.getMonth() === 11 || !CHRISTMAS.has(id));
+const tunesFor = (d: Date, inst: InstrumentId) => (inst === 'fiddle' ? FIDDLE_TUNES.map((t) => t.id) : READ_TUNES).filter((id) => d.getMonth() === 11 || !CHRISTMAS.has(id));
 /** Songs with chords worth jamming on, for the last step of an everyday plan. */
 const JAM_SONGS = ['jazz-blues-f', 'autumn-leaves', 'dorian-vamp', 'bye-bye-blackbird', 'minor-blues-c', 'pop-axis', 'rhythm-changes', 'misty', 'blues-a', 'all-the-things'];
 /** Seconds of one thing before asking how it went. */
@@ -105,7 +108,7 @@ const ASK_AFTER = 40;
 const shareLoopOf = (l: [number, number] | null): [number, number] | null => (l ? [Math.min(...l), Math.max(...l)] : null);
 
 /** The little instrument picture beside its name (shown by the printed looks). */
-const INST_PIC: Record<string, PicName> = { clarinet: 'clarinet', flute: 'flute', 'alto-sax': 'sax', 'tenor-sax': 'sax', trumpet: 'trumpet', guitar: 'guitar', bass: 'bassguitar', piano: 'keysinst' };
+const INST_PIC: Record<string, PicName> = { clarinet: 'clarinet', flute: 'flute', 'alto-sax': 'sax', 'tenor-sax': 'sax', trumpet: 'trumpet', fiddle: 'violin', guitar: 'guitar', bass: 'bassguitar', piano: 'keysinst' };
 
 export function App() {
   const [settings, update] = useSettings();
@@ -121,7 +124,14 @@ export function App() {
   const jazz: JazzLevel = settings.jazz === 1 || settings.jazz === 2 ? settings.jazz : 0;
   const jazzed = useMemo(() => (settings.isDrill ? arranged : jazzUp(arranged, jazz)), [arranged, jazz, settings.isDrill]);
   const reharm = useMemo(() => reharmoniseSome(jazzed, settings.subs, settings.reharmEvery), [jazzed, settings.subs, settings.reharmEvery]);
-  const chart = reharm.chart;
+  // the tune made easier, if the player asked for that: everything that shows or plays it follows
+  const eases = useMemo(() => (settings.isDrill ? [] : easesFor(parsed.chart)), [parsed.chart, settings.isDrill]);
+  const ease = nearestEase(settings.ease?.[parsed.chart.title], eases);
+  const chart = useMemo(() => (ease ? { ...reharm.chart, melody: easeLine(reharm.chart.melody, reharm.chart, ease) } : reharm.chart), [reharm.chart, ease]);
+  const setEase = (e: number) => {
+    const { [parsed.chart.title]: _was, ...rest } = settings.ease ?? {};
+    update({ ease: e ? { ...rest, [parsed.chart.title]: e } : rest });
+  };
   // Key centres (ii–V–I's, key changes): of the chart as played, for the Songs chart, and of the whole song, for the loop charts.
   const chartKeys = useMemo(() => (settings.keyColours && !settings.isDrill ? keyCentres(chart) : null), [chart, settings.keyColours, settings.isDrill]);
   const songKeys = useMemo(() => (settings.keyColours && !settings.isDrill ? keyCentres(parsed.chart) : null), [parsed.chart, settings.keyColours, settings.isDrill]);
@@ -471,7 +481,9 @@ export function App() {
   latest.current = settings;
   const onRegister = useCallback((id: InstrumentId, reg: string) => update({ registers: { ...latest.current.registers, [id]: reg } }), [update]);
   const onFocusFret = useCallback((id: InstrumentId, fret: number | null) => update({ focusFret: { ...latest.current.focusFret, [id]: fret } }), [update]);
-  const loadChart = (text: string, how: Partial<Settings> = {}) => update({ session: null, choruses: settings.session ? 0 : settings.choruses, chartText: text, tempo: null, style: null, barOneAt: 0, isDrill: false, keyShift: 0, loop: null, ...how });
+  /** A fiddle tune gets a string band behind it: bass on the beat, a chop off it. */
+  const feelFor = (text: string): Partial<Settings> => (FIDDLE_TUNES.some((t) => t.text === text) ? { style: 'straight', groove: 'boom-chick' } : { style: null });
+  const loadChart = (text: string, how: Partial<Settings> = {}) => update({ session: null, choruses: settings.session ? 0 : settings.choruses, chartText: text, tempo: null, ...feelFor(text), barOneAt: 0, isDrill: false, keyShift: 0, loop: null, ...how });
   /** A set-up another player shared: the song (kept in My songs unless it is a built-in one), its key, tempo and loop. */
   const loadShared = (sh: Shared) => {
     const known = PRESETS.find((x) => x.text === sh.text)?.id;
@@ -551,7 +563,9 @@ export function App() {
     // a lesson piece on the stand comes along in the new instrument's own notes
     const on = settings.isDrill ? undefined : sightPieceOf(settings.chartText);
     const mine = on && sightById(on.id, wordsFor(instrumentDef(id, readsAs ?? reads)), id)?.text;
-    update({ instruments: [id, ...settings.instruments.filter((i) => i !== id)].slice(0, 1), chosen: true, voicingTab: id === 'guitar' ? 'guitar' : 'piano', ...(readsAs ? { clarinetReads: readsAs } : {}), ...(mine ? { chartText: mine, keyShift: 0 } : {}) });
+    update({ instruments: [id, ...settings.instruments.filter((i) => i !== id)].slice(0, 1), chosen: true, voicingTab: id === 'guitar' ? 'guitar' : 'piano', ...(readsAs ? { clarinetReads: readsAs } : {}), ...(mine ? { chartText: mine, keyShift: 0 } : {}),
+      // a fiddle comes out of its case with a fiddle tune on the stand
+      ...(id === 'fiddle' && !settings.isDrill && settings.chartText === PRESETS[0].text ? { chartText: FIDDLE_TUNES[0].text, keyShift: 0, tempo: null, ...feelFor(FIDDLE_TUNES[0].text) } : {}) });
     setPicking(false);
   };
 
@@ -690,7 +704,7 @@ export function App() {
       level: playLevel,
       // songs to jam on: the starred ones, then the built-in changes
       songs: [...new Set([...lib.favs.filter((id) => !/^(sr|wu|new)-/.test(id)), ...JAM_SONGS])],
-      tunes: tunesFor(new Date()),
+      tunes: tunesFor(new Date(), lead.id),
       easy: (id) => {
         const text = PRESETS.find((x) => x.id === id)?.text;
         return text ? easyShiftOf(parseChart(text).chart, lead) : 0;
@@ -727,7 +741,7 @@ export function App() {
     const ownMix = beforeRun.current.mix ?? settings.mix;
     const full = st.ref.kind === 'song' ? parseChart(text).chart.tempo : null;
     const slow = full === null ? null : gentleTempo(full, levelNow.current);
-    const common: Partial<Settings> = { mix: st.kind === 'alone' ? { ...ownMix, melody: false } : ownMix, session: null, tab: 'practice', style: null, barOneAt: 0, jazz: 0, subs: [], practice: { tempoStep: 0, keyStep: 0 }, lineKind: 'melody', tempo: how.tempo ?? st.tempo ?? (slow === full ? null : slow), songText: beforeRun.current.songText };
+    const common: Partial<Settings> = { mix: st.kind === 'alone' ? { ...ownMix, melody: false } : ownMix, session: null, tab: 'practice', ...(text ? feelFor(text) : { style: null }), barOneAt: 0, jazz: 0, subs: [], practice: { tempoStep: 0, keyStep: 0 }, lineKind: 'melody', tempo: how.tempo ?? st.tempo ?? (slow === full ? null : slow), songText: beforeRun.current.songText };
     let chartText: string;
     if (st.ref.kind === 'drill') {
       const drill = { ...settings.drill, start: undefined, ...st.ref.drill };
@@ -797,7 +811,9 @@ export function App() {
   };
   const doors: Door[] = [
     { id: 'jam', label: 'Jam', what: `on ${songNow}`, pic: 'jam', go: () => startJam() },
-    { id: 'songs', label: 'Play a song', what: 'pick one, read it', pic: 'tune', go: () => goTab('play') },
+    lead.id === 'fiddle'
+      ? { id: 'songs', label: 'Fiddle tunes', what: `${FIDDLE_TUNES.length} to learn, and every song`, pic: 'violin', go: () => (goTab('play'), setSongSheet(true)) }
+      : { id: 'songs', label: 'Play a song', what: 'pick one, read it', pic: 'tune', go: () => goTab('play') },
     { id: 'read', label: 'Sight-read', what: 'a new piece', pic: 'sight', go: readNew },
     { id: 'scales', label: 'Scales', what: 'any key', pic: 'scale', go: () => goTab('practice') },
     ...(lead.view === 'wind' ? [{ id: 'echo', label: 'Echo', what: 'hear it, copy it', pic: 'echo' as const, go: startEcho }] : [{ id: 'swaps', label: 'Chord swaps', what: 'richer every time', pic: 'changes' as const, go: startSwaps }]),
@@ -888,7 +904,7 @@ export function App() {
   const shareLoop = settings.loop && !(Math.min(...settings.loop) <= 0 && Math.max(...settings.loop) >= parsed.chart.bars.length - 1) ? ([Math.min(...settings.loop), Math.max(...settings.loop)] as [number, number]) : null;
   const songSheets = (
     <>
-      {songSheet && <SongPicker builtIn={songs} currentId={settings.isDrill ? '' : presetId} onPick={pickSong} onShared={loadShared} onEdit={night ? undefined : () => setEditing(true)} onClose={() => setSongSheet(false)} />}
+      {songSheet && <SongPicker fiddler={lead.id === 'fiddle'} builtIn={songs} currentId={settings.isDrill ? '' : presetId} onPick={pickSong} onShared={loadShared} onEdit={night ? undefined : () => setEditing(true)} onClose={() => setSongSheet(false)} />}
       {sharing && (
         <ShareSheet
           code={shareCode({ text: settings.chartText, keyShift: settings.keyShift, tempo: settings.tempo, loop: shareLoop })}
@@ -1068,7 +1084,18 @@ export function App() {
           stems={listening.stems}
           readsName={lead.transposingLabel ? `${lead.short} (${lead.transposingLabel})` : lead.short}
           readsTranspose={lead.transpose}
-          myPart={lead.id === 'clarinet' ? (reads === 'c' ? 'clarinet-c' : 'clarinet') : lead.view === 'wind' ? (lead.id as PartId) : 'keys'}
+          myPart={lead.id === 'clarinet' ? (reads === 'c' ? 'clarinet-c' : 'clarinet') : lead.view === 'wind' ? (lead.id === 'fiddle' ? 'violin' : (lead.id as PartId)) : 'keys'}
+          onFix={(analysis) => {
+            const next = { ...listening, analysis };
+            setListening(next);
+            void saveSong(next).catch(() => undefined);
+          }}
+          onChart={() => {
+            const { ids } = importSongs([{ title: listening.title, text: chartOf(listening.analysis), from: 'typed' }]);
+            setListening(null);
+            pickSong(ids[0]);
+            goTab('play');
+          }}
           onExit={() => setListening(null)}
           onDelete={() => {
             rememberRemoved(listening.id);
@@ -1208,7 +1235,7 @@ export function App() {
   const tools: { id: 'song' | 'band' | 'chart'; label: string; pic: PicName; now: string }[] = [
     { id: 'song', label: 'Key + loop', pic: 'keyloop', now: `${keyShort(shownKey)} · ${looping && settings.loop ? `bars ${Math.min(...settings.loop) + 1}–${Math.max(...settings.loop) + 1}` : 'all'}` },
     { id: 'band', label: 'Band', pic: 'band', now: (groove ?? grooveById(style))?.label ?? style },
-    { id: 'chart', label: 'Chart', pic: 'chart', now: transposer ? (showWritten ? `For ${transposer.short.toLowerCase()}` : 'Concert') : settings.keyColours ? 'Key colours' : 'Plain' },
+    { id: 'chart', label: 'Chart', pic: 'chart', now: transposer ? (showWritten ? `For ${transposer.short.toLowerCase()}` : 'Concert') : settings.keyColours ? 'Key colors' : 'Plain' },
   ];
 
   const partView = settings.partView === 'sheet' || settings.partView === 'both' ? settings.partView : 'lane';
@@ -1223,6 +1250,10 @@ export function App() {
 
   const partPic = (id: Settings['lineKind']) => (({ melody: 'tune', arpeggio: 'run', scale: 'scale', guide: 'm-guide' }) as Record<string, PicName>)[id] ?? 'run';
   const partName = LINE_KINDS.find((k) => k.id === lineKind)?.label ?? 'Melody';
+  /** The melody dial: as written, or with the quick notes left out. */
+  const easeTiles = eases.length > 1 && lineKind === 'melody' && (
+    <Tiles label="The melody" cols={eases.length} items={EASES.filter((x) => eases.includes(x.id)).map((x): Tile => ({ id: String(x.id), label: x.label, pic: (['e-0', 'e-1', 'e-2', 'e-3'] as const)[EASES.indexOf(x)], title: x.hint, on: ease === x.id, onClick: () => setEase(x.id) }))} />
+  );
   const laneAndSheet = (
     <section className="panel play-panel">
       <div className="panel-head">
@@ -1254,6 +1285,8 @@ export function App() {
               <>
                 <div className="read-scrim" onClick={() => setHelpOpen(false)} aria-hidden="true" />
                 <div className="read-help" id="read-help" role="dialog" aria-label="Help with reading" onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setHelpOpen(false))}>
+                  {easeTiles && <b>The melody</b>}
+                  {easeTiles}
                   <b>On the notes</b>
             <div className="read-set" role="group" aria-label="How much help the notes give">
               {(
@@ -1512,6 +1545,14 @@ export function App() {
                 <div className="song-pick">
                   <button className="btn song-open" onClick={() => setSongSheet(true)} aria-label={`Song: ${parsed.chart.title}. Choose another`}>
                     <span className="song-open-title">{settings.isDrill ? chart.title : parsed.chart.title}</span>
+                    {!settings.isDrill && (
+                      <small className="song-kind">
+                        {parsed.chart.melody.length ? 'With the melody' : 'Chords only'}
+                        <span>
+                          <HardDots n={hardness(parsed.chart)} /> {HARD_NAMES[hardness(parsed.chart)]}
+                        </span>
+                      </small>
+                    )}
                     <i>All songs ▾</i>
                   </button>
                   {presetId && !settings.isDrill && (
@@ -1561,6 +1602,7 @@ export function App() {
                       />
                     </div>
                   )}
+                  {easeTiles && <div className="ease">{easeTiles}</div>}
                 </div>
               )}
               {!settings.isDrill && (
@@ -1628,7 +1670,7 @@ export function App() {
                   <div className="kc-options">
                     <div className="seg" role="group" aria-label="Key colors on the chart">
                       <button className={settings.keyColours ? 'on' : ''} onClick={() => update({ keyColours: true })}>
-                        Key colours
+                        Key colors
                       </button>
                       <button className={!settings.keyColours ? 'on' : ''} onClick={() => update({ keyColours: false })}>
                         Off

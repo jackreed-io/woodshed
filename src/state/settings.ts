@@ -76,6 +76,8 @@ export interface Settings {
   /** Show faded concert-pitch chords and notes in the lane (transposing instruments only). */
   concertGhost: boolean;
   /** Full screen: how much help the notes give, and how much music shows (1 = normal, higher = more). */
+  /** How much a tune is made easier, by song title (see theory/ease.ts); a song not listed is as written. */
+  ease: Record<string, number>;
   readHelp: 'names' | 'colour' | 'plain';
   readMore: number;
   /** Full screen: the music comes to you, or the whole page stands still; and whether a line follows along on the page. */
@@ -157,6 +159,7 @@ export const DEFAULT_SETTINGS: Settings = {
   keyNumerals: true,
   lineKind: 'melody',
   concertGhost: true,
+  ease: {},
   readHelp: 'names',
   readMore: 1,
   readView: 'move',

@@ -11,7 +11,7 @@ const horns = winds.filter((id) => readsAs(id));
 
 describe('horns', () => {
   it('offers its own part or C for every horn that is not in C', () => {
-    expect(winds).toEqual(['clarinet', 'flute', 'alto-sax', 'tenor-sax', 'trumpet']);
+    expect(winds).toEqual(['clarinet', 'flute', 'alto-sax', 'tenor-sax', 'trumpet', 'fiddle']);
     expect(horns.map((id) => readsAs(id))).toEqual(['B♭', 'E♭', 'B♭', 'B♭']);
     expect(instrumentDef('flute', 'c')).toBe(INSTRUMENTS.flute);
   });
@@ -47,7 +47,7 @@ describe('horns', () => {
       const ref = coursePlan(3, { inst, readsInC, items: [], today: '2026-12-23', date: new Date('2026-12-23'), level: 1, songs: [] }).steps[0].ref;
       return ref.kind === 'drill' ? ref.drill.tonicPc : -1;
     };
-    expect(winds.map((id) => day(id, false))).toEqual([0, 7, 7, 7, 0]);
+    expect(winds.map((id) => day(id, false))).toEqual([0, 7, 7, 7, 0, 2]);
     // the same scales, named for what sounds
     expect(horns.map((id) => day(id, true))).toEqual([10, 10, 5, 10]);
     for (const id of winds) expect(everydayPlan({ inst: id, readsInC: false, items: [], today: '2026-12-23', date: new Date('2026-12-23'), level: 2, songs: [] }).steps.length).toBeGreaterThan(1);

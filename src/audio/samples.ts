@@ -7,7 +7,7 @@ import inlined from 'virtual:samples';
  * one-file build they are inside the file, so it plays real instruments from
  * anywhere, even opened straight from a folder.
  */
-export type SampleSet = 'piano' | 'bass' | 'drums' | 'clarinet' | 'guitar' | 'flute' | 'alto-sax' | 'tenor-sax' | 'trumpet';
+export type SampleSet = 'piano' | 'bass' | 'drums' | 'clarinet' | 'guitar' | 'flute' | 'alto-sax' | 'tenor-sax' | 'trumpet' | 'fiddle';
 
 const NOTES: Record<SampleSet, string[]> = {
   piano: ['A1', 'C2', 'Ds2', 'Fs2', 'A2', 'C3', 'Ds3', 'Fs3', 'A3', 'C4', 'Ds4', 'Fs4', 'A4', 'C5', 'Ds5', 'Fs5', 'A5', 'C6'],
@@ -19,6 +19,7 @@ const NOTES: Record<SampleSet, string[]> = {
   'alto-sax': ['Db3', 'E3', 'G3', 'Bb3', 'Db4', 'E4', 'G4', 'Bb4', 'Db5', 'E5'],
   'tenor-sax': ['Ab2', 'B2', 'D3', 'F3', 'Ab3', 'B3', 'D4', 'F4', 'Ab4', 'C5'],
   trumpet: ['E3', 'G3', 'Bb3', 'Db4', 'E4', 'G4', 'Bb4', 'Db5', 'E5', 'G5'],
+  fiddle: ['G3', 'Bb3', 'Db4', 'E4', 'G4', 'Bb4', 'Db5', 'E5', 'G5', 'Bb5'],
   guitar: ['E2', 'Ab2', 'C3', 'E3', 'Ab3', 'C4', 'E4', 'Ab4', 'C5', 'E5'],
 };
 const BASE = `${import.meta.env.BASE_URL}samples/`;

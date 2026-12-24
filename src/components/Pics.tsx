@@ -745,6 +745,80 @@ const PICS = {
     </>
   ),
   recordings: [5, 13, 9, 17, 12, 6, 14, 8, 4].map((h, i) => <path key={i} d={`M${8 + i * 6} ${20 - h}V${20 + h}`} stroke={F} strokeWidth={3} strokeLinecap="round" />),
+  // the melody dial: the notes the tune leans on stay, the ones between go
+  'e-0': (
+    <>
+      {staff(8, 5)}
+      {note(8, 28)}
+      {note(15, 25.5)}
+      {note(22, 23)}
+      {note(29, 20.5)}
+      {note(36, 18)}
+      {note(43, 20.5)}
+      {note(50, 23)}
+      {note(57, 25.5)}
+    </>
+  ),
+  'e-1': (
+    <>
+      {staff(8, 5)}
+      {note(8, 28)}
+      {note(22, 23)}
+      {note(29, 20.5)}
+      {note(36, 18)}
+      {note(50, 23)}
+      {note(57, 25.5)}
+    </>
+  ),
+  'e-2': (
+    <>
+      {staff(8, 5)}
+      {note(8, 28)}
+      {note(22, 23)}
+      {note(36, 18)}
+      {note(50, 23)}
+    </>
+  ),
+  'e-3': (
+    <>
+      {staff(8, 5)}
+      {note(8, 28)}
+      {note(36, 18)}
+    </>
+  ),
+  // the count of a recording: beats as dots, the one in gold
+  'ct-later': (
+    <>
+      {[10, 24, 38, 52].map((x, i) => dot(x, 26, i === 1 ? 5 : 3.2, i === 1 ? AMBER : F, i, i === 1 ? 1 : 0.6))}
+      <path d="M10 14h12M18 10l4 4-4 4" {...S} />
+    </>
+  ),
+  'ct-sooner': (
+    <>
+      {[10, 24, 38, 52].map((x, i) => dot(x, 26, i === 1 ? 5 : 3.2, i === 1 ? AMBER : F, i, i === 1 ? 1 : 0.6))}
+      <path d="M38 14H26M30 10l-4 4 4 4" {...S} />
+    </>
+  ),
+  'ct-three': [16, 32, 48].map((x, i) => dot(x, 20, i ? 4 : 6, i ? F : AMBER, i, i ? 0.6 : 1)),
+  'ct-four': [10, 25, 40, 55].map((x, i) => dot(x, 20, i ? 4 : 6, i ? F : AMBER, i, i ? 0.6 : 1)),
+  'ct-twice': (
+    <>
+      {[14, 32, 50].map((x) => dot(x, 11, 3.6))}
+      {[14, 23, 32, 41, 50].map((x, i) => dot(x, 29, 3.6, i % 2 ? AMBER : F, `b${i}`))}
+    </>
+  ),
+  'ct-half': (
+    <>
+      {[14, 23, 32, 41, 50].map((x) => dot(x, 11, 3.6))}
+      {[14, 32, 50].map((x) => dot(x, 29, 3.6, AMBER, `b${x}`))}
+    </>
+  ),
+  'ct-and': (
+    <>
+      {[10, 28, 46].map((x) => dot(x, 13, 3.6, F, x, 0.5))}
+      {[19, 37, 55].map((x) => dot(x, 28, 3.8, AMBER, x))}
+    </>
+  ),
   chords: (
     <>
       <rect x={10} y={5} width={44} height={30} rx={3} {...S} strokeWidth={3} />
@@ -855,9 +929,10 @@ const PICS = {
 export type PicName = keyof typeof PICS;
 export const hasPic = (n: string): n is PicName => n in PICS;
 
-export function Pic({ name, className = '' }: { name: PicName; className?: string }) {
+export function Pic({ name, className = '', title }: { name: PicName; className?: string; title?: string }) {
   return (
-    <svg className={`pic ${className}`} viewBox="0 0 64 40" aria-hidden="true">
+    <svg className={`pic ${className}`} viewBox="0 0 64 40" {...(title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true })}>
+      {title && <title>{title}</title>}
       {PICS[name]}
     </svg>
   );

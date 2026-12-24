@@ -2,6 +2,27 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.67 — Chords from your recordings, a fiddle, and an easier melody (24 Dec 2026)
+
+Jack: "Let's try chords from our own recordings. You could also give it a web address. I also am curious about adding in a fiddle feature." And then: "We should categorize the songs on whether they have the official melody, and their difficulty. And maybe a way to dynamically make the melody easier."
+
+- **Chords from your own recordings.** Home → Recordings → *Choose a recording*. Woodshed finds the beats, bars, chords and key on the device; nothing is uploaded. The chords go by as colored blocks. *Play it with the band* turns them into a song you can play in any key at any tempo.
+- **When the count is off**, *Menu → Count* moves the one, switches between three and four, and doubles or halves the beat.
+- **How good is it?** On seven recordings I made with known chords, five came out 99 to 100% right on the root. A swing tune with walking bass was 77%, and a very fast one 70%, counted in half. Less certain chords are dotted.
+- **Fiddle.** Its own player, a real fiddle sound, finger positions on the four strings, a ten-day course, and 13 fiddle tunes from *Boil Them Cabbage Down* to *Devil's Dream*.
+- **Songs by melody and difficulty.** Two rows of buttons in the song list: *Melody* or *Chords only*, and *Easy*, *Medium*, *Hard*. Every song shows its dots.
+- **The melody dial.** *As written*, *Easier* (one note to a beat) or *Simplest*, on the song's page and under *Help* while reading. It changes while the band plays, and each song remembers its own setting.
+- **A web address:** https://woodshed-jam.vercel.app. Anyone with the link can use it; search engines are asked to leave it out for now. Each device keeps its own progress.
+
+![Chords found in a recording](screenshots/v67-chords.png)
+![Choosing a recording](screenshots/v67-recordings.png)
+![Putting the count right, on a phone](screenshots/v67-count-phone.png)
+![The fiddle player](screenshots/v67-fiddle-home.png)
+![Songs by melody and difficulty](screenshots/v67-songs.png)
+![The melody dial on a song](screenshots/v67-song.png)
+![Soldier's Joy as written](screenshots/v67-read-written.png)
+![Soldier's Joy, easier](screenshots/v67-read-easier.png)
+
 ## v0.66 — Two full legs, and fewer notes with friends (24 Dec 2026)
 
 Jack: "The clarinet player, one of his legs isn't quite full. I wonder if we can just make him look full, kind of, and normal."

@@ -22,9 +22,9 @@ def lines(out,ink,y0,gap,a,ang=0):
     return mix(out,ink,m*a)
 def shade(c,k): c=np.array(c,float); return tuple(np.clip(c*k if k<1 else c+(255-c)*(k-1),0,255))
 # paper, second sheet, ink: calmer, fewer colors
-PAL={'clarinet':('#7f77c4','#e9b949','#4b3a94'),'flute':('#5fa39d','#e88a66','#1d6a70'),'alto2':('#dfa23a','#c9503a','#94431a'),'tenor':('#cf6847','#eab04c','#8c2f20'),'trumpet':('#5c82c4','#e6a23c','#27458f'),'guitar':('#4d8d7d','#e7a183','#1f5a4e'),'bass':('#7fa870','#e3c158','#2f6640'),'piano':('#d98394','#4d6fb8','#8f2f52')}
-SPLIT={'clarinet':(.50,-24),'flute':(.46,17),'alto2':(.55,-13),'tenor':(.45,25),'trumpet':(.47,21),'guitar':(.53,-19),'bass':(.44,-14),'piano':(.54,23)}
-MSPLIT={'clarinet':(.40,14),'flute':(.44,-12),'alto2':(.47,11),'tenor':(.40,-15),'trumpet':(.43,-13),'guitar':(.44,13),'bass':(.42,12),'piano':(.46,-12)}
+PAL={'clarinet':('#7f77c4','#e9b949','#4b3a94'),'flute':('#5fa39d','#e88a66','#1d6a70'),'alto2':('#dfa23a','#c9503a','#94431a'),'tenor':('#cf6847','#eab04c','#8c2f20'),'trumpet':('#5c82c4','#e6a23c','#27458f'),'guitar':('#4d8d7d','#e7a183','#1f5a4e'),'bass':('#7fa870','#e3c158','#2f6640'),'violin':('#b98452','#e9c46a','#6a3d14'),'piano':('#d98394','#4d6fb8','#8f2f52')}
+SPLIT={'clarinet':(.50,-24),'flute':(.46,17),'alto2':(.55,-13),'tenor':(.45,25),'trumpet':(.47,21),'guitar':(.53,-19),'bass':(.44,-14),'violin':(.48,18),'piano':(.54,23)}
+MSPLIT={'clarinet':(.40,14),'flute':(.44,-12),'alto2':(.47,11),'tenor':(.40,-15),'trumpet':(.43,-13),'guitar':(.44,13),'bass':(.42,12),'violin':(.43,13),'piano':(.46,-12)}
 def background(n,kind,r):
     p,s,ink=map(hexc,PAL[n]); i=list(C).index(n); f=1 if i%2 else -1
     if kind=='flat': return grainy(p,r,8,7)

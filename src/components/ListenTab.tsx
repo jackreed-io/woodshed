@@ -3,6 +3,7 @@ import { Pic } from './Pics';
 import { keyLabel } from '../theory/keys';
 import { keyOf, readAnalysis } from '../theory/listen';
 import { baseName, ListenSongInfo, listSongs, saveSong } from '../state/listenStore';
+import { hearSong, HearError } from '../audio/hear';
 import { importSongs, isSongPack, keepLibrary, loadBundledRecordings } from '../state/listenBundle';
 
 interface Props {
@@ -13,11 +14,12 @@ interface Props {
 
 /**
  * Listen: your own recordings, with their chords, keys and notes worked out. Add a recording
- * together with its analysis file (made by Claude for now; in the app itself later).
+ * and Woodshed finds them on this device; an analysis file made elsewhere is used if there is one.
  */
 export function ListenTab({ onOpen, onSongs }: Props) {
   const [songs, setSongs] = useState<ListenSongInfo[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState<{ title: string; done: number; left: number } | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
   const refresh = () =>
     listSongs()
@@ -32,6 +34,21 @@ export function ListenTab({ onOpen, onSongs }: Props) {
         return refresh();
       });
   }, []);
+
+  const WHY: Record<HearError['why'], string> = {
+    file: 'couldn’t be opened. MP3, M4A and WAV files work.',
+    long: 'is longer than 15 minutes. Try a shorter one.',
+    beat: 'has no steady beat to follow, so its chords can’t be laid out in bars.',
+    other: 'didn’t work this time. Try it again.',
+  };
+  /** "03 - My_Song.mp3" → "My Song". */
+  const niceTitle = (name: string) =>
+    name
+      .replace(/\.[a-z0-9]+$/i, '')
+      .replace(/_/g, ' ')
+      .replace(/^\d{1,2}\s*[-.]\s+/, '')
+      .replace(/\s+/g, ' ')
+      .trim() || 'My recording';
 
   const add = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -65,25 +82,32 @@ export function ListenTab({ onOpen, onSongs }: Props) {
       }),
     );
     let added = 0;
-    const missing: string[] = [];
-    for (const au of audios) {
-      const key = baseName(au.name);
+    let last = '';
+    const trouble: string[] = [];
+    for (const [i, au] of audios.entries()) {
+      const key = baseName(au.name) || `song${Date.now()}`;
       const match = analyses.find((x) => x.a && (baseName(x.f.name) === key || baseName(x.a.title) === key));
-      if (!match?.a) {
-        missing.push(au.name);
-        continue;
+      const title = match?.a?.title ?? niceTitle(au.name);
+      try {
+        const analysis = match?.a ?? (await hearSong(au, title, (done) => setBusy({ title, done, left: audios.length - i - 1 })));
+        await saveSong({ id: key, title, added: Date.now(), fileName: au.name, audio: au, analysis });
+        last = key;
+        added++;
+      } catch (e) {
+        trouble.push(e instanceof HearError ? `“${title}” ${WHY[e.why]}` : `“${title}” couldn’t be kept: this browser has no room for it, or is in private mode.`);
       }
-      await saveSong({ id: key, title: match.a.title, added: Date.now(), fileName: au.name, audio: au, analysis: match.a });
-      added++;
     }
+    setBusy(null);
     await refresh();
     const bad = analyses.filter((x) => !x.a).length;
+    if (added === 1 && !trouble.length) return onOpen(last);
     setNote(
       [
         added ? `Added ${added} recording${added > 1 ? 's' : ''}.` : '',
-        missing.length ? `No analysis file for ${missing.join(', ')}: choose it together with its .woodshed.json.` : '',
-        bad ? `${bad} file${bad > 1 ? 's' : ''} weren't Woodshed analysis files.` : '',
-        !audios.length && jsons.length ? 'Choose the recordings too (the audio files), together with their analysis files.' : '',
+        ...trouble,
+        bad ? `${bad} file${bad > 1 ? 's' : ''} weren’t Woodshed analysis files.` : '',
+        !audios.length && !bad && jsons.length ? 'Choose the recordings too (the audio files), together with their analysis files.' : '',
+        !audios.length && !jsons.length ? 'That isn’t a sound file. MP3, M4A and WAV files work.' : '',
       ]
         .filter(Boolean)
         .join(' ') || null,
@@ -96,7 +120,7 @@ export function ListenTab({ onOpen, onSongs }: Props) {
         <div>
           <h2>Recordings</h2>
         </div>
-        {!!songs?.length && (
+        {!!songs?.length && !busy && (
           <button className="lt-add" onClick={() => input.current?.click()}>
             + Add recordings
           </button>
@@ -104,38 +128,44 @@ export function ListenTab({ onOpen, onSongs }: Props) {
         <input ref={input} type="file" multiple accept="audio/*,.mp3,.m4a,.wav,.json,.woodshed" hidden onChange={(e) => void add(e.target.files).then(() => (e.target.value = ''))} />
       </div>
       {note && <p className="lt-note">{note}</p>}
-      {songs === null ? null : songs.length === 0 ? (
+      {busy && (
+        <div className="lt-busy" role="status">
+          <Pic name="recordings" />
+          <b>{busy.title}</b>
+          <span>{busy.done < 0.02 ? 'Opening it…' : busy.done < 0.11 ? 'Finding the beat…' : 'Listening for the chords…'}{busy.left ? ` ${busy.left} more after this.` : ''}</span>
+          <div className="lt-bar" role="progressbar" aria-label="How far along" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(busy.done * 100)}>
+            <i style={{ width: `${Math.max(3, busy.done * 100)}%` }} />
+          </div>
+          <small>Usually well under a minute. Keep this page open.</small>
+        </div>
+      )}
+      {songs === null || (busy && !songs.length) ? null : songs.length === 0 ? (
         <div className="lt-empty lt-soon">
-          <span className="lt-stamp">In the works</span>
-          <h3>Play along with any song</h3>
-          <p>We&rsquo;re working on this one, and it&rsquo;s going to take some time to get right. Here&rsquo;s where it&rsquo;s headed:</p>
+          <h3>See the chords in any recording</h3>
           <ol className="jam-steps lt-steps">
             <li>
-              <Pic name="recordings" />
-              <b>Pick a song</b>
-              <span>From YouTube, or a recording of your own.</span>
+              <Pic name="ir-file" />
+              <b>Choose a recording</b>
+              <span>A song file, or a voice memo of your band.</span>
             </li>
             <li>
               <Pic name="chart" />
               <b>See its chords</b>
-              <span>Named as they go by, in your key.</span>
+              <span>Named as they go by, bar by bar.</span>
             </li>
             <li>
               <Pic name="l-staff" />
               <b>Play along</b>
-              <span>The tune or the bass line, on your instrument.</span>
+              <span>Slow it down, or have the band play it in your key.</span>
             </li>
           </ol>
-          <button className="btn btn-primary" onClick={onSongs}>
-            ▶ Play along with a song now
+          <button className="btn btn-primary" onClick={() => input.current?.click()}>
+            Choose a recording
           </button>
-          <details className="lt-file">
-            <summary>I already have a Woodshed song file</summary>
-            <button className="btn" onClick={() => input.current?.click()}>
-              Open it
-            </button>
-            <p className="lt-small">It stays on this device. Nothing is uploaded.</p>
-          </details>
+          <p className="lt-small">It stays on this device. Nothing is uploaded. Songs from YouTube are still in the works.</p>
+          <button className="lib-link lt-songs" onClick={onSongs}>
+            Or play along with one of our songs
+          </button>
         </div>
       ) : (
         <div className="lt-list">

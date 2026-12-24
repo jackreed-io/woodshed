@@ -17,6 +17,7 @@ export const REACH: Record<InstrumentId, Reach> = {
   'alto-sax': { home: 67, comfort: [62, 82] },
   'tenor-sax': { home: 67, comfort: [62, 82] },
   trumpet: { home: 60, comfort: [59, 79] },
+  fiddle: { home: 62, comfort: [57, 83] },
   guitar: { home: 67, comfort: [55, 79] },
   bass: { home: 43, comfort: [40, 60] },
   piano: { home: 60, comfort: [60, 84] },

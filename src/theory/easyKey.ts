@@ -14,6 +14,8 @@ const OPEN: Record<number, number> = { 7: 0, 2: 0.2, 0: 0.4, 9: 0.4, 4: 0.6, 5: 
 /** How hard a key is to read on this instrument, by its tonic as the player reads it. */
 export function keyCost(readTonic: number, mode: Key['mode'], inst: InstrumentId): number {
   const major = mod12(readTonic + (mode === 'minor' ? 3 : 0));
+  // fiddle keys: the ones with the most open strings, however many sharps
+  if (inst === 'fiddle') return { 2: 0, 7: 0, 9: 0.2, 0: 0.7, 4: 1, 5: 1 }[major] ?? 1 + SIGNS[major];
   return inst === 'guitar' || inst === 'bass' ? (OPEN[major] ?? 2 + SIGNS[major]) : SIGNS[major];
 }
 

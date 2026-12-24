@@ -41,8 +41,8 @@ export const COURSE_DAYS = 10;
 
 /** Jam songs, moved to a friendly key: concert B♭ for a clarinet, C for keys; guitar and bass play them where they are. */
 const JAM_SHIFT: Record<string, Partial<Record<PlanInst, number>>> = {
-  'one-chord-e': { clarinet: 6, trumpet: 6, 'tenor-sax': 6, 'alto-sax': -1, flute: -4, piano: -4 },
-  'pop-axis': { clarinet: 3, trumpet: 3, 'tenor-sax': 3, 'alto-sax': -4, flute: 5, piano: 5 },
+  'one-chord-e': { fiddle: 5, clarinet: 6, trumpet: 6, 'tenor-sax': 6, 'alto-sax': -1, flute: -4, piano: -4 },
+  'pop-axis': { fiddle: 2, clarinet: 3, trumpet: 3, 'tenor-sax': 3, 'alto-sax': -4, flute: 5, piano: 5 },
 };
 /** Half steps from the horn's own part to the page of a player reading in C. */
 const readShift = (inst: PlanInst, readsInC: boolean) => (readsInC ? HORN[inst] ?? 0 : 0);
@@ -144,6 +144,7 @@ const KEYS: Record<PlanInst, number[]> = {
   'alto-sax': [7, 0, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
   'tenor-sax': [7, 0, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
   trumpet: [0, 7, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
+  fiddle: [2, 9, 7, 0, 5, 10, 4, 3, 11, 8, 1, 6],
   piano: [0, 7, 5, 2, 10, 9, 3, 4, 8, 11, 1, 6],
   guitar: [7, 0, 2, 9, 4, 5, 10, 11, 3, 6, 8, 1],
   bass: [7, 0, 2, 9, 4, 5, 10, 11, 3, 6, 8, 1],
@@ -177,7 +178,7 @@ export function everydayPlan(p: PlanInput): Plan {
   // a stretch of the list to suit the level, a different one each day, and not the one that is due
   const shelf = (p.tunes ?? []).filter((id) => id !== (dueSong?.ref.kind === 'song' ? dueSong.ref.id : ''));
   const reach = shelf.slice(0, Math.max(6, Math.round((shelf.length * (level + 1)) / 6)));
-  const known = reach.length ? reach[(n * 7) % reach.length] : null;
+  const known = reach.length ? reach[n % reach.length] : null;
 
   const song = p.songs.length ? p.songs[n % p.songs.length] : 'jazz-blues-f';
   return fillPlan({

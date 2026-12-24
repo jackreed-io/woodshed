@@ -45,6 +45,7 @@ const DIAGRAM_KEY: Partial<Record<InstrumentId, string>> = {
   'alto-sax': `${HANDS} The oval on the left is the octave key, for your left thumb.`,
   'tenor-sax': `${HANDS} The oval on the left is the octave key, for your left thumb.`,
   trumpet: 'Valve 1 is the one nearest your mouth.',
+  fiddle: 'The four strings as you look down at them, G D A E. The dotted lines are where a teacher puts tape: 1st finger, 2nd finger (high), 3rd finger.',
 };
 
 function InstrumentPanelImpl({ def, concertKey, concertSymbol, layers, labelMode, registerId, focusFret, highlight, onRegister, onFocusFret, onPlay, reads, onReads }: Props) {

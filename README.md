@@ -4,8 +4,11 @@
 
 ![Woodshed full-screen practice view: a G major drill in 3rds for B♭ clarinet, with lane, fingerings and sheet music](docs/screenshots/stage-clarinet.png)
 
-## What works today (v0.9)
+## What works today
 
+- **Chords from your own recordings** — choose a song file; its beats, bars, chords and key are found on the device, and the band can play them in any key.
+- **Fiddle** — finger positions, a real fiddle sound and 13 fiddle tunes.
+- **Songs by melody and difficulty, and an easier melody** — as written, easier or simplest, while it plays.
 - **Jam** — a full-screen dark view for clarinet, guitar and bass. Clarinet scrolls sideways past a ladder of its notes (boxes or a real staff) with big fingerings; guitar has a neck map across the bottom with sideways tab (or fret lanes) above it. Work on arpeggios, triads or scales: see what fits each chord, or run them up and down (guitar: up and down the neck).
 - **A band you can change while it plays** — feel (swing, bossa, ballad, shuffle, straight), jazzier chords or full jazz changes (turnarounds and ii–Vs added to plain tunes), and who plays. Read a tune, then riff on it over the same band.
 - **Clarinet read in C** — learn the B♭ clarinet as if it were a C instrument: everything in concert pitch, with the fingering that sounds each note. The standard B♭ reading is one tap away.
@@ -117,6 +120,8 @@ One rule runs through everything: **harmony is stored in concert pitch**, and ea
 
 ## Credits
 
-Band samples: Salamander Grand Piano by Alexander Holm (CC-BY 3.0), via [Tonejs/audio](https://github.com/Tonejs/audio); upright bass, drum kit, clarinet, flute, alto and tenor sax, trumpet and jazz guitar from the Musyng Kite soundfont (CC-BY-SA 3.0; the horns and guitar were mixed to mono, levelled, and the horns' held notes lengthened), via [gleitz](https://github.com/gleitz/midi-js-soundfonts) and [paulrosen](https://github.com/paulrosen/midi-js-soundfonts) midi-js-soundfonts. The *Bye Bye Blackbird* melody was checked against the [Openbook](https://github.com/veltzer/openbook) lead sheet. Re-download with `scripts/fetch_samples.sh`.
+Band samples: Salamander Grand Piano by Alexander Holm (CC-BY 3.0), via [Tonejs/audio](https://github.com/Tonejs/audio); upright bass, drum kit, clarinet, flute, alto and tenor sax, trumpet, fiddle (violin) and jazz guitar from the Musyng Kite soundfont (CC-BY-SA 3.0; the horns and guitar were mixed to mono, levelled, and the horns' held notes lengthened), via [gleitz](https://github.com/gleitz/midi-js-soundfonts) and [paulrosen](https://github.com/paulrosen/midi-js-soundfonts) midi-js-soundfonts. The *Bye Bye Blackbird* melody was checked against the [Openbook](https://github.com/veltzer/openbook) lead sheet. Re-download with `scripts/fetch_samples.sh`.
+
+Chords in recordings: the trained numbers of BTC, from "A Bi-Directional Transformer for Musical Chord Recognition" (Jonggwon Park and others, ISMIR 2019), [jayg996/BTC-ISMIR19](https://github.com/jayg996/BTC-ISMIR19), MIT License, Copyright (c) 2019 Jonggwon Park ([license](docs/licenses/BTC-LICENSE.txt)). The code that runs them is ours.
 
 Music theory by [tonal](https://github.com/tonaljs/tonal), audio by [Tone.js](https://tonejs.github.io/), notation by [VexFlow](https://www.vexflow.com/). Clarinet fingerings checked against the [Woodwind Fingering Guide](https://www.wfg.woodwind.org/clarinet/).

@@ -685,7 +685,7 @@ export const sightLevels = (reads: SightReads, inst: InstrumentId = 'clarinet'):
   Object.fromEntries(Object.entries(inst === 'clarinet' ? LEVEL_WORDS : PLAIN_LEVELS).map(([k, v]) => [k, noteWords(v, reads)]));
 export const SIGHT_LEVELS = sightLevels('bb');
 
-const EVERY: [SightReads, InstrumentId][] = [['bb', 'clarinet'], ['c', 'clarinet'], ['c', 'flute'], ['eb', 'alto-sax'], ['c', 'alto-sax'], ['bb', 'tenor-sax'], ['c', 'tenor-sax'], ['bb', 'trumpet'], ['c', 'trumpet'], ['c', 'guitar'], ['c', 'bass'], ['c', 'piano']];
+const EVERY: [SightReads, InstrumentId][] = [['bb', 'clarinet'], ['c', 'clarinet'], ['c', 'flute'], ['eb', 'alto-sax'], ['c', 'alto-sax'], ['bb', 'tenor-sax'], ['c', 'tenor-sax'], ['bb', 'trumpet'], ['c', 'trumpet'], ['c', 'fiddle'], ['c', 'guitar'], ['c', 'bass'], ['c', 'piano']];
 /** The piece this chart text is (for any instrument, in either wording), if it is one of them. */
 export function sightPieceOf(chartText: string): SightPiece | undefined {
   for (const [reads, inst] of EVERY) {
@@ -740,6 +740,13 @@ const LADDERS: Partial<Record<InstrumentId, Rung[]>> = {
     { keys: [0, 5, 7], lines: [[58, 74], [58, 74]] },
     { keys: [0, 5, 7, 10], lines: [[57, 72], [67, 79]] },
     { keys: [0, 5, 7, 10, 2], lines: [[55, 76], [67, 84]] },
+  ],
+  fiddle: [
+    { keys: [2], lines: [[62, 69], [62, 69]] },
+    { keys: [2, 9], lines: [[62, 76], [62, 76]] },
+    { keys: [2, 9, 7], lines: [[62, 81], [62, 81]] },
+    { keys: [2, 9, 7, 0], lines: [[55, 74], [69, 83]] },
+    { keys: [2, 9, 7, 0, 5], lines: [[55, 78], [67, 83]] },
   ],
   guitar: [
     { keys: [7], lines: [[67, 74], [67, 74]] },

@@ -1,7 +1,7 @@
 {
   "name": "Woodshed",
   "short_name": "Woodshed",
-  "description": "See what to play over every chord, with a band behind you. Clarinet, guitar, bass and piano.",
+  "description": "See what to play over every chord, with a band behind you. Clarinet, flute, sax, trumpet, fiddle, guitar, bass and piano.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

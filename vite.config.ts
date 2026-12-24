@@ -16,11 +16,18 @@ const samples = (inline: boolean) => ({
   },
 });
 
+/** `virtual:chordnet`: the chord model, inside the one-file build only. */
+const chordnet = (inline: boolean) => ({
+  name: 'woodshed-chordnet',
+  resolveId: (id: string) => (id === 'virtual:chordnet' ? '\0chordnet' : undefined),
+  load: (id: string) => (id === '\0chordnet' ? `export default ${JSON.stringify(inline ? readFileSync('public/models/chords.bin').toString('base64') : '')}` : undefined),
+});
+
 // `vite build --mode single` inlines everything into one HTML file
 // (handy for sharing a build as a single page).
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [react(), samples(mode === 'single'), ...(mode === 'single' ? [viteSingleFile()] : [])],
+  plugins: [react(), samples(mode === 'single'), chordnet(mode === 'single'), ...(mode === 'single' ? [viteSingleFile()] : [])],
   build: {
     outDir: mode === 'single' ? 'dist-single' : 'dist',
     chunkSizeWarningLimit: 2500,

@@ -1,5 +1,5 @@
 import subprocess, numpy as np, os
-SETS={'cl-':'clarinet','fl-':'flute','as-':'alto-sax','ts-':'tenor-sax','tp-':'trumpet','gt-':'guitar'}
+SETS={'cl-':'clarinet','fl-':'flute','as-':'alto-sax','ts-':'tenor-sax','tp-':'trumpet','gt-':'guitar','fd-':'fiddle'}
 for d in SETS.values(): os.makedirs('out/'+d,exist_ok=True)
 SR=44100
 F={n:i for i,n in enumerate(['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'])}

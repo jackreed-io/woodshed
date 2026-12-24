@@ -5,6 +5,7 @@ import { Pic } from './Pics';
 import { irealToChartText, readIReal } from '../theory/ireal';
 import { readShare, searchSongs, Shared } from '../theory/library';
 import { parseChart } from '../theory/chart';
+import { Hard, HARD_NAMES, hardness } from '../theory/ease';
 
 export interface SongEntry {
   id: string;
@@ -13,10 +14,15 @@ export interface SongEntry {
   group?: string;
   /** The melody is written out (not only the chords). */
   tune?: boolean;
+  /** 1 easy, 2 medium, 3 hard. */
+  hard?: Hard;
   christmas?: boolean;
+  fiddle?: boolean;
 }
 
 interface Props {
+  /** Put the fiddle tunes at the top (for a fiddle player). */
+  fiddler?: boolean;
   /** The songs that come with the app, and the sight-reading pieces. */
   builtIn: SongEntry[];
   currentId: string;
@@ -33,6 +39,16 @@ interface Row extends SongEntry {
   kind: 'tune' | 'mine' | 'sight';
 }
 const MOST = 150;
+/** What a song the player brought in holds, worked out once. */
+const mineInfo = new Map<string, { tune: boolean; hard: Hard }>();
+const infoOf = (s: { id: string; text: string }) => {
+  let i = mineInfo.get(s.id);
+  if (!i) {
+    const { chart } = parseChart(s.text);
+    mineInfo.set(s.id, (i = { tune: chart.melody.length > 0, hard: hardness(chart) }));
+  }
+  return i;
+};
 
 /** What a pasted text or an opened file holds. */
 type Found =
@@ -60,16 +76,29 @@ function look(text: string): Found {
   return { kind: 'ireal', name: r.name, items, simpler, empty };
 }
 
+/** One, two or three dots: how hard a song is. */
+export function HardDots({ n }: { n: Hard }) {
+  return (
+    <i className="hard" role="img" aria-label={HARD_NAMES[n]} title={HARD_NAMES[n]}>
+      {[1, 2, 3].map((k) => (
+        <b key={k} className={k <= n ? 'f' : ''} />
+      ))}
+    </i>
+  );
+}
+
 /**
  * The song shelf: every song in one list that can be searched, with stars,
  * the ones played lately, the player's own songs, and the way to bring more
  * in (an iReal Pro link or file, or another player's share code).
  */
-export function SongPicker({ builtIn, currentId, onPick, onShared, onEdit, onClose }: Props) {
+export function SongPicker({ builtIn, fiddler, currentId, onPick, onShared, onEdit, onClose }: Props) {
   const lib = useLibrary();
   const [view, setView] = useState<'list' | 'add'>('list');
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [holds, setHolds] = useState<'tune' | 'chords' | null>(null);
+  const [hard, setHard] = useState<Hard | null>(null);
   const [pasted, setPasted] = useState('');
   const [found, setFound] = useState<Found | null>(null);
   const [note, setNote] = useState('');
@@ -86,7 +115,7 @@ export function SongPicker({ builtIn, currentId, onPick, onShared, onEdit, onClo
 
   const all: Row[] = useMemo(
     () => [
-      ...lib.songs.map((s) => ({ id: s.id, title: s.title, kind: 'mine' as const })).sort((a, b) => a.title.localeCompare(b.title)),
+      ...lib.songs.map((s) => ({ id: s.id, title: s.title, kind: 'mine' as const, ...infoOf(s) })).sort((a, b) => a.title.localeCompare(b.title)),
       ...builtIn.map((s) => ({ ...s, kind: s.group ? ('sight' as const) : ('tune' as const) })),
     ],
     [lib.songs, builtIn],
@@ -101,25 +130,32 @@ export function SongPicker({ builtIn, currentId, onPick, onShared, onEdit, onClo
     else if (filter === 'mine') list = all.filter((r) => r.kind === 'mine');
     else if (filter === 'sight') list = all.filter((r) => r.kind === 'sight');
     else list = all;
+    if (holds) list = list.filter((r) => (holds === 'tune' ? r.tune || r.group : !r.tune && !r.group));
+    if (hard) list = list.filter((r) => r.hard === hard);
     return searchSongs(list, q);
-  }, [all, byId, filter, q, lib.favs, lib.recent]);
+  }, [all, byId, filter, q, holds, hard, lib.favs, lib.recent]);
 
   // With nothing typed, "All" opens with what was played lately, then the shelves in turn.
   const sections: { label: string; rows: Row[] }[] = useMemo(() => {
     if (q.trim() || filter !== 'all') return [{ label: '', rows }];
+    const easyUp = (list: Row[]) => [...list].sort((a, b) => (a.hard ?? 2) - (b.hard ?? 2));
+    const tunes = rows.filter((r) => r.kind === 'tune' && r.tune && !r.christmas && !r.fiddle);
     const recent = lib.recent
       .map((id) => byId.get(id))
-      .filter((r): r is Row => !!r)
+      .filter((r): r is Row => !!r && rows.includes(r))
       .slice(0, 4);
+    const fiddle = { label: 'Fiddle tunes', rows: easyUp(rows.filter((r) => r.fiddle)) };
     return [
       { label: 'Played lately', rows: recent },
+      ...(fiddler ? [fiddle] : []),
       { label: 'My songs', rows: rows.filter((r) => r.kind === 'mine') },
-      { label: 'Songs with the tune', rows: rows.filter((r) => r.kind === 'tune' && r.tune && !r.christmas) },
-      { label: 'Christmas tunes', rows: rows.filter((r) => r.christmas) },
-      { label: 'Chords to jam on', rows: rows.filter((r) => r.kind === 'tune' && !r.tune) },
+      ...([1, 2, 3] as const).map((h) => ({ label: `With the melody · ${HARD_NAMES[h].toLowerCase()}`, rows: tunes.filter((r) => r.hard === h) })),
+      ...(fiddler ? [] : [fiddle]),
+      { label: 'Christmas tunes', rows: easyUp(rows.filter((r) => r.christmas)) },
+      { label: 'Chords only, to jam on', rows: easyUp(rows.filter((r) => r.kind === 'tune' && !r.tune)) },
       { label: 'Sight-reading', rows: rows.filter((r) => r.kind === 'sight') },
     ].filter((s) => s.rows.length);
-  }, [rows, q, filter, lib.recent, byId]);
+  }, [rows, q, filter, lib.recent, byId, fiddler]);
 
   const total = sections.reduce((n, s) => n + s.rows.length, 0);
   let left = MOST;
@@ -189,6 +225,31 @@ export function SongPicker({ builtIn, currentId, onPick, onShared, onEdit, onClo
                 </button>
               ))}
             </div>
+            {filter !== 'sight' && (
+              <div className="lib-kinds">
+                <div className="lib-seg" role="group" aria-label="Melody or chords">
+                  {(
+                    [
+                      ['tune', 'Melody', 'tune', 'Songs with the real melody written out'],
+                      ['chords', 'Chords only', 'chart', 'Songs with chords and no melody'],
+                    ] as const
+                  ).map(([id, name, pic, why]) => (
+                    <button key={id} className={holds === id ? 'on' : ''} aria-pressed={holds === id} title={why} onClick={() => setHolds(holds === id ? null : id)}>
+                      <Pic name={pic} />
+                      {name}
+                    </button>
+                  ))}
+                </div>
+                <div className="lib-seg" role="group" aria-label="How hard">
+                  {([1, 2, 3] as const).map((h) => (
+                    <button key={h} className={hard === h ? 'on' : ''} aria-pressed={hard === h} onClick={() => setHard(hard === h ? null : h)}>
+                      <HardDots n={h} />
+                      {HARD_NAMES[h]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {note && <p className="lib-note" role="status">{note}</p>}
             <div className="lib-list">
               {sections.map((sec) => {
@@ -207,8 +268,10 @@ export function SongPicker({ builtIn, currentId, onPick, onShared, onEdit, onClo
                             onClose();
                           }}
                         >
+                          {!r.group && <Pic name={r.tune ? 'tune' : 'chart'} title={r.tune ? 'With the melody' : 'Chords only'} />}
                           <b>{r.title}</b>
                           {(r.kind === 'mine' || r.group) && <small>{r.kind === 'mine' ? 'My song' : r.group}</small>}
+                          {r.hard && !r.group && <HardDots n={r.hard} />}
                         </button>
                         {r.kind === 'mine' && filter === 'mine' && (
                           <button
@@ -241,6 +304,8 @@ export function SongPicker({ builtIn, currentId, onPick, onShared, onEdit, onClo
                 <p className="lib-empty">
                   {q.trim()
                     ? `Nothing called “${q.trim()}” here.`
+                    : holds || hard
+                      ? 'No songs like that here.'
                     : filter === 'fav'
                       ? 'No stars yet. Tap ☆ beside a song to keep it here.'
                       : filter === 'recent'

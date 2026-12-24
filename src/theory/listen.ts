@@ -30,6 +30,8 @@ export interface ListenAnalysis {
   parts?: Record<string, number[][]>;
   /** Which separated stem the lead line was taken from, when it isn't the voice. */
   leadStem?: string;
+  /** How far the recording sits from A = 440, in hundredths of a half step, when it is enough to hear. */
+  cents?: number;
 }
 
 /** The separated stem (audio part) a transcribed part comes from. */
@@ -73,6 +75,7 @@ export function readAnalysis(raw: unknown): ListenAnalysis | null {
     melody: Array.isArray(d.melody) ? d.melody : [],
     parts: d.parts && typeof d.parts === 'object' ? d.parts : undefined,
     leadStem: d.leadStem,
+    cents: typeof d.cents === 'number' ? d.cents : undefined,
   };
 }
 
@@ -208,4 +211,59 @@ export function octaveInto(midis: number[], low: number, high: number): number {
   const median = sorted[Math.floor(sorted.length / 2)];
   const k = Math.round(((low + high) / 2 - median) / 12);
   return k === 0 ? 0 : k * 12;
+}
+
+// ── Putting the count right ──────────────────────────────────────────
+// The chords found in a recording can be right while the count is off. These put it right by hand.
+
+type Span = { startBeat: number; endBeat: number };
+const respan = <T extends Span>(spans: T[], to: (beat: number) => number, last: number): T[] =>
+  spans
+    .map((s) => ({ ...s, startBeat: Math.max(0, to(s.startBeat)), endBeat: Math.min(last, to(s.endBeat)) }))
+    .filter((s) => s.endBeat > s.startBeat);
+const wrap = (n: number, by: number) => ((n % by) + by) % by;
+
+/** Make another beat the one: `by` beats later (or earlier, below zero). */
+export const moveOne = (a: ListenAnalysis, by: number): ListenAnalysis => ({ ...a, firstDownbeat: wrap(a.firstDownbeat + by, a.beatsPerBar) });
+
+/** Count another number of beats in each bar. */
+export const countIn = (a: ListenAnalysis, beatsPerBar: number): ListenAnalysis => ({ ...a, beatsPerBar, firstDownbeat: wrap(a.firstDownbeat, beatsPerBar) });
+
+/** Twice as many beats: for a fast song that was counted in half. */
+export function twiceTheBeats(a: ListenAnalysis): ListenAnalysis {
+  const beats = a.beats.flatMap((b, i) => (i + 1 < a.beats.length ? [b, (b + a.beats[i + 1]) / 2] : [b]));
+  const to = (b: number) => (b >= a.beats.length ? beats.length : b * 2);
+  return { ...a, beats, tempo: a.tempo * 2, chords: respan(a.chords, to, beats.length), keys: respan(a.keys, to, beats.length), firstDownbeat: wrap(a.firstDownbeat * 2, a.beatsPerBar) };
+}
+
+/** Half as many beats, keeping the one: for a slow song that was counted double. */
+export function halfTheBeats(a: ListenAnalysis): ListenAnalysis {
+  const odd = a.firstDownbeat % 2;
+  const beats = a.beats.filter((_, i) => i % 2 === odd);
+  if (beats.length < 4) return a;
+  const to = (b: number) => (b >= a.beats.length ? beats.length : Math.round((b - odd) / 2 + 1e-9));
+  return { ...a, beats, tempo: a.tempo / 2, chords: respan(a.chords, to, beats.length), keys: respan(a.keys, to, beats.length), firstDownbeat: wrap((a.firstDownbeat - odd) / 2, a.beatsPerBar) };
+}
+
+/** Move every beat half a beat later: for a count that landed on the "and". */
+export function onTheAnd(a: ListenAnalysis): ListenAnalysis {
+  const n = a.beats.length;
+  return { ...a, beats: a.beats.map((b, i) => b + ((a.beats[i + 1] ?? 2 * b - a.beats[i - 1]) - b) / 2).filter((b, i) => i < n - 1 || b < a.duration) };
+}
+
+/** The recording's chords as an ordinary chart, for the band to play in any key at any tempo. */
+export function chartOf(a: ListenAnalysis): string {
+  const key = a.keys.reduce((x, k) => (k.endBeat - k.startBeat > x.endBeat - x.startBeat ? k : x));
+  const cells = barsOf(a)
+    .filter((b) => b.length === a.beatsPerBar)
+    .map((b) => {
+      const at = b.map((i) => a.chords[spanAt(a.chords, i)]?.symbol ?? 'N').map((s) => (s === 'N' ? 'N.C.' : s));
+      if (at.every((s) => s === at[0])) return at[0];
+      return at.map((s, i) => (i && s === at[i - 1] ? '.' : s)).join(' ');
+    });
+  while (cells.length > 1 && cells[0] === 'N.C.') cells.shift();
+  while (cells.length > 1 && cells[cells.length - 1] === 'N.C.') cells.pop();
+  const rows: string[] = [];
+  for (let i = 0; i < cells.length; i += 4) rows.push(`| ${cells.slice(i, i + 4).join(' | ')} |`);
+  return [`title: ${a.title.replace(/\s+/g, ' ')}`, `key: ${key.tonic}${key.mode === 'minor' ? 'm' : ''}`, `time: ${a.beatsPerBar}/4`, `tempo: ${Math.min(320, Math.max(30, Math.round(a.tempo)))}`, 'style: straight', ...rows].join('\n');
 }
