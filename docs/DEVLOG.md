@@ -14,7 +14,7 @@ Torn Sheet and Concert Bill, laid over the working app so every screen can be tr
 Everything below came from Jack tapping through the preview on a call. Still the preview only.
 
 - **Reading:** *Moving* or a still *Page*; switches for the line, for notes that light up, for names, and for the melody (with its volume). Take hold of the music and drag it, even while it plays.
-- **Drills:** pictures with filters; 15 patterns (3rds up, turned round and woven, 4ths, 6ths, 7th chords, half-step approaches, enclosures) over 27 scales and arpeggios. A big Play on the drill, *Next drill*, and playlists: five ready-made, or your own.
+- **Drills:** pictures with filters; 15 patterns (3rds up, turned round and woven, 4ths, 6ths, 7th chords, half-step approaches, enclosures) over 29 scales and arpeggios. A big Play on the drill, *Next drill*, and playlists: five ready-made, or your own.
 - **Drums by genre:** 42 grooves in 14 genres (`src/audio/grooves.ts`, written like drum charts). Tempo is in the Band menu too, and a slider runs from Computer to Human.
 - **Paper by default, Night on every screen.** Each play screen says where you are. Menu is top right, Exit top left.
 - **With friends** opens with two players. Horns see the 3rd, 5th and 7th; guitar sees chord shapes; the rest is under *More to show*. A minus removes a player.
