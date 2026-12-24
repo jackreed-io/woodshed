@@ -22,6 +22,9 @@ Everything below came from Jack tapping through the preview on a call. Still the
 - **Recordings** says plainly that playing along with YouTube is in the works.
 - Gone: the welcome guide. Fixed: Stop could land on the wrong bar; the torn edge covered buttons.
 
+- **Audit, same evening:** every screen checked at four sizes, paper and night. Fixed: on an upright iPad *Night* covered *Jam*, the reading tools took three rows and *Next drill* covered the tempo; on a phone held sideways *Menu* dropped to a second row.
+
+![Reading on an upright iPad](screenshots/look2-ipad-upright.png)
 ![A drill playlist](screenshots/look2-playlist.png)
 ![Picking a scale](screenshots/look2-drills-menu.png)
 ![Drums by genre](screenshots/look2-genres.png)
