@@ -21,6 +21,7 @@ import { KIND_LABELS, PieceKind } from '../theory/sightread';
 import { NightViewPanel } from './NightViewPanel';
 import { JobKey } from './JobKey';
 import { useRoadDrag } from './roadDrag';
+import { ModeButton } from './ModeButton';
 import { PausedLoop } from './PausedLoop';
 import { LearnPieces, useLearnMarks } from './LearnPieces';
 import { learnSteps, nextStep, stepOfLoop, LearnStep } from '../theory/learn';
@@ -112,6 +113,9 @@ interface Props {
   onJam: (patch: Partial<JamSettings>) => void;
   onRegister: (id: string) => void;
   onView: (v: HighwayView) => void;
+  /** Sheet music: the line that moves along, and notes that light up. */
+  marks: { line: boolean; light: boolean };
+  onMarks: (m: { line: boolean; light: boolean }) => void;
   onExit: () => void;
   /** Song, key, tempo, loop and reharmonise controls, shown in a panel. */
   songMenu?: ReactNode;
@@ -1045,6 +1049,9 @@ export function NightJam(p: Props) {
   return (
     <div className="night">
       <div className="night-bar">
+        <button className="night-btn night-exit" onClick={p.onExit} aria-label="Exit">
+          ‹<span className="nb-label"> Exit</span>
+        </button>
         <button className={`night-play${p.playing ? ' on' : ''}`} onClick={p.onTogglePlay} aria-label={p.playing ? 'Pause' : 'Play'} title={p.playing ? 'Pause: carry on from this bar' : 'Play'}>
           {p.playing ? '❚❚' : '▶'}
         </button>
@@ -1060,9 +1067,6 @@ export function NightJam(p: Props) {
             +
           </button>
         </div>
-        <button className={`night-btn night-menu-btn${menu ? ' on' : ''}`} onClick={() => setMenu((m) => (m ? null : 'practice'))} aria-expanded={!!menu} title="Everything else: what to practise, pieces, song, band, how it looks">
-          ☰ Menu
-        </button>
         {p.onReads && own && (
           <button className="night-btn night-reads" onClick={() => switchReads(p.reads === 'c' ? 'bb' : 'c')} title={`Tap to read ${p.reads === 'c' ? `${own} parts` : 'concert pitch, in C'}`}>
             <span className="nb-label">Reads </span>
@@ -1075,11 +1079,13 @@ export function NightJam(p: Props) {
           </span>
         )}
         <span className="night-title">
+          <b>{sess && sess.at !== null ? (sess.routine === 'warmup' ? 'Warm-up' : 'Today’s session') : play === 'echo' ? 'Echo' : sightPiece ? 'Sight-reading' : chart.title.startsWith('Changes lab') ? 'Chord swaps' : 'Jam'}</b>{' '}
           {chart.title.replace('Changes lab', 'Chord swaps')}
           {def.transposingLabel ? ` · written ${def.transposingLabel}` : shift ? ' · read in C' : ''}
         </span>
-        <button className="night-btn night-exit" onClick={p.onExit} aria-label="Exit">
-          ✕<span className="nb-label"> Exit</span>
+        <ModeButton />
+        <button className={`night-btn night-menu-btn${menu ? ' on' : ''}`} onClick={() => setMenu((m) => (m ? null : 'practice'))} aria-expanded={!!menu} title="Everything else: what to practise, pieces, song, band, how it looks">
+          ☰ Menu
         </button>
       </div>
 
@@ -1253,8 +1259,18 @@ export function NightJam(p: Props) {
           <canvas ref={canvas} className="night-canvas" style={sheet ? { display: 'none' } : undefined} />
         {!p.playing && p.countIn === null && p.loopChart && !menu && <PausedLoop>{p.loopChart}</PausedLoop>}
           {sheet && (
+            <div className="sheet-marks" role="group" aria-label="Help on the music">
+              <button className={p.marks.line ? 'on' : ''} aria-pressed={p.marks.line} onClick={() => p.onMarks({ ...p.marks, line: !p.marks.line })}>
+                Moving line
+              </button>
+              <button className={p.marks.light ? 'on' : ''} aria-pressed={p.marks.light} onClick={() => p.onMarks({ ...p.marks, light: !p.marks.light })}>
+                Notes light up
+              </button>
+            </div>
+          )}
+          {sheet && (
             <div className="night-sheet">
-              <SheetMusic chart={chart} line={sheetLine} def={def} names={view.marks === 'names' || view.marks === 'both'} active={sheetAt.note} bar={Math.min(sheetAt.bar, chart.bars.length - 1)} follow="top" lineCursor scale={vw < 700 ? 0.82 : 1.5} onPickBar={p.onPickBar ?? (() => undefined)} />
+              <SheetMusic chart={chart} line={sheetLine} def={def} names={view.marks === 'names' || view.marks === 'both'} active={sheetAt.note} bar={Math.min(sheetAt.bar, chart.bars.length - 1)} follow="top" lineCursor marks={p.marks.line} light={p.marks.light} scale={vw < 700 ? 0.82 : 1.5} onPickBar={p.onPickBar ?? (() => undefined)} />
             </div>
           )}
           {menu && <NightMenu tabs={menuTabs} tab={menu} onTab={(t) => {

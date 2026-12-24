@@ -1,6 +1,6 @@
 import { Chart } from '../theory/chart';
 import { KeyCentres } from '../theory/keycentres';
-import { Key, keyShort, pretty } from '../theory/keys';
+import { Key, keyLabel, keyShort, pretty } from '../theory/keys';
 
 interface Props {
   chart: Chart;
@@ -17,9 +17,11 @@ interface Props {
   numerals?: boolean;
   /** How to name a key (e.g. moved into a B♭ instrument's reading). */
   keyName?: (key: Key) => string;
+  /** The key's full name, for the label where the tune moves into it. */
+  keyFull?: (key: Key) => string;
 }
 
-export function ChartGrid({ chart, display, bar, span, beatInBar, playing, onSelect, keys, numerals, keyName = keyShort }: Props) {
+export function ChartGrid({ chart, display, bar, span, beatInBar, playing, onSelect, keys, numerals, keyName = keyShort, keyFull = keyLabel }: Props) {
   return (
     <div className={`chart-grid${keys ? ' keyed' : ''}${keys && numerals ? ' numbered' : ''}`} style={{ ['--cols' as string]: Math.min(4, chart.bars.length) }}>
       {chart.bars.map((b, i) => {
@@ -40,12 +42,12 @@ export function ChartGrid({ chart, display, bar, span, beatInBar, playing, onSel
                     style={{ flexGrow: s.beats, ...(centre ? { ['--kc' as string]: `var(--kc-${centre.slot % 7})` } : {}) }}
                     onClick={() => onSelect(i, j)}
                   >
+                    {centre && k!.enters && <span className="kc-enters">{keyFull(centre.key)}</span>}
                     <span className="sym">{s.symbol ? pretty(display(s.symbol, i)) : <span className="nc">N.C.</span>}</span>
                     {keys && numerals && (
                       <span className="kc-num">
                         {centre ? (
                           <>
-                            {k!.enters && <b>{keyName(centre.key)} </b>}
                             {k!.numeral}
                           </>
                         ) : (

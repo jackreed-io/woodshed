@@ -2,13 +2,14 @@ import { press } from '../look';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { FingerStrip, PanelNotes, panelNotes } from './FingerStrip';
 import { hasFingering } from './PartFingering';
-import { Help, HELPS, JamPart, partDef, partOf, PARTS } from '../instruments/parts';
+import { Help, HELPS, helpsFor, JamPart, partDef, partOf, PARTS, Sees, usualHelps } from '../instruments/parts';
 import { Chart } from '../theory/chart';
-import { fitTones, JamChord, jamChords, jobOf, neckSpots, placeOnNeck } from '../theory/jam';
+import { fitTones, gripChoices, gripFret, JamChord, jamChords, jobOf, nearestGrip, neckSpots, placeOnNeck } from '../theory/jam';
 import { mod12, pretty, keySignature } from '../theory/keys';
 import { Note } from 'tonal';
-import { drawFretRoad, FretEvent, FretNote } from './fretRoad';
+import { drawFretRoad, FretEvent, FretNote, ShapeSlot } from './fretRoad';
 import { chordColor, HighwayEvent, RoadNote } from './highway';
+import { ModeButton } from './ModeButton';
 import { MenuGroup, MenuTab, NightMenu } from './NightMenu';
 import { Pick } from './Pick';
 import { More, Pic, PicName, Tile, Tiles } from './Pics';
@@ -45,7 +46,7 @@ const LOOKAHEAD = 12;
 const PLAYER_HUES = [262, 40, 160, 330];
 
 const PART_PIC: Record<string, PicName> = { clarinet: 'clarinet', 'clarinet-c': 'clarinet', flute: 'flute', violin: 'violin', 'alto-sax': 'sax', 'tenor-sax': 'sax', trumpet: 'trumpet', keys: 'keysinst', guitar: 'guitar', bass: 'bassguitar' };
-const HELP_PIC: Record<Help, PicName> = { roots: 'm-root', fifths: 'm-rootFifth', chord: 'm-arpeggio', scale: 'm-scale' };
+const HELP_PIC: Record<Help, PicName> = { roots: 'm-root', fifths: 'm-rootFifth', guide: 'm-357', shapes: 'g-shells', chord: 'm-arpeggio', scale: 'm-scale' };
 
 /** One player's road, for one time round the tune: what to show over each chord. */
 function buildRoad(chart: Chart, part: JamPart, help: Help, show: 'fits' | 'tune') {
@@ -53,6 +54,7 @@ function buildRoad(chart: Chart, part: JamPart, help: Help, show: 'fits' | 'tune
   const keys: HighwayEvent[] = [];
   const frets: FretEvent[] = [];
   const strings = part.strings ?? [];
+  const shapes: ShapeSlot[] = [];
   const tuning = strings.map((m) => pretty(Note.pitchClass(Note.fromMidi(m))));
   if (show === 'tune' && chart.melody.length) {
     // the tune, in this player's key, moved by octaves into a comfortable range for the instrument
@@ -76,10 +78,20 @@ function buildRoad(chart: Chart, part: JamPart, help: Help, show: 'fits' | 'tune
       } else keys.push({ key: `n${k}`, start: n.start, end: n.start + n.beats, label: null, plan: { symbol: c.symbol, chord: c.chord, voicing: { notes: [{ midi: m, spec: job.spec, degree: job.degree, name: job.name }] }, bass: null } });
     });
     const ms = written.map((m) => m + shift);
-    return { chords, keys, frets, tuning, low: Math.min(part.low, Math.min(...ms) - 2), high: Math.max(part.high, Math.max(...ms) + 2) };
+    return { chords, keys, frets, shapes, tuning, low: Math.min(part.low, Math.min(...ms) - 2), high: Math.max(part.high, Math.max(...ms) + 2) };
   }
+  let hand = 3;
   chords.forEach((c, i) => {
-    const tones = fitTones(c.chord, c.key).filter((t) => (help === 'roots' ? t.spec === '1' && !t.soft : help === 'fifths' ? (t.spec === '1' || t.spec === '5') && !t.soft : help === 'chord' ? !t.soft : true));
+    if (help === 'shapes' && strings.length >= 6) {
+      // one shape to hold for each chord, the nearest to the last
+      const g = nearestGrip(gripChoices(c.chord, 'shells', strings, 12), hand);
+      if (g) hand = gripFret(g);
+      const notes: FretNote[] = (g?.notes ?? []).map((v) => ({ string: v.string, fret: v.fret, spec: v.spec, degree: v.degree, name: jobOf(c.chord, c.key, v.midi).name }));
+      frets.push({ key: `${i}`, start: c.start, end: c.start + c.beats, symbol: c.symbol, rootPc: c.chord.rootPc, label: c.symbol, box: null, notes });
+      shapes.push({ start: c.start, end: c.start + c.beats, rootPc: c.chord.rootPc, symbol: c.symbol, grips: g ? [{ title: 'Hold this', best: true, notes }] : [] });
+      return;
+    }
+    const tones = fitTones(c.chord, c.key).filter((t) => (help === 'roots' ? t.spec === '1' && !t.soft : help === 'fifths' ? (t.spec === '1' || t.spec === '5') && !t.soft : help === 'guide' ? ['3', '5', '6', '7'].includes(t.spec) && !t.soft : help === 'chord' ? !t.soft : true));
     const key = `${i}`;
     if (part.kind === 'fret') {
       // open position: frets 0–4, where a classically trained player is likeliest to start
@@ -96,7 +108,7 @@ function buildRoad(chart: Chart, part: JamPart, help: Help, show: 'fits' | 'tune
       keys.push({ key, start: c.start, end: c.start + c.beats, plan: { symbol: c.symbol, chord: c.chord, voicing: { notes: hard }, bass: null }, soft });
     }
   });
-  return { chords, keys, frets, tuning, low: part.low, high: part.high };
+  return { chords, keys, frets, shapes, tuning, low: part.low, high: part.high };
 }
 
 /**
@@ -148,7 +160,7 @@ export function JamRoom(p: Props) {
         if (r.part.kind === 'fret') {
           const events: FretEvent[] = [];
           for (let k = pass; k * s.total < beat + LOOKAHEAD; k++) for (const e of r.frets) events.push({ ...e, key: `${k}:${e.key}`, start: e.start + k * s.total, end: e.end + k * s.total });
-          drawFretRoad(ctx, W, H, { now: beat, events, beatsPerBar: s.bpb, tuning: r.tuning, maxFret: 12, lookahead: LOOKAHEAD, marks: 'names', colour: 'job', chordNames: 'road', layout: 'neck' });
+          drawFretRoad(ctx, W, H, { now: beat, events, beatsPerBar: s.bpb, tuning: r.tuning, maxFret: 12, lookahead: LOOKAHEAD, marks: 'names', colour: 'job', chordNames: 'road', layout: 'neck', shapeTrack: r.shapes.length ? [pass, pass + 1].flatMap((k) => r.shapes.map((x) => ({ ...x, start: x.start + k * s.total, end: x.end + k * s.total }))) : undefined });
         } else {
           const events: HighwayEvent[] = [];
           for (let k = pass; k * s.total < beat + LOOKAHEAD; k++) for (const e of r.keys) events.push({ ...e, key: `${k}:${e.key}`, start: e.start + k * s.total, end: e.end + k * s.total });
@@ -171,7 +183,10 @@ export function JamRoom(p: Props) {
   const setCount = (n: number) => {
     const extra = ['guitar', 'flute', 'bass', 'violin'];
     const out = p.players.slice(0, n);
-    while (out.length < n) out.push({ part: extra[out.length] ?? 'keys', help: 'chord', notes: 'staff', show: 'fits' });
+    while (out.length < n) {
+      const part = extra[out.length] ?? 'keys';
+      out.push({ part, help: usualHelps(partOf(part))[0], notes: 'staff', show: 'fits' });
+    }
     p.onPlayers(out);
   };
   const fullScreen = () => {
@@ -180,17 +195,35 @@ export function JamRoom(p: Props) {
     else el.requestFullscreen?.().catch(() => undefined);
   };
 
+  const drop = (i: number) => {
+    p.onPlayers(p.players.filter((_, k) => k !== i));
+    setWho((w) => Math.max(0, w > i || w === p.players.length - 1 ? w - 1 : w));
+  };
+  const minus = (i: number, name: string) =>
+    p.players.length > 1 && (
+      <button className="jr-minus" onClick={() => drop(i)} aria-label={`Remove ${name}`} title={`Remove ${name}`}>
+        −
+      </button>
+    );
   const at = Math.min(who, p.players.length - 1);
   const pl = p.players[at];
   const plPart = partOf(pl.part);
+  const usual: Sees[] = usualHelps(plPart);
+  const sees: Tile[] = [
+    ...helpsFor(plPart).map((h): Tile => ({ id: h.id, label: h.id === 'fifths' ? 'Root + 5th' : h.label, pic: HELP_PIC[h.id], on: pl.show !== 'tune' && pl.help === h.id, onClick: () => setPlayer(at, { show: 'fits', help: h.id }), title: h.hint })),
+    { id: 'tune', label: 'The tune', pic: 'tune' as const, on: pl.show === 'tune', disabled: !p.chart.melody.length, onClick: () => setPlayer(at, { show: 'tune' }), title: p.chart.melody.length ? "The written tune in this player's key, to read" : 'This song has no written tune' },
+  ].sort((a, b) => (usual.indexOf(a.id as Sees) + 9) % 9 - (usual.indexOf(b.id as Sees) + 9) % 9);
   const players = (
     <>
       <div className="jr-picks" role="group" aria-label="Players">
         {p.players.map((x, i) => (
-          <button key={i} className={i === at ? 'on' : ''} aria-pressed={i === at} onClick={() => setWho(i)}>
-            <Pic name={PART_PIC[x.part] ?? 'song'} />
-            <span>{partOf(x.part).name.replace(/ \(.*\)/, '')}</span>
-          </button>
+          <div key={i} className={`jr-pick${i === at ? ' at' : ''}`}>
+            <button className={i === at ? 'on' : ''} aria-pressed={i === at} onClick={() => setWho(i)}>
+              <Pic name={PART_PIC[x.part] ?? 'song'} />
+              <span>{partOf(x.part).name.replace(/ \(.*\)/, '')}</span>
+            </button>
+            {minus(i, partOf(x.part).name)}
+          </div>
         ))}
         {p.players.length < 4 && (
           <button
@@ -206,7 +239,7 @@ export function JamRoom(p: Props) {
         )}
       </div>
       <MenuGroup label="Instrument">
-        <Pick value={pl.part} onChange={(e) => setPlayer(at, { part: e.target.value })} aria-label={`Player ${at + 1} instrument`}>
+        <Pick value={pl.part} onChange={(e) => setPlayer(at, { part: e.target.value, show: 'fits', help: usualHelps(partOf(e.target.value))[0] })} aria-label={`Player ${at + 1} instrument`}>
           {PARTS.map((x) => (
             <option key={x.id} value={x.id}>
               {x.name}
@@ -214,25 +247,12 @@ export function JamRoom(p: Props) {
             </option>
           ))}
         </Pick>
-        {p.players.length > 1 && (
-          <button
-            onClick={() => {
-              p.onPlayers(p.players.filter((_, i) => i !== at));
-              setWho(Math.max(0, at - 1));
-            }}
-          >
-            Remove
-          </button>
-        )}
       </MenuGroup>
       <MenuGroup label="What they see">
-        <Tiles
-          label="What they see"
-          items={[
-            ...HELPS.map((h): Tile => ({ id: h.id, label: h.id === 'fifths' ? 'Root + 5th' : h.label, pic: HELP_PIC[h.id], on: pl.show !== 'tune' && pl.help === h.id, onClick: () => setPlayer(at, { show: 'fits', help: h.id }), title: h.hint })),
-            { id: 'tune', label: 'The tune', pic: 'tune' as const, on: pl.show === 'tune', disabled: !p.chart.melody.length, onClick: () => setPlayer(at, { show: 'tune' }), title: p.chart.melody.length ? "The written tune in this player's key, to read" : 'This song has no written tune' },
-          ]}
-        />
+        <Tiles label="What they see" items={sees.filter((x) => usual.includes(x.id as Sees) || x.on)} />
+        <More label="More to show">
+          <Tiles label="More to show" items={sees.filter((x) => !usual.includes(x.id as Sees) && !x.on)} />
+        </More>
       </MenuGroup>
       {(plPart.kind === 'line' || hasFingering(plPart)) && (
         <Tiles
@@ -260,6 +280,9 @@ export function JamRoom(p: Props) {
   return (
     <div className="night jam-room">
       <div className="night-bar">
+        <button className="night-btn night-exit" onClick={p.onExit} aria-label="Exit">
+          ‹<span className="nb-label"> Exit</span>
+        </button>
         <button className={`night-play${p.playing ? ' on' : ''}`} onClick={p.onTogglePlay} aria-label={p.playing ? 'Pause' : 'Play'}>
           {p.playing ? '❚❚' : '▶'}
         </button>
@@ -275,18 +298,16 @@ export function JamRoom(p: Props) {
             +
           </button>
         </div>
-        <button className={`night-btn night-menu-btn${menu ? ' on' : ''}`} onClick={() => setMenu((m) => (m ? null : 'players'))}>
-          ☰ Menu
-        </button>
         <button className="night-btn" onClick={fullScreen} title="Full screen, for the TV">
           ⛶<span className="nb-label"> Full screen</span>
         </button>
         <span className="night-title">
-          Jam Room · {p.chart.title}
+          <b>With friends</b> {p.chart.title}
           {p.countIn !== null && p.countIn > 0 ? ` · ${p.countIn}` : ''}
         </span>
-        <button className="night-btn night-exit" onClick={p.onExit} aria-label="Exit">
-          ✕<span className="nb-label"> Exit</span>
+        <ModeButton />
+        <button className={`night-btn night-menu-btn${menu ? ' on' : ''}`} onClick={() => setMenu((m) => (m ? null : 'players'))}>
+          ☰ Menu
         </button>
       </div>
       <div className={`jr-grid jr-${p.players.length}`}>
@@ -311,6 +332,7 @@ export function JamRoom(p: Props) {
                   {next && cur && <small>then {next.symbol}</small>}
                 </span>
               </header>
+              {minus(i, r.part.name)}
               <div className="jr-body">
                 {pl.fingers !== false && hasFingering(r.part) && <FingerStrip part={r.part} notes={now.notes[i]} tune={pl.show === 'tune' && p.chart.melody.length > 0} />}
                 <canvas

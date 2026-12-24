@@ -126,7 +126,9 @@ body:has(.app.stage) .look-switch { display: none; }
 
 /* ═════════ 1 · Torn Sheet ═════════ */
 :root[data-look='torn'] { --radius: 18px; --disp: 'Besley', Georgia, serif; }
-:root[data-look='torn'] :is(.brand h1, .plan h2, .doors-wrap h2, .door b, .panel h2, .now-symbol, .next-symbol, .song-open-title, .song-go b, .gc-title, .jam-steps-title, .jam-step b, .welcome h1, .ic-strip b, .pop-sheet h2, .lib-head, .coach h2, .feel-head b, .bar-chord .sym, .nh-chord, .nh-next, .jr-now b, .jf-name b, .lt-head h2) { font-family: var(--disp); font-weight: 800; letter-spacing: 0; }
+:root[data-look='torn'] :is(.brand h1, .plan h2, .doors-wrap h2, .door b, .panel h2, .song-open-title, .song-go b, .gc-title, .jam-steps-title, .jam-step b, .welcome h1, .ic-strip b, .pop-sheet h2, .lib-head, .coach h2, .feel-head b, .lt-head h2) { font-family: var(--disp); font-weight: 900; letter-spacing: -0.005em; }
+/* anything read while playing keeps the plain letters, bold */
+:root[data-look='torn'] :is(.now-symbol, .next-symbol, .bar-chord .sym, .nh-chord, .nh-next, .jr-now b, .jf-name b) { font-weight: 800; }
 :root[data-look='torn'] .brand .logo { display: none; }
 :root[data-look='torn'] .brand h1 { font-size: 26px; }
 :root[data-look='torn'] .inst-switch { border-radius: 24px; }
@@ -168,7 +170,7 @@ body:has(.app.stage) .look-switch { display: none; }
   :root[data-look='torn'] .plan-steps { grid-area: 1 / 2 / 3; grid-template-columns: 1fr; align-self: center; }
   :root[data-look='torn'] .plan-go { grid-area: 2 / 1; align-self: start; width: auto; justify-self: start; padding: 0 34px; }
   :root[data-look='torn'] .plan > .nm-more { grid-area: 3 / 1 / 4 / 3; margin-top: 16px; }
-  :root[data-look='torn'] .plan > .nm-more:not([open]) { width: 230px; }
+  :root[data-look='torn'] .plan > .nm-more:not([open]) { width: max-content; min-width: 230px; } :root[data-look='torn'] .plan > .nm-more > summary { gap: 18px; }
 }
 @media (min-width: 701px) and (max-width: 960px) {
   :root[data-look='torn'] .plan { grid-template-columns: minmax(150px, 1fr) minmax(250px, 300px) 170px; column-gap: 18px; padding-left: 22px; }
@@ -357,7 +359,7 @@ body:has(.app.stage) .look-switch { display: none; }
 @media (min-width: 981px) { :root[data-look='bill'] .plan:has(> .nm-more[open])::before { height: calc(100% - 348px); } :root[data-look='bill'] .plan:has(> .nm-more[open]) .plan-go { top: 412px; } }
 :root[data-look='torn'] .song-panel .tool:not(.on) { background: #fdf8ea; }
 :root[data-look='torn'] .song-panel .tool-body { padding: 14px; border-radius: 14px; background: var(--p-paper) 0 0 / 380px; }
-:root:is([data-look='torn'], [data-look='bill']) .chart-grid .bar-chord :not(.sym) { color: #4a4334 !important; opacity: 1; }
+:root:is([data-look='torn'], [data-look='bill']) .chart-grid .bar-chord .kc-num { color: #3a3428; }
 
 :root:is([data-look='torn'], [data-look='bill']) .stage.app .now .btn { background: rgba(20, 22, 42, 0.1); border: 0; color: #14162a; }
 :root:is([data-look='torn'], [data-look='bill']) .stage .lane-gutter rect:first-child { fill: #f3e9d2; }
@@ -375,3 +377,114 @@ body:has(.app.stage) .look-switch { display: none; }
   :root:is([data-look='torn'], [data-look='bill']) .song-panel .song-open-title { flex: 1 1 100%; white-space: normal; line-height: 1.05; }
 }
 @media (min-width: 701px) { :root[data-look='torn'] .plan.course { padding-top: 104px; } :root[data-look='torn'] .plan.course h2 { font-size: 30px; } }
+
+/* bolder, bigger titles and darker small print */
+:root[data-look='torn'] :is(.panel, .pop-sheet, .lib, .modal, .coach, .fold-section, .feel, .night-menu, .jam-step, .today-main) { --muted: #453e30; }
+:root[data-look='torn'] :is(.panel:not(.plan):not(.song-panel), .coach, .pop-sheet, .lib) { background: linear-gradient(rgba(255, 252, 243, 0.55), rgba(255, 252, 243, 0.55)), var(--p-paper) 0 0 / 380px; }
+:root[data-look='torn'] .plan-step small { color: #453e30; font-size: 15px; } :root[data-look='torn'] .plan-step b { font-weight: 750; }
+:root[data-look='torn'] .door small { font-weight: 650; font-size: 14px; }
+:root[data-look='torn'] .bar-chord .sym { font-size: 19px; }
+@media (min-width: 701px) {
+  :root[data-look='torn'] .brand h1 { font-size: 28px; } :root[data-look='torn'] .plan:not(.course) h2 { font-size: 58px; } :root[data-look='torn'] .door b { font-size: 24px; }
+  :root[data-look='torn'] .doors-wrap h2 { font-size: 24px; } :root[data-look='torn'] .panel:not(.plan) h2 { font-size: 24px; } :root[data-look='torn'] .song-panel .song-open-title { font-size: 28px; }
+  :root[data-look='torn'] .song-go b { font-size: 26px; } :root[data-look='torn'] .gc-title { font-size: 31px; } :root[data-look='torn'] .jam-step b { font-size: 18px; } :root[data-look='torn'] .jam-steps-title { font-size: 21px; }
+}
+
+:root[data-look='torn'] .app.stage .panel.play-panel { background: none; }
+@media (min-width: 701px) and (max-width: 960px) { :root[data-look='torn'] .door b { font-size: 19px; } :root[data-look='torn'] .door { padding-inline: 13px 8px; } :root[data-look='torn'] .door small { font-size: 13px; } }
+
+/* two buttons that go somewhere, not a switch with one side on */
+:root[data-look='torn'] .song-go .btn { color: #14162a; background: var(--t-teal) 0 -60px / 800px auto; }
+:root[data-look='torn'] .song-go .go-jam { background: var(--t-coral) 0 -60px / 800px auto; }
+:root[data-look='torn'] .song-go .btn .pic { width: 74px; height: 46px; padding: 6px 9px; background: #14162a; color: #f6efe0; border-radius: 10px; }
+:root:is([data-look='torn'], [data-look='bill']) .read-set button { color: #453e30; }
+:root:is([data-look='torn'], [data-look='bill']) .read-set button.on { color: #f7edd8; }
+:root:is([data-look='torn'], [data-look='bill']) .read-tune input { accent-color: #a93425; }
+:root:is([data-look='torn'], [data-look='bill']) .stage .sheet-paper { background: none; border: 0; }
+
+:root[data-look='bill'] :is(.kc-enters, .kc-chip, .nk-now, .nk-next) { border-radius: 0; }
+:root:is([data-look='torn'], [data-look='bill']) .night-menu .band-slide { color: #14162a; }
+
+:root[data-look='bill'] :is(.part-pick, .part-menu) { border-radius: 0; }
+:root:is([data-look='torn'], [data-look='bill']) .song-go .part-pick .pic { width: 46px; height: 29px; padding: 0; background: none; color: #14162a; }
+:root[data-look='now'] .part-menu .tile > span { color: #453e30; } :root[data-look='now'] .part-menu .tile { background: #fff; border-color: #cdbb93; color: #14162a; } :root[data-look='now'] .part-menu .tile.on { border-color: #14162a; box-shadow: inset 0 0 0 1px #14162a; }
+
+/* Torn Sheet, squared off */
+:root[data-look='torn'] .inst-switch { border-radius: 4px; }
+@media (min-width: 701px) { :root[data-look='torn'] .tabs { background: none; padding: 0; gap: 6px; border-radius: 0; } :root[data-look='torn'] .tabs .tab { border-radius: 4px; min-height: 48px; padding: 0 18px 0 13px; } :root[data-look='torn'] .tabs .tab.on { border-radius: 4px; } }
+:root[data-look='torn'] .now { border-radius: 8px; padding-left: 10px; }
+:root:is([data-look='torn'], [data-look='bill']) .drill.drill-on { background: none; border: 0; padding: 0; margin-bottom: 14px; }
+:root:is([data-look='torn'], [data-look='bill']) :is(.dr-pick, .dr-menu) { background: #fdf8ea; border-color: #b9a67c; color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .dr-chips button.on { background: #14162a; color: #f7edd8; }
+:root:is([data-look='torn'], [data-look='bill']) .dr-tiles .tile.on > span { color: #f7edd8; }
+:root:is([data-look='torn'], [data-look='bill']) .panel .dr-go .dr-play { background: #a93425; color: #fff; border: 0; }
+:root[data-look='bill'] :is(.dr-pick, .dr-menu, .dr-chips button, .dr-go .btn) { border-radius: 0; } :root[data-look='bill'] .at-practice .dr-row small { color: #14162a; } :root[data-look='bill'] .now .now-stop { background: none; border: 2px solid #14162a; border-radius: 0; }
+:root:is([data-look='torn'], [data-look='bill']) .stage .now-stop { background: rgba(20, 22, 42, 0.1); }
+
+:root:is([data-look='torn'], [data-look='bill']) .dr-steps li > button:first-child, :root:is([data-look='torn'], [data-look='bill']) .dr-name { background: #fdf8ea; border-color: #b9a67c; color: #14162a; }
+:root:is([data-look='torn'], [data-look='bill']) .dr-steps li.at > button:first-child { background: #14162a; border-color: #14162a; color: #f7edd8; }
+:root[data-look='bill'] :is(.dr-name, .dr-steps li > button:first-child) { border-radius: 0; }
+.now .steppers .btn.next-drill.next-drill { width: auto !important; min-width: max-content; padding: 0 16px; border-radius: 22px; }
+:root[data-look='torn'] .now .steppers .btn.next-drill { border-radius: 4px; }
+:root:is([data-look='torn'], [data-look='bill']) .jr-picks .jr-minus.jr-minus { flex: none; min-width: 0; min-height: 0; padding: 0; background: #c03a2b; color: #fff; border: 2px solid #fff; }
+.stage .drill.drill-on { display: none; }
+.stage .now .steppers.drills { display: flex; }
+.night-bar .night-play, .night-bar .night-menu-btn { flex: none; white-space: nowrap; }
+@media (max-width: 1100px) { .stage .now .steppers.drills .btn:first-child { display: none; } }
+@media (max-width: 700px) {
+  .at-practice .now .now-chord, .stage .now .steppers.drills { display: none; }
+  .at-practice:not(.stage) .now { gap: 8px; } .at-practice .now .steppers { margin-left: auto; } .at-practice .now .steppers .btn:first-child { display: none; }
+  .now .steppers .btn.next-drill.next-drill { padding: 0 12px; }
+  :root:is([data-look='torn'], [data-look='bill']) .night-bar .night-tempo button { width: 30px; } :root:is([data-look='torn'], [data-look='bill']) .night-bar .night-menu-btn { padding: 0 12px; }
+}
+.at-practice.stage .now :is(.now-chord, .now-next), .at-practice.stage .now .steppers .btn:first-child { display: none; }
+
+:root:is([data-look='torn'], [data-look='bill']) .genre-row button { border-color: #b9a67c; background: rgba(255, 252, 240, 0.75); color: #14162a; } :root:is([data-look='torn'], [data-look='bill']) .genre-row button.on { background: #14162a; border-color: #14162a; color: #f7edd8; }
+:root:is([data-look='torn'], [data-look='bill']) .groove-tiles .tile:not(.on) { --b-snare: #b07a10; --b-kick: #b23a26; } :root[data-look='bill'] .genre-row button { border-radius: 0; }
+
+/* ═════════ paper by day, dark by night ═════════ */
+:root[data-look='now'] .mode-btn { display: none; }
+.mode-btn { white-space: nowrap; min-height: 44px; } .top-actions { display: flex; align-items: center; gap: 10px; }
+:root:is([data-look='torn'], [data-look='bill']) .top-actions .mode-btn { background: rgba(247, 237, 216, 0.1); border: 0; color: #f7edd8; border-radius: 4px; font-weight: 700; }
+:root:is([data-look='torn'], [data-look='bill']) .night-bar .mode-btn { background: rgba(20, 22, 42, 0.09); border: 0; color: #14162a; padding: 0 14px; font-size: 14px; }
+.night-bar .night-menu-btn.night-menu-btn { margin-left: 0; } .night-bar .mode-btn { margin-left: auto; flex: none; }
+.night-title b { font-size: 19px; margin-right: 8px; color: #14162a; font-weight: 900; } :root[data-look='torn'] .night-title b { font-family: var(--disp); } :root[data-look='now'] .night-title b { color: #fff; }
+:root:is([data-look='torn'], [data-look='bill']) .night-bar .night-title { margin-left: 8px; max-width: 38vw; }
+/* the torn edge hangs down: whatever comes next keeps clear of it */
+:root[data-look='torn'] .night-bar + * { padding-top: 30px; } :root[data-look='torn'] .night-bar + .night-stage { padding-top: 0; margin-top: 14px; }
+.sheet-marks { position: absolute; left: 14px; bottom: 14px; z-index: 4; display: flex; gap: 6px; } .sheet-marks button { min-height: 42px; padding: 0 14px; border-radius: 21px; border: 1.5px solid rgba(160, 150, 255, 0.5); background: rgba(20, 22, 42, 0.85); color: #e8e6ff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; } .sheet-marks button.on { background: #6d5cff; color: #fff; }
+:root:is([data-look='torn'], [data-look='bill']) .sheet-marks button { background: #fdf8ea; border-color: #b9a67c; color: #14162a; } :root:is([data-look='torn'], [data-look='bill']) .sheet-marks button.on { background: #14162a; border-color: #14162a; color: #f7edd8; }
+
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .night { background: #f6eeda; color: #14162a; }
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .night-stage, :root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .jr-body { background: var(--p-paper) 0 0 / 380px; }
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .jam-hint, :root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .jam-side, :root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .jam-strip, :root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .night-hud, :root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .learn-strip { background: #f6eeda; border-color: #cdbb93; color: #3b3628; backdrop-filter: none; }
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .night :is(.jam-hint b, .nh-label, .nv-label, .nh-voicing, .night-legend, .jam-key, .jam-steps i, .echo-big, .jr-f-label, .jr-f small) { color: #3b3628; }
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .night .echo-call .echo-big { color: #1f6f86; } :root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .night .echo-answer .echo-big { color: #a93425; } :root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .echo-dots i { border-color: #a93425; } :root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .echo-dots i.on { background: #a93425; }
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .night :is(.jam-steps button, .jam-steps .night-seg, .nh-degrees i, .nc-steps i) { background: #fffaf0; border-color: #b9a67c; color: #14162a; }
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .night :is(.jam-steps .night-seg button) { background: none; } :root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .night :is(.jam-steps .night-seg button.on, .jam-steps button.learn-toggle.on) { background: #14162a; color: #f7edd8; }
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .night .jam-steps button { animation: none; box-shadow: none; }
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .night :is(.jam-finger svg, .jam-fing svg) { filter: none; }
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .night :is(.night-sheet, .night-top) { filter: none; background: var(--p-paper) 0 0 / 380px; }
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .night :is(.jam-finger .jf-name b, .jam-fing b, .nh-chord, .nh-next, .jr-f b) { filter: brightness(0.55) saturate(1.3); text-shadow: none; }
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .jam-fing { background: #fffaf0; } :root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .jr-panel { background: #f6eeda; border: 1px solid #cdbb93; border-top: 6px solid hsl(var(--jr-hue), 45%, 55%); }
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .jr-head { border-bottom: 1px solid #cdbb93; } :root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .jr-fingers { background: rgba(20, 22, 42, 0.05); border-color: #cdbb93; color: #14162a; }
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .paused-loop, :root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .paused-loop-open { background: #fdf8ea; border-color: #b9a67c; color: #14162a; box-shadow: 0 10px 30px rgba(20, 22, 42, 0.25); } :root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .paused-loop-tip { color: #4d4738; }
+
+/* night: the printed sheets themselves turn over */
+:root[data-mode='night']:is([data-look='torn'], [data-look='bill']) :is(.panel, .plan, .today-main, .jam-step, .lib, .modal, .feel, .pop-sheet):not(:is(.app.stage, .panel, .plan, .lib, .modal, .feel, .pop-sheet) *), :root[data-mode='night']:is([data-look='torn'], [data-look='bill']) .app.stage, :root[data-mode='night']:is([data-look='torn'], [data-look='bill']) .night-menu, :root[data-mode='night']:is([data-look='torn'], [data-look='bill']) .night-bar { filter: invert(0.92) hue-rotate(180deg) saturate(0.75); }
+:root[data-mode='night']:is([data-look='torn'], [data-look='bill']) :is(.panel, .plan, .today-main, .lib, .modal, .pop-sheet, .night-menu) img { filter: invert(1) hue-rotate(180deg); }
+@media (max-width: 700px) { .night-title b { font-size: 15px; } .mode-btn { padding: 0 12px !important; } .mode-btn .nb-label { display: none; } }
+
+:root:is([data-look='torn'], [data-look='bill']) .night-menu .sight-piece { background: rgba(255, 252, 240, 0.75); border-color: #b9a67c; color: #14162a; } :root:is([data-look='torn'], [data-look='bill']) .night-menu .sight-piece.on { background: #14162a; border-color: #14162a; color: #f7edd8; }
+:root:is([data-look='torn'], [data-look='bill']) .night-menu .sight-piece .kind { background: #e6d6b2; color: #3b3628; }
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .jr-fingers svg { filter: none; }
+:root[data-mode='night']:is([data-look='torn'], [data-look='bill']) .night-top, :root[data-mode='night']:is([data-look='torn'], [data-look='bill']) .night-sheet { filter: invert(0.92) hue-rotate(180deg) saturate(0.75); }
+/* full screen: the next drill waits in the corner, clear of the tools */
+.stage .now .steppers.drills.drills { display: flex; position: fixed; right: 18px; bottom: 16px; z-index: 5; } .stage .now .steppers.drills .btn.next-drill { min-height: 50px; background: #14162a !important; color: #f7edd8 !important; }
+.lt-soon { position: relative; display: grid; justify-items: start; gap: 14px; padding: 26px !important; } .lt-soon h3 { margin: 0; font-size: 30px; line-height: 1.15; } .lt-soon > p { margin: 0; max-width: 56ch; font-size: 17px; } .lt-soon .lt-steps { width: 100%; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+:root[data-look='torn'] .lt-soon h3 { font-family: var(--disp); font-weight: 900; }
+.lt-stamp { border: 2.5px solid #a93425; color: #a93425; border-radius: 6px; padding: 4px 12px; font-weight: 800; letter-spacing: 0.04em; transform: rotate(-2.5deg); } .lt-soon > .btn { min-height: 52px; padding: 0 24px; font-size: 17px; } :root:is([data-look='torn'], [data-look='bill']) .lt-soon > .btn { background: #a93425; color: #fff; border: 0; }
+.lt-file summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-size: 14.5px; text-decoration: underline; }
+
+@media (max-width: 700px) { .stage .now .steppers.drills.drills { display: none; } .night-bar .night-menu-btn.night-menu-btn { font-size: 0; padding: 0 13px; } .night-bar .night-menu-btn::before { content: '☰'; font-size: 20px; } .night-bar .night-title { display: none; } }
+:root[data-mode='paper']:is([data-look='torn'], [data-look='bill']) .nc-name { color: #14162a; } :root:is([data-look='torn'], [data-look='bill']) .band-link { color: #8f2c1f; font-size: 14px; }

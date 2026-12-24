@@ -11,6 +11,8 @@ export interface RoadDragOptions {
   getBeat: () => number;
   /** A drag while paused moves the music: the beat now under the play line, and `done` once let go. */
   onScrub?: (beat: number, done: boolean) => void;
+  /** A drag that begins while the band plays: pause it, then the music follows the hand. Without this, only a paused road drags. */
+  onGrab?: () => void;
   /** A tap (no drag): pause or play. */
   onTap?: () => void;
   /** A quick swipe across the way the music travels: 1 = up (onward), -1 = down (back). */
@@ -60,8 +62,12 @@ export function useRoadDrag(el: RefObject<HTMLElement | null>, o: RoadDragOption
       const dy = e.clientY - start.y;
       // a mostly-vertical move on a sideways road may be a swipe to the next piece: don't scrub it
       const vertical = s.axis === 'x' && s.onSwipe && Math.abs(dy) > 1.6 * Math.abs(dx);
-      if (!dragging && !vertical && Math.hypot(dx, dy) > 8 && !s.playing && s.onScrub) {
+      if (!dragging && !vertical && Math.hypot(dx, dy) > 8 && (!s.playing || s.onGrab) && s.onScrub) {
         dragging = true;
+        if (s.playing) {
+          start.beat = Math.max(0, s.getBeat()) + (s.axis === 'x' ? dx : -dy) / (s.ppb ?? pxPerBeat(s.axis, node.clientWidth, node.clientHeight, s.lookahead));
+          s.onGrab?.();
+        }
         try {
           node.setPointerCapture(e.pointerId);
         } catch {

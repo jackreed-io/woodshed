@@ -31,6 +31,14 @@ export function guitarShape(symbol: string, style: GripStyle = 'shells', hand = 
   return grip ? grip.notes.map((n) => n.midi).sort((a, b) => a - b) : compVoicing(chord);
 }
 
+/** The guitar on a groove's own chord hits. */
+export function guitarHit(chart: Chart, step: number, hit: { beats: number; velocity?: number } | undefined, grip: GripStyle = 'shells', hand = 8, after = 0): Strum | null {
+  if (!hit) return null;
+  const total = chart.bars.length * chart.beatsPerBar;
+  const here = locate(chart, (((step / 2 + after) % total) + total) % total);
+  return here.span.symbol ? { midis: guitarShape(here.span.symbol, grip, hand), beats: hit.beats, velocity: Math.min(0.85, (hit.velocity ?? 0.45) + 0.25) } : null;
+}
+
 /** What the guitar plays on one 8th-note step, or null for nothing. */
 export function guitarStrum(chart: Chart, style: StyleId, step: number, grip: GripStyle = 'shells', hand = 8): Strum | null {
   const stepsPerBar = chart.beatsPerBar * 2;

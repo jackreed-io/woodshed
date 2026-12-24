@@ -37,6 +37,19 @@ export interface KeyCentres {
   bars: SpanKey[][];
 }
 
+/** The key at a chord, and the next one the tune moves to (going round at the end), counted in bars from here. */
+export function keyAhead(keys: KeyCentres, bar: number, span: number): { now: number | null; next: number | null; inBars: number } {
+  let now: number | null = null;
+  for (let b = bar; b >= 0 && now === null; b--) for (let s = b === bar ? span : (keys.bars[b]?.length ?? 0) - 1; s >= 0 && now === null; s--) now = keys.bars[b]?.[s]?.centre ?? null;
+  const n = keys.bars.length;
+  for (let d = 0; d < n; d++) {
+    const b = (bar + d) % n;
+    const row = keys.bars[b];
+    for (let s = d === 0 ? span + 1 : 0; s < row.length; s++) if (row[s].centre !== null && row[s].centre !== now) return { now, next: row[s].centre, inBars: d };
+  }
+  return { now, next: null, inBars: 0 };
+}
+
 export function chordQuality(c: ParsedChord): Quality {
   const iv = new Set(c.intervals);
   if (iv.has('3M')) return iv.has('7m') ? 'dom' : 'maj';

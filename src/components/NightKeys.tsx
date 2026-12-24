@@ -7,6 +7,7 @@ import { keyLabel, mod12, pretty } from '../theory/keys';
 import { LineNote, noteAt } from '../theory/melody';
 import { keyboardRange, PlannedChord, planSpan, planVoicings, VOICING_MODES, VoicingMode } from '../theory/voicingPlan';
 import { chordColor, drawHighway, HighwayEvent, HighwayView } from './highway';
+import { ModeButton } from './ModeButton';
 import { MenuGroup, MenuPage, MenuTab, NightMenu } from './NightMenu';
 import { More, Tiles } from './Pics';
 import { NightViewPanel } from './NightViewPanel';
@@ -383,6 +384,9 @@ export function NightKeys(p: Props) {
   return (
     <div className="night">
       <div className="night-bar">
+        <button className="night-btn night-exit" onClick={p.onExit} aria-label="Exit">
+          ‹<span className="nb-label"> Exit</span>
+        </button>
         <button className={`night-play${p.playing ? ' on' : ''}`} onClick={p.onTogglePlay} aria-label={p.playing ? 'Pause' : 'Play'} title={p.playing ? 'Pause: carry on from this bar' : 'Play'}>
           {p.playing ? '❚❚' : '▶'}
         </button>
@@ -409,12 +413,10 @@ export function NightKeys(p: Props) {
             {score.streak > 1 ? ` · ${score.streak} in a row` : ''}
           </span>
         )}
+        <span className="night-title"><b>{chart.title.startsWith('Changes lab') ? 'Chord swaps' : 'Jam'}</b> {chart.title.replace('Changes lab', 'Chord swaps')}</span>
+        <ModeButton />
         <button className={`night-btn night-menu-btn${menu ? ' on' : ''}`} onClick={() => setMenu((m) => (m ? null : 'practice'))} aria-expanded={!!menu} title="Everything else: voicings, the tune, song, band, how it looks">
           ☰ Menu
-        </button>
-        <span className="night-title">{chart.title.replace('Changes lab', 'Chord swaps')}</span>
-        <button className="night-btn night-exit" onClick={p.onExit} aria-label="Exit">
-          ✕<span className="nb-label"> Exit</span>
         </button>
       </div>
 

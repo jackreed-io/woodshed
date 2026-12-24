@@ -18,6 +18,8 @@ import { PickInstrument } from './components/PickInstrument';
 import { ReadingLane } from './components/ReadingLane';
 import { ShareSheet, SongEntry, SongPicker } from './components/SongPicker';
 import { Pic, PicName, Tile, Tiles } from './components/Pics';
+import { drillLists, setDrillLists, useDrillLists } from './state/drillListStore';
+import { drillOf, listNow, neighbour } from './theory/drillList';
 import { importSongs, library, playedSong, starSong, useLibrary } from './state/libraryStore';
 import { readShare, shareCode, Shared } from './theory/library';
 import { LoopChart } from './components/LoopChart';
@@ -25,7 +27,6 @@ import { ChangesMenu } from './components/ChangesMenu';
 import { TodayStrip } from './components/Today';
 import { Door, Doors } from './components/Home';
 import { Logo } from './components/Logo';
-import { Coach } from './components/Coach';
 import { practiceActive } from './state/practiceStore';
 import { dayKey, practiceLabel } from './theory/practiceLog';
 import { BandMenu } from './components/BandMenu';
@@ -34,11 +35,13 @@ import { ScaleWarmup } from './components/ScaleWarmup';
 import { echoLine } from './theory/echo';
 import { buildSession, dayNumber, Routine, routineSteps } from './theory/session';
 import { jazzUp, JazzLevel } from './theory/jazzup';
-import { guitarStrum } from './audio/guitarComp';
+import { grooveById } from './audio/grooves';
+import { guitarHit, guitarStrum } from './audio/guitarComp';
 import { handSpan } from './theory/jam';
 import { CompFn, NightKeys } from './components/NightKeys';
 import { SubId, reharmoniseSome, reharmLevel } from './theory/subs';
 import { nearestShift, sliceChart, transposeChart } from './theory/arrange';
+import { ModeButton } from './components/ModeButton';
 import { InstrumentPanel } from './components/InstrumentPanel';
 import { Player } from './components/Player';
 import { PRESETS } from './data/presets';
@@ -49,8 +52,8 @@ import { writtenContext } from './instruments/transpose';
 import { locate, nextChange, parseChart, StyleId } from './theory/chart';
 import { buildExercise, LINE_KINDS, LineKind } from './theory/exercises';
 import { parseChord } from './theory/chords';
-import { buildDrill, MATERIALS } from './theory/drills';
-import { coursePlan, courseTitle, COURSE_DAYS, Plan, PlanInput, PlanInst, PlanStep } from './theory/course';
+import { buildDrill, DrillOptions, MATERIALS } from './theory/drills';
+import { courseTitle, COURSE_DAYS, Plan, PlanInput, PlanInst, PlanStep } from './theory/course';
 import { DRILL_TARGET, Item, Ref, refId } from './theory/progress';
 import { courseDone, levelOf, nextPlan, pathOf, rate, setPath, stepDone, todaysPlan, useProgress } from './state/progressStore';
 import { askFeel } from './components/FeelCard';
@@ -59,7 +62,7 @@ import { pianoFingering } from './theory/fingering';
 import { LineNote, noteAt, octaveShift, placeLine } from './theory/melody';
 import { soundingReach } from './instruments/ranges';
 import { Key, keyLabel, keyShort, mod12, pretty, tonicFor, transposeKey } from './theory/keys';
-import { keyCentres } from './theory/keycentres';
+import { keyAhead, keyCentres } from './theory/keycentres';
 import { buildToneSet, LayerId, LAYERS, Role, ROLE_LABELS } from './theory/layers';
 import { Settings, useSettings, DEFAULT_SETTINGS } from './state/settings';
 import { deleteSong, getSong, ListenSong } from './state/listenStore';
@@ -112,6 +115,7 @@ export function App() {
   const songKeys = useMemo(() => (settings.keyColours && !settings.isDrill ? keyCentres(parsed.chart) : null), [parsed.chart, settings.keyColours, settings.isDrill]);
   const tempo = settings.tempo ?? chart.tempo;
   const style: StyleId = settings.style ?? chart.style;
+  const groove = settings.style ? grooveById(settings.groove) : undefined;
 
   const [playing, setPlaying] = useState(false);
   const [pos, setPos] = useState<Position>({ bar: 0, span: 0, beatInBar: 0, countIn: null });
@@ -226,8 +230,10 @@ export function App() {
     line: nightKeys && !chart.melody.length ? [] : nightKeys || jamTune ? nightLine : jamEcho ? echoCalls : bandLine,
     comp: nightKeys ? (step) => nightComp.current?.(step) ?? null : null,
     // guitar players hear the chords on a guitar: the shape that is lit in Jam, root-3rd-7th shapes elsewhere
-    guitar: lead.id === 'guitar' ? (step) => guitarStrum(chart, style, step, night ? settings.night.jam.grip : 'shells', night ? guitarHand : 8) : null,
+    groove,
+    guitar: lead.id === 'guitar' ? (step, ev, between) => (groove?.beat && chart.beatsPerBar === 4) || between ? guitarHit(chart, step, ev.chord, night ? settings.night.jam.grip : 'shells', night ? guitarHand : 8, between ? 0.25 : 0) : guitarStrum(chart, style, step, night ? settings.night.jam.grip : 'shells', night ? guitarHand : 8) : null,
     levels: settings.levels,
+    human: settings.human,
   });
   const live = useRef<BandState>(bandState());
   live.current = bandState();
@@ -247,13 +253,16 @@ export function App() {
   eachStep.current = (step) => {
     const steps = chart.bars.length * chart.beatsPerBar * 2;
     if (step < 0 || steps <= 0) return;
-    const times = running ? running.plan.steps[running.i].times : settings.choruses;
+    const list = !running && !settings.session && settings.isDrill && settings.tab === 'practice' ? listNow(drillLists()) : undefined;
+    const listTimes = list ? drillLists().rounds : 0;
+    const times = running ? running.plan.steps[running.i].times : listTimes || settings.choruses;
     if (times > 0 && step === times * steps) {
       // the downbeat that was just played is the last note: a clean ending
       bandRef.current?.stop();
       setPlaying(false);
       if (running) window.setTimeout(() => runNext.current(), 0);
       else if (settings.session) window.setTimeout(() => sessionNext.current(), 0);
+      else if (listTimes) window.setTimeout(() => drillDone.current(), 0);
       return;
     }
     // One eighth-note before the top, so the band's next bar is already in the new key and tempo.
@@ -273,6 +282,8 @@ export function App() {
   };
 
   const sessionNext = useRef<() => void>(() => undefined);
+  const drillDone = useRef<() => void>(() => undefined);
+  useDrillLists();
   /** The changes lab's last substitution played, so a plain round in between doesn't lose the place. */
   const lastLabSub = useRef<string | undefined>(undefined);
   const bandRef = useRef<Band | null>(null);
@@ -357,6 +368,12 @@ export function App() {
     band.stop();
     setPlaying(false);
     setPos({ bar: 0, span: 0, beatInBar: 0, countIn: null });
+  };
+
+  /** Take hold of the music while it plays: the band pauses and the music follows the hand. */
+  const grab = () => {
+    band.stop();
+    setPlaying(false);
   };
 
   const selectSpan = (bar: number, span: number) => {
@@ -475,8 +492,35 @@ export function App() {
   const startDrill = () =>
     update({ songText: settings.isDrill ? settings.songText : settings.chartText, chartText: drillText, tempo: null, style: null, barOneAt: 0, isDrill: true, lineKind: 'melody', source: 'band' });
 
+  /** On to another drill: the next in the playlist, or with none on, the next pattern (then the next scale). Playing carries on. */
+  const goDrill = (to: 1 | -1 | { at: number }, play = playing) => {
+    const s = drillLists();
+    const list = listNow(s);
+    // the chart goes in with the drill, so your tempo stays
+    const load = (drill: DrillOptions) => update({ drill, chartText: buildDrill(drill, drillInstrument), tempo });
+    band.stop();
+    setPlaying(false);
+    setPos({ bar: 0, span: 0, beatInBar: 0, countIn: null });
+    if (list) {
+      const n = list.items.length;
+      const at = typeof to === 'number' ? (s.at + to + n) % n : to.at;
+      setDrillLists({ ...s, at });
+      load(drillOf(list.items[at], settings.drill));
+    } else load(neighbour(settings.drill, typeof to === 'number' ? to : 1));
+    if (play) setStartTick((t) => t + 1);
+  };
+  /** The drills left in the playlist play one after another; the last one ends it. */
+  drillDone.current = () => {
+    const s = drillLists();
+    const list = listNow(s);
+    if (list && s.at < list.items.length - 1) goDrill(1, true);
+    else if (list) goDrill({ at: 0 }, false);
+  };
+
   // ── Navigation ───────────────────────────────────────────────────────
   const [picking, setPicking] = useState(false);
+  /** The drop-down under Read it: which part to read. */
+  const [partOpen, setPartOpen] = useState(false);
   const goTab = (tab: Settings['tab']) => {
     band.stop();
     setPlaying(false);
@@ -530,6 +574,7 @@ export function App() {
   };
   /** Read the song: engraved notes across the whole screen. */
   const startReading = () => {
+    (document.activeElement as HTMLElement | null)?.blur?.();
     enterStage();
     setStartTick((t) => t + 1);
   };
@@ -943,14 +988,22 @@ export function App() {
   const nightBand = (
     <BandMenu
       guitar={lead.id === 'guitar'}
-      style={style}
+      groove={groove?.id ?? style}
       own={parsed.chart.style}
       chosen={settings.style !== null}
-      onStyle={(s) => update({ style: s })}
+      onGroove={(x) => update(x ? { style: x.feel, groove: x.id } : { style: null, groove: null })}
+      tempo={tempo}
+      ownTempo={parsed.chart.tempo}
+      onTempo={(t) => update({ tempo: t })}
       jazz={jazz}
       onJazz={(level) => update({ jazz: level })}
       mix={settings.mix}
-      onMix={(mix) => update({ mix })}
+      onMix={(mix) => update({ mix, ...(mix.melody && !settings.levels.lead ? { levels: { ...settings.levels, lead: 0.6 } } : {}) })}
+      lead={{ name: lead.short.toLowerCase(), pic: INST_PIC[lead.id] ?? 'tune' }}
+      leadLevel={settings.levels.lead}
+      onLeadLevel={(v) => update({ mix: { ...settings.mix, melody: v > 0 }, levels: { ...settings.levels, lead: v } })}
+      human={settings.human}
+      onHuman={(human) => update({ human })}
     />
   );
 
@@ -1020,6 +1073,8 @@ export function App() {
           onRegister={(reg) => onRegister(lead.id, reg)}
           onView={(view) => update({ night: { ...settings.night, view } })}
           onExit={leaveNight}
+          marks={{ line: settings.pageLine, light: settings.lightNotes }}
+          onMarks={(m) => update({ pageLine: m.line, lightNotes: m.light })}
           onStop={stopPlay}
           songMenu={nightSong}
           bandMenu={nightBand}
@@ -1080,12 +1135,15 @@ export function App() {
   // one-line summaries for the folded sections of Play along
   /** A key as the chart on screen names it (moved into the instrument's reading when the chart shows written chords). */
   const shownKeyOf = (key: Key) => (showWritten && transposer ? transposeKey(key, transposer.transpose) : key);
+  const ahead = chartKeys ? keyAhead(chartKeys, safeBar, safeSpan) : null;
+  const keyNow = ahead && ahead.now !== null ? chartKeys!.centres[ahead.now] : null;
+  const keyNext = ahead && ahead.next !== null ? chartKeys!.centres[ahead.next] : null;
   const keysSummary = !settings.keyColours ? (
     'colours off'
   ) : chartKeys && chartKeys.centres.length ? (
     <span className="kc-legend">
       {chartKeys.centres.map((c) => (
-        <span key={c.slot} className="kc-chip" style={{ ['--kc' as string]: `var(--kc-${c.slot % 7})` }}>
+        <span key={c.slot} className={`kc-chip${ahead?.now !== null && ahead?.now !== undefined && chartKeys.centres[ahead.now] === c ? ' at' : ''}`} style={{ ['--kc' as string]: `var(--kc-${c.slot % 7})` }}>
           {keyLabel(shownKeyOf(c.key))}
           {c.home && chartKeys.centres.length > 1 ? ' (home)' : ''}
         </span>
@@ -1099,84 +1157,99 @@ export function App() {
   /** The three pictures under the song: each opens its own settings, one at a time. */
   const tools: { id: 'song' | 'band' | 'chart'; label: string; pic: PicName; now: string }[] = [
     { id: 'song', label: 'Key + loop', pic: 'keyloop', now: `${keyShort(shownKey)} · ${looping && settings.loop ? `bars ${Math.min(...settings.loop) + 1}–${Math.max(...settings.loop) + 1}` : 'all'}` },
-    { id: 'band', label: 'Band', pic: 'band', now: style.charAt(0).toUpperCase() + style.slice(1) },
+    { id: 'band', label: 'Band', pic: 'band', now: (groove ?? grooveById(style))?.label ?? style },
     { id: 'chart', label: 'Chart', pic: 'chart', now: transposer ? (showWritten ? `For ${transposer.short.toLowerCase()}` : 'Concert') : settings.keyColours ? 'Key colours' : 'Plain' },
   ];
 
   const partView = settings.partView === 'sheet' || settings.partView === 'both' ? settings.partView : 'lane';
   // full screen shows everything where there is room; a phone keeps to what the player chose
   const roomy = stage && size.w > 700 && size.h > size.w; // an iPad held upright: the scrolling music, and the page under it
-  const showLane = partView !== 'sheet';
-  const showSheet = roomy || partView === 'sheet' || (partView === 'both' && !stage);
+  const pageView = stage && settings.readView === 'page';
+  const tuneOn = settings.mix.melody && settings.levels.lead > 0;
+  const showLane = stage ? !pageView : partView !== 'sheet';
+  const showSheet = stage ? pageView || roomy : partView !== 'lane';
   const partBits = [isPiano ? (settings.hands === 'right' ? 'right hand' : settings.hands === 'left' ? 'left hand' : 'both hands') : null, isPiano && settings.pianoFingers ? 'finger numbers' : null, lead.view === 'wind' && settings.laneFingerings ? 'fingering under every note' : null, lead.transpose % 12 !== 0 && settings.concertGhost ? 'concert pitch faded' : null].filter(Boolean);
   const partSummary = [partView === 'sheet' ? 'sheet music' : partView === 'both' ? 'moving staff and sheet music' : 'moving staff', ...partBits].join(' · ');
 
+  const partPic = (id: Settings['lineKind']) => (({ melody: 'tune', arpeggio: 'run', scale: 'scale', guide: 'm-guide' }) as Record<string, PicName>)[id] ?? 'run';
+  const partName = LINE_KINDS.find((k) => k.id === lineKind)?.label ?? 'Melody';
   const laneAndSheet = (
     <section className="panel play-panel">
       <div className="panel-head">
-        <h2>{tab === 'practice' ? 'Your drill' : 'Play your part'}</h2>
-        {stage && showLane && (
+        <h2>{tab === 'practice' ? 'Your drill' : `Your part: ${partName.toLowerCase()}`}</h2>
+        {stage && (
           <div className="read-tools">
+            <div className="read-set" role="group" aria-label="How the music is shown">
+              <button className={pageView ? '' : 'on'} aria-pressed={!pageView} title="The music comes towards you" onClick={() => update({ readView: 'move' })}>
+                <Pic name="l-staff" />
+                <span>Moving</span>
+              </button>
+              <button className={pageView ? 'on' : ''} aria-pressed={pageView} title="The whole chart, like a page on a stand" onClick={() => update({ readView: 'page' })}>
+                <Pic name="read-page" />
+                <span>Page</span>
+              </button>
+                <button className={settings.pageLine ? 'on' : ''} aria-pressed={settings.pageLine} title="A line that moves along the page with the band. Off: plain sheet music" onClick={() => update({ pageLine: !settings.pageLine })}>
+                  <Pic name="read-line" />
+                  <span>Line</span>
+                </button>
+              <button className={settings.lightNotes ? 'on' : ''} aria-pressed={settings.lightNotes} title="Each note lights up as it is played" onClick={() => update({ lightNotes: !settings.lightNotes })}>
+                <Pic name="read-light" />
+                <span>Light up</span>
+              </button>
+            </div>
             <div className="read-set" role="group" aria-label="How much help the notes give">
               {(
                 [
                   ['names', 'Names', 'Every note named and coloured by its job in the chord'],
-                  ['colour', 'Colours', 'The same music without the names: read the note, the colour is a hint'],
-                  ['plain', 'Just notes', 'Plain printed music'],
+                  ['colour', 'Colors', 'The same music without the names: read the note, the colour is a hint'],
+                  ['plain', 'Plain', 'Plain printed music'],
                 ] as const
               ).map(([id, name, why]) => (
-                <button key={id} className={readHelp === id ? 'on' : ''} aria-pressed={readHelp === id} aria-label={name} title={why} onClick={() => pickHelp(id)}>
+                <button key={id} className={readHelp === id ? 'on' : ''} aria-pressed={readHelp === id} title={why} onClick={() => pickHelp(id)}>
                   <Pic name={`read-${id}`} />
+                  <span>{name}</span>
                 </button>
               ))}
-            </div>
-            {lead.view === 'wind' && (
-              <div className="read-set">
-                <button className={settings.laneFingerings ? 'on' : ''} aria-pressed={settings.laneFingerings} aria-label="Fingerings under the notes" title="Fingerings under the notes" onClick={() => update({ laneFingerings: !settings.laneFingerings })}>
+              {lead.view === 'wind' && !pageView && (
+                <button className={settings.laneFingerings ? 'on' : ''} aria-pressed={settings.laneFingerings} title="Fingerings under the notes" onClick={() => update({ laneFingerings: !settings.laneFingerings })}>
                   <Pic name="fingering" />
+                  <span>Fingers</span>
                 </button>
-              </div>
-            )}
-            <div className="read-set" role="group" aria-label="How much music shows">
-              <button className="read-size small" aria-label="More music" title="Smaller notes, more music" disabled={settings.readMore >= 2} onClick={() => update({ readMore: Math.min(2, Math.round((settings.readMore + 0.2) * 10) / 10) })}>
-                ♪
+              )}
+            </div>
+            <div className="read-set" role="group" aria-label="How big the music is">
+              <button className="read-size small" title="Smaller notes, more music" disabled={settings.readMore >= 2} onClick={() => update({ readMore: Math.min(2, Math.round((settings.readMore + 0.2) * 10) / 10) })}>
+                <i aria-hidden="true">♪</i>
+                <span>Smaller</span>
               </button>
-              <button className="read-size big" aria-label="Bigger notes" title="Bigger notes" disabled={settings.readMore <= 0.6} onClick={() => update({ readMore: Math.max(0.6, Math.round((settings.readMore - 0.2) * 10) / 10) })}>
-                ♪
+              <button className="read-size big" title="Bigger notes" disabled={settings.readMore <= 0.6} onClick={() => update({ readMore: Math.max(0.6, Math.round((settings.readMore - 0.2) * 10) / 10) })}>
+                <i aria-hidden="true">♪</i>
+                <span>Bigger</span>
               </button>
+            </div>
+            <div className="read-set read-tune">
+              <button className={tuneOn ? 'on' : ''} aria-pressed={tuneOn} title={tuneOn ? 'The band plays your line with you. Tap to play it alone' : 'Hear your line with the band'} onClick={() => update({ mix: { ...settings.mix, melody: !tuneOn }, levels: { ...settings.levels, lead: settings.levels.lead || 0.6 } })}>
+                <Pic name="tune" />
+                <span>{tuneOn ? 'Melody' : 'Melody off'}</span>
+              </button>
+              <input type="range" aria-label="Melody volume" min={0} max={1.5} step={0.05} value={tuneOn ? settings.levels.lead : 0} onChange={(e) => update({ mix: { ...settings.mix, melody: Number(e.target.value) > 0 }, levels: { ...settings.levels, lead: Number(e.target.value) } })} />
             </div>
           </div>
         )}
+        {stage && <ModeButton />}
         <button className="btn stage-btn" onClick={stage ? leaveStage : enterStage} title="Space bar plays and stops">
           {stage ? <>✕<span className="nb-label"> Exit</span></> : <>⛶<span className="nb-label"> Full screen</span></>}
         </button>
       </div>
-      {tab === 'practice' && <DrillBar options={settings.drill} def={lead} active={settings.isDrill} onChange={(drill) => update({ drill: { ...drill, start: undefined } })} onStart={startDrill} />}
-      {tab === 'play' && !stage && (
-        <Tiles
-          label="What the lane shows"
-          cols={4}
-          items={LINE_KINDS.map(
-            (k): Tile => ({
-              id: k.id,
-              label: k.label,
-              pic: ({ melody: 'tune', arpeggio: 'run', scale: 'scale', guide: 'm-guide' } as Record<string, PicName>)[k.id] ?? 'run',
-              on: lineKind === k.id,
-              disabled: k.id === 'melody' && !hasMelody,
-              title: k.id === 'melody' && !hasMelody ? 'This song has no melody yet: add one in the editor or import MusicXML.' : k.hint,
-              onClick: () => update({ lineKind: k.id }),
-            }),
-          )}
-        />
-      )}
+      {tab === 'practice' && <DrillBar options={settings.drill} def={lead} playing={playing} onChange={(drill) => update({ drill: { ...drill, start: undefined } })} onPlay={() => (settings.isDrill || startDrill(), void togglePlay())} onGo={goDrill} onFull={() => (settings.isDrill || startDrill(), startReading())} />}
       {showLane && stage && (
       <div className="paper lane-paper">
-        <ReadingLane chart={chart} line={laneLine} def={lead} clef={hands === 'left' ? 'bass' : undefined} fingers={laneFingers} getBeat={getBeat} onNote={setLineIdx} help={readHelp} fingerings={settings.laneFingerings} more={settings.readMore} playing={playing} onTap={() => void togglePlay()} onScrub={scrubTo} />
+        <ReadingLane chart={chart} line={laneLine} def={lead} clef={hands === 'left' ? 'bass' : undefined} fingers={laneFingers} getBeat={getBeat} onNote={setLineIdx} help={readHelp} fingerings={settings.laneFingerings} more={settings.readMore} light={settings.lightNotes} mark={settings.pageLine} playing={playing} onTap={() => void togglePlay()} onScrub={scrubTo} onGrab={grab} />
       </div>
       )}
       {showLane && !stage && (
       <div className="paper lane-paper">
-        <Player chart={chart} line={laneLine} def={lead} clef={hands === 'left' ? 'bass' : undefined} fingers={laneFingers} hand={hands === 'left' ? 'L' : 'R'} getBeat={getBeat} onNote={setLineIdx} ghost={settings.concertGhost} fingerRow={settings.laneFingerings} panelScale={settings.fingerScale} onPanelScale={onPanelScale} />
+        <Player chart={chart} line={laneLine} def={lead} clef={hands === 'left' ? 'bass' : undefined} fingers={laneFingers} hand={hands === 'left' ? 'L' : 'R'} getBeat={getBeat} onNote={setLineIdx} ghost={settings.concertGhost} fingerRow={settings.laneFingerings} panelScale={settings.fingerScale} onPanelScale={onPanelScale} drag={{ playing, onScrub: scrubTo, onGrab: grab, onTap: () => void togglePlay() }} />
       </div>
       )}
       {stage && lead.view === 'keyboard' && (
@@ -1193,7 +1266,7 @@ export function App() {
       <>
       {showLane && <h3 className="sheet-title">Sheet music</h3>}
       <div className="paper sheet-paper">
-        <SheetMusic chart={chart} line={laneLine} def={lead} clef={hands === 'left' ? 'bass' : undefined} fingers={laneFingers} lowLine={hands === 'both' ? leftLine : undefined} lowFingers={hands === 'both' ? leftFingers : undefined} active={lineIdx} bar={safeBar} follow={stage || !showLane} scale={stage ? 1.5 : 1} onPickBar={(b) => selectSpan(b, 0)} />
+        <SheetMusic chart={chart} line={laneLine} def={lead} clef={hands === 'left' ? 'bass' : undefined} fingers={laneFingers} lowLine={hands === 'both' ? leftLine : undefined} lowFingers={hands === 'both' ? leftFingers : undefined} active={lineIdx} bar={safeBar} follow={stage || !showLane} scale={stage ? (size.w > 700 ? 1.5 : 1.05) / (pageView ? settings.readMore : 1) : 1} names={pageView && readHelp === 'names'} plain={stage && readHelp === 'plain'} marks={!pageView || settings.pageLine} light={settings.lightNotes} getBeat={pageView ? getBeat : undefined} onNote={pageView ? setLineIdx : undefined} onPickBar={(b) => selectSpan(b, 0)} />
       </div>
       </>
       )}
@@ -1246,6 +1319,7 @@ export function App() {
           <h1>Woodshed</h1>
         </div>
         <div className="top-actions">
+        <ModeButton />
         <button className="inst-switch" onClick={() => setPicking(true)} title="Change instrument">
           <Pic name={INST_PIC[lead.id] ?? 'jam'} />
           <small>Playing</small>
@@ -1267,8 +1341,11 @@ export function App() {
 
       {showTransport && (
         <div className="now">
-          <button className={`play${playing ? ' playing' : ''}`} onClick={togglePlay} aria-label={playing ? 'Stop' : 'Play'}>
-            {playing ? '■' : '▶'}
+          <button className={`play${playing ? ' playing' : ''}`} onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'}>
+            {playing ? '❚❚' : '▶'}
+          </button>
+          <button className="now-stop" onClick={stopPlay} aria-label="Stop and go back to the start" title="Stop and go back to the start">
+            ■
           </button>
           <div className="now-chord">
             <span className="now-label">{pos.countIn !== null ? 'Count-in' : 'Now'}</span>
@@ -1278,6 +1355,19 @@ export function App() {
             <span className="now-label">Next</span>
             <span className="next-symbol">{upcoming ? (upcoming.symbol ? nowName(upcoming.symbol) : 'N.C.') : '—'}</span>
           </div>
+          {tab === 'play' && keyNow && (
+            <div className="now-key">
+              <span className="now-label">Key</span>
+              <span className="nk-now" style={{ ['--kc' as string]: `var(--kc-${keyNow.slot % 7})` }}>
+                {keyLabel(shownKeyOf(keyNow.key))}
+              </span>
+              {keyNext && ahead!.inBars <= 4 && (
+                <span className="nk-next" style={{ ['--kc' as string]: `var(--kc-${keyNext.slot % 7})` }}>
+                  {keyLabel(shownKeyOf(keyNext.key))} {ahead!.inBars === 0 ? 'next' : `in ${ahead!.inBars} bar${ahead!.inBars === 1 ? '' : 's'}`}
+                </span>
+              )}
+            </div>
+          )}
           <div className="beats" aria-hidden="true">
             {beatDots.map((i) => (
               <span key={i} className={`beat${playing && pos.countIn === null && Math.floor(pos.beatInBar) === i ? ' on' : ''}`} />
@@ -1294,13 +1384,26 @@ export function App() {
               +
             </button>
           </div>
-          <div className="steppers">
-            <button className="btn" onClick={() => step(-1)} aria-label="Previous chord">
-              ‹
-            </button>
-            <button className="btn" onClick={() => step(1)} aria-label="Next chord">
-              ›
-            </button>
+          <div className={`steppers${tab === 'practice' ? ' drills' : ''}`}>
+            {tab === 'practice' ? (
+              <>
+                <button className="btn" onClick={() => goDrill(-1)} aria-label="Previous drill" title="Previous drill">
+                  ‹
+                </button>
+                <button className="btn next-drill" onClick={() => goDrill(1)} title="On to the next drill">
+                  Next drill ›
+                </button>
+              </>
+            ) : (
+              <>
+                <button className="btn" onClick={() => step(-1)} aria-label="Previous chord">
+                  ‹
+                </button>
+                <button className="btn" onClick={() => step(1)} aria-label="Next chord">
+                  ›
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -1308,14 +1411,6 @@ export function App() {
       <main>
         {tab === 'home' && (
           <>
-            <Coach
-              onNew={() => {
-                setPath(planInput.inst, 'course');
-                startStep(coursePlan((prog.course[planInput.inst] ?? 0) + 1, planInput), 0);
-              }}
-              onPlayer={(level) => setPath(planInput.inst, 'daily', level)}
-              instrument={INSTRUMENTS[lead.id].short.toLowerCase()}
-            />
             <PlanPanel
               plan={plan}
               done={planDone}
@@ -1353,14 +1448,45 @@ export function App() {
                 </div>
               {!settings.isDrill && (
                 <div className="song-go">
+                  <div className="go-stack">
                   <button className="btn go-read" onClick={startReading} title={hasMelody ? 'The notes on a stave, across the whole screen' : 'This song has chords but no written tune: read its chord notes, across the whole screen'}>
                     <Pic name={hasMelody ? 'sight' : 'run'} />
-                    <b>{hasMelody ? 'Read it' : 'Run the chords'}</b>
+                    <b>Read it</b>
+                    <i className="go-arrow" aria-hidden="true">▶</i>
                   </button>
+                    <button className="part-pick" aria-expanded={partOpen} onClick={() => setPartOpen(!partOpen)} title="What you read: the tune, or an exercise on its chords">
+                      <Pic name={partPic(lineKind)} />
+                      <span>{partName}</span>
+                      <i aria-hidden="true">{partOpen ? '▴' : '▾'}</i>
+                    </button>
+                  </div>
                   <button className="btn go-jam" onClick={() => startJam()} title={isPiano ? 'Rich voicings coming at you on a keyboard' : 'Every note that fits each chord, coming at you'}>
                     <Pic name="jam" />
                     <b>Jam on it</b>
+                    <i className="go-arrow" aria-hidden="true">▶</i>
                   </button>
+                  {partOpen && (
+                    <div className="part-menu">
+                      <Tiles
+                        label="What you read"
+                        cols={4}
+                        items={LINE_KINDS.map(
+                          (k): Tile => ({
+                            id: k.id,
+                            label: k.label,
+                            pic: partPic(k.id),
+                            on: lineKind === k.id,
+                            disabled: k.id === 'melody' && !hasMelody,
+                            title: k.id === 'melody' && !hasMelody ? 'This song has no melody yet: add one in the editor or import MusicXML.' : k.hint,
+                            onClick: () => {
+                              update({ lineKind: k.id });
+                              setPartOpen(false);
+                            },
+                          }),
+                        )}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
               {!settings.isDrill && (
@@ -1451,7 +1577,7 @@ export function App() {
               {parsed.warnings.length > 0 && <p className="warn">{parsed.warnings[0]}</p>}
             </section>
             <section className="panel chart-panel">
-              <ChartGrid chart={chart} display={display} bar={safeBar} span={safeSpan} beatInBar={pos.beatInBar} playing={playing && pos.countIn === null} onSelect={selectSpan} keys={chartKeys} numerals={settings.keyNumerals} keyName={(k) => keyShort(shownKeyOf(k))} />
+              <ChartGrid chart={chart} display={display} bar={safeBar} span={safeSpan} beatInBar={pos.beatInBar} playing={playing && pos.countIn === null} onSelect={selectSpan} keys={chartKeys} numerals={settings.keyNumerals} keyName={(k) => keyShort(shownKeyOf(k))} keyFull={(k) => keyLabel(shownKeyOf(k))} />
               {settings.keyColours && !settings.isDrill && <div className="chart-keys">{keysSummary}</div>}
             </section>
             {laneAndSheet}
@@ -1576,7 +1702,7 @@ export function App() {
         )}
 
         {tab === 'listen' && (
-          <ListenTab
+          <ListenTab onSongs={() => goTab('play')}
             onOpen={(id) => {
               band.stop();
               void getSong(id).then((s) => s && setListening(s));

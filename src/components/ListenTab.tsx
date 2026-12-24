@@ -7,13 +7,15 @@ import { importSongs, isSongPack, keepLibrary, loadBundledRecordings } from '../
 
 interface Props {
   onOpen: (id: string) => void;
+  /** To the songs that can be played along with today. */
+  onSongs: () => void;
 }
 
 /**
  * Listen: your own recordings, with their chords, keys and notes worked out. Add a recording
  * together with its analysis file (made by Claude for now; in the app itself later).
  */
-export function ListenTab({ onOpen }: Props) {
+export function ListenTab({ onOpen, onSongs }: Props) {
   const [songs, setSongs] = useState<ListenSongInfo[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
@@ -94,21 +96,24 @@ export function ListenTab({ onOpen }: Props) {
         <div>
           <h2>Recordings</h2>
         </div>
-        <button className="lt-add" onClick={() => input.current?.click()}>
-          + Add recordings
-        </button>
+        {!!songs?.length && (
+          <button className="lt-add" onClick={() => input.current?.click()}>
+            + Add recordings
+          </button>
+        )}
         <input ref={input} type="file" multiple accept="audio/*,.mp3,.m4a,.wav,.json,.woodshed" hidden onChange={(e) => void add(e.target.files).then(() => (e.target.value = ''))} />
       </div>
       {note && <p className="lt-note">{note}</p>}
       {songs === null ? null : songs.length === 0 ? (
-        <div className="lt-empty">
+        <div className="lt-empty lt-soon">
+          <span className="lt-stamp">In the works</span>
+          <h3>Play along with any song</h3>
+          <p>We&rsquo;re working on this one, and it&rsquo;s going to take some time to get right. Here&rsquo;s where it&rsquo;s headed:</p>
           <ol className="jam-steps lt-steps">
             <li>
-              <Pic name="pack" />
-              <b>Add a recording</b>
-              <span>
-                A <code>.woodshed</code> song pack, or an audio file with its <code>.woodshed.json</code>.
-              </span>
+              <Pic name="recordings" />
+              <b>Pick a song</b>
+              <span>From YouTube, or a recording of your own.</span>
             </li>
             <li>
               <Pic name="chart" />
@@ -121,8 +126,16 @@ export function ListenTab({ onOpen }: Props) {
               <span>The tune or the bass line, on your instrument.</span>
             </li>
           </ol>
-          <p>For now the chords are worked out by sending the recording to Claude. Doing it inside the app is planned.</p>
-          <p className="lt-small">Recordings stay on this device. Nothing is uploaded.</p>
+          <button className="btn btn-primary" onClick={onSongs}>
+            ▶ Play along with a song now
+          </button>
+          <details className="lt-file">
+            <summary>I already have a Woodshed song file</summary>
+            <button className="btn" onClick={() => input.current?.click()}>
+              Open it
+            </button>
+            <p className="lt-small">It stays on this device. Nothing is uploaded.</p>
+          </details>
         </div>
       ) : (
         <div className="lt-list">

@@ -6,6 +6,7 @@ import { InstrumentId } from '../instruments/defs';
 import { StyleId } from '../theory/chart';
 import { LayerId } from '../theory/layers';
 import { LineKind } from '../theory/exercises';
+import { Help, partOf, usualHelps } from '../instruments/parts';
 import { DEFAULT_DRILL, DrillOptions } from '../theory/drills';
 import { SubId } from '../theory/subs';
 import type { Rotation } from '../theory/changes';
@@ -50,6 +51,8 @@ export interface Settings {
   /** Overrides of what the chart text says; null = follow the chart. */
   tempo: number | null;
   style: StyleId | null;
+  /** The groove chosen within a genre (audio/grooves.ts). Only counts while `style` is set, so a new song starts with its own. */
+  groove: string | null;
   layers: LayerId[];
   instruments: InstrumentId[];
   registers: Partial<Record<InstrumentId, string>>;
@@ -73,6 +76,9 @@ export interface Settings {
   /** Full screen: how much help the notes give, and how much music shows (1 = normal, higher = more). */
   readHelp: 'names' | 'colour' | 'plain';
   readMore: number;
+  /** Full screen: the music comes to you, or the whole page stands still; and whether a line follows along on the page. */
+  readView: 'move' | 'page';
+  pageLine: boolean;
   /** Drill builder choices, and whether the current chart was generated from them. */
   drill: DrillOptions;
   isDrill: boolean;
@@ -105,7 +111,9 @@ export interface Settings {
   /** Which part of the app is open. */
   tab: 'home' | 'play' | 'practice' | 'harmony' | 'jam' | 'listen';
   /** Jam Room: who is playing what, and how much help each gets. */
-  jamPlayers: { part: string; help: 'roots' | 'fifths' | 'chord' | 'scale'; notes?: 'staff' | 'boxes'; show?: 'fits' | 'tune'; fingers?: boolean }[];
+  jamPlayers: { part: string; help: Help; notes?: 'staff' | 'boxes'; show?: 'fits' | 'tune'; fingers?: boolean }[];
+  /** Which set of starting choices `jamPlayers` was saved with. */
+  jamPlayersV: number;
   /** The song chart, kept while a drill is loaded in its place. */
   songText: string;
   /** Night Keys (piano voicing highway) choices. */
@@ -122,6 +130,10 @@ export interface Settings {
   jazz: JazzLevel;
   /** Band part volumes. */
   levels: Levels;
+  /** How human the band plays: 0 like a computer, 1 loose. */
+  human: number;
+  /** Light each note as it is played. */
+  lightNotes: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -145,6 +157,8 @@ export const DEFAULT_SETTINGS: Settings = {
   concertGhost: true,
   readHelp: 'names',
   readMore: 1,
+  readView: 'move',
+  pageLine: true,
   drill: DEFAULT_DRILL,
   isDrill: false,
   laneFingerings: true,
@@ -163,11 +177,10 @@ export const DEFAULT_SETTINGS: Settings = {
   chosen: false,
   tab: 'home',
   jamPlayers: [
-    { part: 'clarinet', help: 'chord' },
-    { part: 'guitar', help: 'chord' },
-    { part: 'flute', help: 'chord' },
-    { part: 'bass', help: 'fifths' },
+    { part: 'clarinet', help: 'guide' },
+    { part: 'guitar', help: 'shapes' },
   ],
+  jamPlayersV: 2,
   songText: PRESETS[0].text,
   night: { mode: 'lush', melody: 'bars', hear: true, bass: true, view: DEFAULT_VIEW, jam: DEFAULT_JAM },
   jazz: 0,
@@ -175,6 +188,9 @@ export const DEFAULT_SETTINGS: Settings = {
   session: null,
   sessionLevel: 1,
   levels: DEFAULT_LEVELS,
+  human: 0.5,
+  groove: null,
+  lightNotes: true,
 };
 
 const STORAGE_KEY = 'woodshed.settings.v1';
@@ -185,6 +201,11 @@ function load(): Settings {
     if (!raw) return DEFAULT_SETTINGS;
     const saved = JSON.parse(raw) as Partial<Settings>;
     const tab = 'home' as const; // every visit starts by asking what you feel like playing
+    // With friends used to open with four players, all on chord tones: start again with two, each on what suits them
+    if (saved.jamPlayersV !== 2) {
+      if (saved.jamPlayers) saved.jamPlayers = saved.jamPlayers.slice(0, 2).map((x) => ({ ...x, show: 'fits' as const, help: usualHelps(partOf(x.part))[0] }));
+      saved.jamPlayersV = 2;
+    }
     return { ...DEFAULT_SETTINGS, ...saved, tab, source: 'band', mix: { ...DEFAULT_SETTINGS.mix, ...(saved.mix ?? {}) }, drill: { ...DEFAULT_DRILL, ...(saved.drill ?? {}) }, night: { ...DEFAULT_SETTINGS.night, ...(saved.night ?? {}), view: cleanView(saved.night?.view), jam: cleanJam(saved.night?.jam) }, levels: { ...DEFAULT_LEVELS, ...(saved.levels ?? {}) } };
   } catch {
     // Storage can be unavailable (private mode, sandboxed previews) — just use defaults.

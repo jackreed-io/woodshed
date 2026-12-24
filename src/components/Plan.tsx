@@ -52,7 +52,7 @@ export function PlanPanel({ plan, done, courseDays, path, level, titleOf, onStar
       <button className="btn btn-primary plan-go" onClick={() => (finished ? onMore() : onStart(at))}>
         {finished ? 'Done for today · keep going?' : at === 0 ? '▶ Start' : '▶ Carry on'}
       </button>
-      <More label="Change the plan">
+      <More label={plan.courseDay === 1 ? 'Play already? Change the plan' : 'Change the plan'}>
         <Tiles
           label="Kind of plan"
           cols={2}

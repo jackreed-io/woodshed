@@ -29,9 +29,13 @@ interface Props {
   fingers?: number[];
   /** More music (above 1) or bigger notes (below 1). */
   more: number;
+  /** Light each note as it reaches the line; and the line itself. */
+  light?: boolean;
+  mark?: boolean;
   playing: boolean;
   onTap: () => void;
   onScrub: (beat: number, done: boolean) => void;
+  onGrab: () => void;
 }
 
 // Everything is drawn in staff units: 10 between lines, 5 a step.
@@ -89,7 +93,7 @@ interface Placed {
  * whole width, with each note's name and fingering straight under it. Tap to
  * play or pause; drag it while paused to look ahead.
  */
-function ReadingLaneImpl({ chart, line, def, clef: clefOverride, getBeat, onNote, help, fingerings, fingers, more, playing, onTap, onScrub }: Props) {
+function ReadingLaneImpl({ chart, line, def, clef: clefOverride, getBeat, onNote, help, fingerings, fingers, more, light = true, mark = true, playing, onTap, onScrub, onGrab }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const scroller = useRef<SVGGElement>(null);
   const gutterEl = useRef<HTMLDivElement>(null);
@@ -190,7 +194,7 @@ function ReadingLaneImpl({ chart, line, def, clef: clefOverride, getBeat, onNote
   const nowX = gutter + 26;
   const ahead = (width - nowX) / px;
 
-  useRoadDrag(wrap, { axis: 'x', lookahead: ahead, ppb: px * zoom, playing, getBeat, onScrub, onTap });
+  useRoadDrag(wrap, { axis: 'x', lookahead: ahead, ppb: px * zoom, playing, getBeat, onScrub, onTap, onGrab });
 
   // Clef, key and time in a fixed gutter, drawn by the same engraver as the sheet music.
   useEffect(() => {
@@ -305,7 +309,7 @@ function ReadingLaneImpl({ chart, line, def, clef: clefOverride, getBeat, onNote
           const up = beam ? beam.up : note.step < 4;
           const sx = x + (up ? HEAD - 0.7 : -HEAD + 0.7);
           const tip = beam ? beam.at(sx) : y + (up ? -STEM : STEM);
-          const on = abs === b && q.note === active;
+          const on = light && abs === b && q.note === active;
           const col = inkOf(q.note);
           const ledgers = [];
           for (let s = -2; s >= note.step; s -= 2) ledgers.push(s);
@@ -361,7 +365,7 @@ function ReadingLaneImpl({ chart, line, def, clef: clefOverride, getBeat, onNote
           </g>
           <g ref={scroller}>{[...showBars].sort((a, b) => a - b).map(drawBar)}</g>
           <rect x={0} y={0} width={gutter} height={height} fill="var(--paper)" />
-          <path d={`M${nowX} ${chordH - 2}V${showNames ? nameY - 14 : top + 40 + below - 4}`} className="rl-line" />
+          {mark && <path d={`M${nowX} ${chordH - 2}V${showNames ? nameY - 14 : top + 40 + below - 4}`} className="rl-line" />}
         </svg>
         <div ref={gutterEl} className="lane-gutter" style={{ transform: `scale(${zoom})`, transformOrigin: '0 0' }} aria-hidden="true" />
       </div>

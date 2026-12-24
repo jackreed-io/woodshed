@@ -10,6 +10,7 @@ import { buildToneSet } from '../theory/layers';
 import { LineNote, noteAt } from '../theory/melody';
 import { INK } from '../theme';
 import { WindDiagram, windWords } from './WindDiagram';
+import { useRoadDrag } from './roadDrag';
 import { laneChords, laneNotes, LETTER_STEPS, staffBottom, symbolAt } from './laneNotes';
 
 interface Props {
@@ -39,6 +40,8 @@ interface Props {
   /** Piano finger numbers for each note of `line`, and which hand plays it. */
   fingers?: number[];
   hand?: 'R' | 'L';
+  /** Press and drag the music along; a tap plays or pauses. */
+  drag?: { playing: boolean; onScrub: (beat: number, done: boolean) => void; onGrab: () => void; onTap: () => void };
 }
 
 interface Drawn {
@@ -62,7 +65,7 @@ const GUTTER = 44;
  * length is its duration, scrolling right-to-left into a fixed play line.
  * Chord symbols ride above. Colours show each note's job in the chord of the moment.
  */
-function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, clef: clefOverride, fingers, hand = 'R', size = 'normal', fingerRow = false, panelScale = 1, onPanelScale }: Props) {
+function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, clef: clefOverride, fingers, hand = 'R', size = 'normal', fingerRow = false, panelScale = 1, onPanelScale, drag }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const scroller = useRef<SVGGElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
@@ -146,6 +149,8 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, clef: clefOverri
     stave.setContext(ctx).draw();
   }, [layout.height, layout.padAbove, clef, chordLane]);
 
+  useRoadDrag(wrap, { axis: 'x', lookahead: 8, ppb: px * zoom, playing: drag?.playing ?? true, getBeat, onScrub: drag?.onScrub, onTap: drag?.onTap, onGrab: drag?.onGrab });
+
   // Scroll on every animation frame without re-rendering React.
   const live = useRef({ getBeat, onNote, line, total, px, nowX, layout });
   live.current = { getBeat, onNote, line, total, px, nowX, layout };
@@ -204,7 +209,7 @@ function PlayerImpl({ chart, line, def, getBeat, onNote, ghost, clef: clefOverri
 
   return (
     <div className="player">
-      <div ref={wrap} className="lane" style={{ height: height * zoom }}>
+      <div ref={wrap} className={`lane${drag ? ' draggable' : ''}`} style={{ height: height * zoom }}>
         <svg width={outerWidth} height={height * zoom} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Scrolling play-along lane">
           {staffYs.map((y) => (
             <line key={y} x1={0} x2={width} y1={y} y2={y} stroke="#5d584c" strokeWidth="1" />

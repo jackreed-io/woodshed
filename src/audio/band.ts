@@ -1,7 +1,9 @@
+import { humanize, Player, roll } from './human';
 import * as Tone from 'tone';
 import { Chart, StyleId } from '../theory/chart';
 import { LineNote } from '../theory/melody';
-import { eventsForStep } from './patterns';
+import { Groove, grooveStep, grooveSwing } from './grooves';
+import { StepEvents } from './patterns';
 import { Strum } from './guitarComp';
 import { loadSet, SampleSet } from './samples';
 
@@ -20,6 +22,8 @@ export interface Mix {
 export interface BandState {
   chart: Chart;
   style: StyleId;
+  /** A groove from grooves.ts, in place of the plain feel. */
+  groove?: Groove;
   tempo: number;
   mix: Mix;
   countIn: boolean;
@@ -31,9 +35,11 @@ export interface BandState {
    */
   comp?: ((step: number) => { midis: number[]; beats: number } | null) | null;
   /** When set, a guitar plays the chords instead of the piano: what to strum on each 8th-note step. */
-  guitar?: ((step: number) => Strum | null) | null;
+  guitar?: ((step: number, ev: StepEvents, between: boolean) => Strum | null) | null;
   /** Volume of each part, 0–1.5 (1 = normal). */
   levels?: Levels;
+  /** 0 = plays like a computer, 1 = loose and human (see human.ts). */
+  human?: number;
 }
 
 export interface Levels {
@@ -42,13 +48,12 @@ export interface Levels {
   keys: number;
   lead: number;
 }
-export const DEFAULT_LEVELS: Levels = { drums: 1, bass: 1, keys: 1, lead: 1 };
+/** The line sits a little under the band, so the chords can be heard round it. */
+export const DEFAULT_LEVELS: Levels = { drums: 1, bass: 1, keys: 1, lead: 0.6 };
 
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 
-/** Small random variation so the band doesn't sound like a machine. */
-const human = (time: number, amount = 0.008) => time + (Math.random() - 0.5) * amount;
-const vary = (v: number, amount = 0.12) => Math.max(0.05, Math.min(1, v * (1 + (Math.random() - 0.5) * amount)));
+const loud = (v: number) => Math.max(0.05, Math.min(1, v));
 
 /**
  * The built-in backing band: a sampled grand piano (Salamander), upright bass
@@ -258,7 +263,8 @@ export class Band {
     transport.bpm.value = st.tempo;
     transport.swingSubdivision = '8n';
     const swingAt = Math.max(0.2, Math.min(0.55, 0.55 - (st.tempo - 110) / 450));
-    transport.swing = st.style === 'swing' ? swingAt : st.style === 'ballad' ? 0.4 : st.style === 'shuffle' ? 0.62 : 0;
+    const own = st.groove && st.chart.beatsPerBar === 4 ? grooveSwing(st.groove) : undefined;
+    transport.swing = own ?? (st.style === 'swing' ? swingAt : st.style === 'ballad' ? 0.4 : st.style === 'shuffle' ? 0.62 : 0);
   }
 
   /** Jump to the top of a bar while playing. */
@@ -293,6 +299,8 @@ export class Band {
   private tick(time: number) {
     const st = this.getState();
     const step = this.step++;
+    // a step already on its way to the screen when the band stops must not move the music
+    const turn = this.startTurn;
     const beatSec = 60 / st.tempo;
     const onBeat = ((step % 2) + 2) % 2 === 0;
     const stepsPerBar = st.chart.beatsPerBar * 2;
@@ -303,12 +311,16 @@ export class Band {
         if (this.has.drums) this.kit.triggerAttackRelease('Db2', 0.2, time, step === -stepsPerBar ? 0.9 : 0.65); // stick count-in
         else this.click.triggerAttackRelease(step === -stepsPerBar ? 1760 : 1320, 0.03, time);
       }
-      Tone.getDraw().schedule(() => this.onStep(step), time);
+      Tone.getDraw().schedule(() => this.startTurn === turn && this.onStep(step), time);
       return;
     }
 
-    const ev = eventsForStep(st.chart, st.style, step);
-    if (st.comp) ev.chord = st.comp(step) ?? undefined;
+    const { now: ev, more } = grooveStep(st.chart, st.groove, st.style, step);
+    const feel = st.human ?? 0.5;
+    if (st.comp) {
+      ev.chord = st.comp(step) ?? undefined;
+      if (more) more.ev.chord = undefined;
+    }
     if (this.buses && st.levels) {
       this.buses.drums.gain.value = st.levels.drums;
       this.buses.bass.gain.value = st.levels.bass;
@@ -321,14 +333,40 @@ export class Band {
       else this.click.triggerAttackRelease(downbeat ? 1760 : 1320, 0.03, time, downbeat ? 0.9 : 0.5);
     }
 
+    this.playEvents(ev, time, step, st);
+    if (more) this.playEvents(more.ev, time + more.at * beatSec, step, st, true);
+
+    if (st.mix.melody) {
+      for (const n of this.lineAt(step, st)) {
+        const offset = (n.start * 2 - Math.floor(n.start * 2 + 1e-6)) / 2;
+        const dur = Math.max(0.08, n.beats * beatSec * 0.95);
+        const played = humanize('lead', feel, step);
+        const at = Math.max(Tone.now(), time + offset * beatSec + played.dt);
+        const lead = this.leadFor(this.voice);
+        if (lead) lead.triggerAttackRelease(hz(n.midi), dur, at, loud(0.6 * played.v));
+        else this.synthLead.triggerAttackRelease(hz(n.midi), dur, at, 0.7);
+      }
+    }
+    Tone.getDraw().schedule(() => this.startTurn === turn && this.onStep(step), time);
+  }
+
+  /** Drums, bass and chords for one moment. `between` is a note in the gap after an eighth-note step. */
+  private playEvents(ev: StepEvents, time: number, step: number, st: BandState, between = false) {
+    const beatSec = 60 / st.tempo;
+    const feel = st.human ?? 0.5;
+    const by = (p: Player, vel: number): [number, number] => {
+      const { dt, v } = humanize(p, feel, step);
+      return [Math.max(Tone.now(), time + dt), loud(vel * v)];
+    };
     if (st.mix.drums) {
       if (this.has.drums) {
-        if (ev.kick) this.kit.triggerAttackRelease('C2', 0.4, human(time, 0.006), vary(ev.kick));
-        if (ev.snare) this.kit.triggerAttackRelease('D2', 0.4, human(time, 0.01), vary(ev.snare));
-        if (ev.stick) this.kit.triggerAttackRelease('Db2', 0.2, human(time, 0.006), vary(ev.stick));
-        if (ev.hat) this.kit.triggerAttackRelease('Gb2', 0.15, human(time, 0.006), vary(ev.hat));
-        if (ev.hatFoot) this.kit.triggerAttackRelease('Ab2', 0.15, human(time, 0.004), vary(ev.hatFoot));
-        if (ev.ride) this.kit.triggerAttackRelease('Eb3', 1.6, human(time, 0.004), vary(ev.ride * 0.75, 0.2));
+        if (ev.kick) this.kit.triggerAttackRelease('C2', 0.4, ...by('drum', ev.kick));
+        if (ev.snare) this.kit.triggerAttackRelease('D2', 0.4, ...by('drum', ev.snare));
+        if (ev.stick) this.kit.triggerAttackRelease('Db2', 0.2, ...by('drum', ev.stick));
+        if (ev.hat) this.kit.triggerAttackRelease('Gb2', 0.15, ...by('cymbal', ev.hat));
+        if (ev.hatOpen) this.kit.triggerAttackRelease('Bb2', 0.3, ...by('cymbal', ev.hatOpen));
+        if (ev.hatFoot) this.kit.triggerAttackRelease('Ab2', 0.15, ...by('cymbal', ev.hatFoot));
+        if (ev.ride) this.kit.triggerAttackRelease('Eb3', 1.6, ...by('cymbal', ev.ride * 0.75));
         if (ev.crash) this.kit.triggerAttackRelease('Db3', 2.5, time, ev.crash);
       } else {
         if (ev.kick) this.synthKick.triggerAttackRelease(50, 0.2, time, ev.kick);
@@ -338,35 +376,27 @@ export class Band {
 
     if (st.mix.bass && ev.bass) {
       const dur = ev.bass.beats * beatSec;
-      const vel = vary(ev.bass.velocity ?? 0.8, 0.1);
-      if (this.has.bass) this.upright.triggerAttackRelease(hz(ev.bass.midi), dur, human(time, 0.006), vel);
+      const [at, vel] = by('bass', ev.bass.velocity ?? 0.8);
+      if (this.has.bass) this.upright.triggerAttackRelease(hz(ev.bass.midi), dur, at, vel);
       else this.synthBass.triggerAttackRelease(hz(ev.bass.midi), dur, time, vel);
     }
 
     if (st.mix.keys && st.guitar && this.rhythmGuitar) {
-      const hit = st.guitar(step);
+      const hit = st.guitar(step, ev, between);
       // low string to high, as a pick crosses them
-      hit?.midis.forEach((m, i) => this.rhythmGuitar!.triggerAttackRelease(hz(m), hit.beats * beatSec, human(time, 0.004) + i * 0.018, vary(hit.velocity, 0.1)));
+      if (hit) {
+        const [at, vel] = by('keys', hit.velocity);
+        hit.midis.forEach((m, i) => this.rhythmGuitar!.triggerAttackRelease(hz(m), hit.beats * beatSec, at + i * (0.008 + roll(feel)), vel));
+      }
     } else if (st.mix.keys && ev.chord) {
       const dur = ev.chord.beats * beatSec;
       const vel = ev.chord.velocity ?? 0.45;
       if (this.has.piano) {
         // Roll the chord very slightly, bottom to top, like a hand landing on the keys.
-        [...ev.chord.midis].sort((a, b) => a - b).forEach((m, i) => this.piano.triggerAttackRelease(hz(m), dur, human(time, 0.006) + i * 0.007, vary(vel, 0.16)));
+        const [at, touch] = by('keys', vel);
+        [...ev.chord.midis].sort((a, b) => a - b).forEach((m, i) => this.piano.triggerAttackRelease(hz(m), dur, at + i * roll(feel), touch));
       } else this.synthKeys.triggerAttackRelease(ev.chord.midis.map(hz), dur, time, vel);
     }
-
-    if (st.mix.melody) {
-      for (const n of this.lineAt(step, st)) {
-        const offset = (n.start * 2 - Math.floor(n.start * 2 + 1e-6)) / 2;
-        const dur = Math.max(0.08, n.beats * beatSec * 0.95);
-        const at = time + offset * beatSec;
-        const lead = this.leadFor(this.voice);
-        if (lead) lead.triggerAttackRelease(hz(n.midi), dur, at, 0.6);
-        else this.synthLead.triggerAttackRelease(hz(n.midi), dur, at, 0.7);
-      }
-    }
-    Tone.getDraw().schedule(() => this.onStep(step), time);
   }
 
   /** Roll a chord from the bottom up, then let it ring. */

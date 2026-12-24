@@ -38,6 +38,13 @@ export const MATERIALS: Material[] = [
   { id: 'chromatic', label: 'Chromatic scale', group: 'Scales', scale: 'chromatic', chord: '', mode: 'major' },
   { id: 'wholetone', label: 'Whole-tone scale', group: 'Scales', scale: 'whole tone', chord: '7#5', mode: 'major' },
   { id: 'diminished', label: 'Diminished scale', group: 'Scales', scale: 'diminished', chord: 'dim7', mode: 'major' },
+  { id: 'harmonic', label: 'Harmonic minor scale', group: 'Scales', scale: 'harmonic minor', chord: 'mMaj7', mode: 'minor' },
+  { id: 'lydian', label: 'Lydian mode', group: 'Scales', scale: 'lydian', chord: 'maj7', mode: 'major' },
+  { id: 'phrygian', label: 'Phrygian mode', group: 'Scales', scale: 'phrygian', chord: 'm7', mode: 'minor' },
+  { id: 'locrian', label: 'Locrian mode', group: 'Scales', scale: 'locrian', chord: 'm7b5', mode: 'minor' },
+  { id: 'bebop', label: 'Bebop scale (dominant)', group: 'Scales', scale: 'bebop', chord: '7', mode: 'major' },
+  { id: 'bebop-major', label: 'Bebop scale (major)', group: 'Scales', scale: 'bebop major', chord: '6', mode: 'major' },
+  { id: 'altered', label: 'Altered scale', group: 'Scales', scale: 'altered', chord: '7#9', mode: 'major' },
   { id: 'arp-maj', label: 'Major arpeggio', group: 'Arpeggios', tones: '', chord: '', mode: 'major' },
   { id: 'arp-min', label: 'Minor arpeggio', group: 'Arpeggios', tones: 'm', chord: 'm', mode: 'minor' },
   { id: 'arp-7', label: 'Dominant 7th arpeggio', group: 'Arpeggios', tones: '7', chord: '7', mode: 'major' },
@@ -48,15 +55,69 @@ export const MATERIALS: Material[] = [
   { id: 'arp-aug', label: 'Augmented arpeggio', group: 'Arpeggios', tones: 'aug', chord: 'aug', mode: 'major' },
 ];
 
-export type PatternId = 'updown' | 'thirds' | 'groups4' | 'cells1235' | 'triads' | 'returning';
-export const PATTERNS: { id: PatternId; label: string; hint: string }[] = [
-  { id: 'updown', label: 'Straight up and down', hint: 'The plain scale or arpeggio.' },
-  { id: 'thirds', label: 'In 3rds (skip one)', hint: '1-3, 2-4, 3-5 … every other step.' },
-  { id: 'groups4', label: 'Groups of four', hint: '1234, 2345, 3456 … a classic finger-builder.' },
-  { id: 'cells1235', label: '1-2-3-5 cells', hint: 'The little jazz cell 1-2-3-5 started on each step.' },
-  { id: 'triads', label: 'Triads up the ladder', hint: '1-3-5, 2-4-6, 3-5-7 … stacked skips.' },
-  { id: 'returning', label: 'Returning notes', hint: '1-2-1, 2-3-2 … step up and come back.' },
+/** What the drill picker filters by. */
+export type MaterialKind = 'start' | 'scales' | 'modes' | 'jazz' | 'arpeggios';
+export const MATERIAL_KINDS: { id: MaterialKind; label: string }[] = [
+  { id: 'start', label: 'Start here' },
+  { id: 'scales', label: 'Scales' },
+  { id: 'modes', label: 'Modes' },
+  { id: 'jazz', label: 'Blues + jazz' },
+  { id: 'arpeggios', label: 'Arpeggios' },
 ];
+const MODES = ['dorian', 'mixolydian', 'lydian', 'phrygian', 'locrian'];
+const JAZZ = ['majpent', 'minpent', 'blues', 'bebop', 'bebop-major', 'altered', 'wholetone', 'diminished'];
+export const kindOf = (m: Material): MaterialKind => (m.group === 'Beginner' ? 'start' : m.group === 'Arpeggios' ? 'arpeggios' : MODES.includes(m.id) ? 'modes' : JAZZ.includes(m.id) ? 'jazz' : 'scales');
+/** Semitones above the tonic, the octave included: for drawing its picture. */
+export function shapeOf(m: Material): number[] {
+  const names = m.scale ? Scale.get(`C ${m.scale}`).notes : Chord.getChord(m.tones ?? '', 'C').notes;
+  const steps = [...new Set(names.map(pcOf))].sort((a, b) => a - b);
+  return m.limit ? steps.slice(0, m.limit) : [...steps, 12];
+}
+
+export type PatternId = 'updown' | 'thirds' | 'thirdsback' | 'thirdsweave' | 'fourths' | 'sixths' | 'groups3' | 'groups4' | 'cells1235' | 'triads' | 'triadsdown' | 'sevenths' | 'returning' | 'approach' | 'enclose';
+export type PatternKind = 'steps' | 'skips' | 'chords' | 'jazz';
+export const PATTERN_KINDS: { id: PatternKind; label: string }[] = [
+  { id: 'steps', label: 'Steps' },
+  { id: 'skips', label: 'Skips' },
+  { id: 'chords', label: 'Chords' },
+  { id: 'jazz', label: 'Jazz' },
+];
+export const PATTERNS: { id: PatternId; label: string; hint: string; kind: PatternKind }[] = [
+  { id: 'updown', label: 'Straight up and down', hint: 'The plain scale or arpeggio.', kind: 'steps' },
+  { id: 'returning', label: 'Returning notes', hint: '1-2-1, 2-3-2 … step up and come back.', kind: 'steps' },
+  { id: 'groups3', label: 'Groups of three', hint: '123, 234, 345 … lovely in triplets.', kind: 'steps' },
+  { id: 'groups4', label: 'Groups of four', hint: '1234, 2345, 3456 … a classic finger-builder.', kind: 'steps' },
+  { id: 'thirds', label: 'In 3rds (skip one)', hint: '1-3, 2-4, 3-5 … every other step.', kind: 'skips' },
+  { id: 'thirdsback', label: 'In 3rds, turned round', hint: '3-1, 4-2, 5-3 … each one falls while the line climbs.', kind: 'skips' },
+  { id: 'thirdsweave', label: 'In 3rds, up then down', hint: '1-3, 4-2, 3-5, 6-4 … one up, the next one down.', kind: 'skips' },
+  { id: 'fourths', label: 'In 4ths', hint: '1-4, 2-5, 3-6 … the open, modern sound.', kind: 'skips' },
+  { id: 'sixths', label: 'In 6ths', hint: '1-6, 2-7, 3-8 … big, singing leaps.', kind: 'skips' },
+  { id: 'triads', label: 'Triads up the ladder', hint: '1-3-5, 2-4-6, 3-5-7 … stacked skips.', kind: 'chords' },
+  { id: 'triadsdown', label: 'Triads from the top', hint: '5-3-1, 6-4-2 … the same chords, falling.', kind: 'chords' },
+  { id: 'sevenths', label: '7th chords up the ladder', hint: '1-3-5-7, 2-4-6-8 … every chord in the key.', kind: 'chords' },
+  { id: 'cells1235', label: '1-2-3-5 cells', hint: 'The little jazz cell 1-2-3-5 started on each step.', kind: 'jazz' },
+  { id: 'approach', label: 'Half-step approach', hint: 'Slide into every note from a half step below.', kind: 'jazz' },
+  { id: 'enclose', label: 'Enclosures', hint: 'The note above, a half step below, then the note itself. Pure bebop.', kind: 'jazz' },
+];
+/** Each pattern as ladder steps from where it starts; a half step below a note is `n - 0.5`. */
+const CELLS: Record<Exclude<PatternId, 'updown'>, number[]> = {
+  returning: [0, 1, 0],
+  groups3: [0, 1, 2],
+  groups4: [0, 1, 2, 3],
+  thirds: [0, 2],
+  thirdsback: [2, 0],
+  thirdsweave: [0, 2],
+  fourths: [0, 3],
+  sixths: [0, 5],
+  triads: [0, 2, 4],
+  triadsdown: [4, 2, 0],
+  sevenths: [0, 2, 4, 6],
+  cells1235: [0, 1, 2, 4],
+  approach: [-0.5, 0],
+  enclose: [1, -0.5, 0],
+};
+/** How many ladder steps a pattern needs above its first note. */
+export const patternWidth = (p: PatternId) => (p === 'updown' ? 0 : Math.max(...CELLS[p]));
 
 export type KeyPlan = 'one' | 'fourths' | 'halfsteps';
 export const KEY_PLANS: { id: KeyPlan; label: string }[] = [
@@ -152,31 +213,27 @@ export function drillLadder(material: Material, tonicPc: number, span: Span, ins
   return material.limit ? out.slice(0, material.limit) : out;
 }
 
-/** Apply a pattern to a ladder: out and back, ending where it began. */
-export function applyPattern(ladder: number[], pattern: PatternId): number[] {
+/** Apply a pattern to a ladder: out and back, ending where it began. Notes below `floor` don't exist on the instrument. */
+export function applyPattern(ladder: number[], pattern: PatternId, floor = -Infinity): number[] {
   const L = ladder;
   const n = L.length;
-  const reach = { updown: 1, thirds: 3, groups4: 4, cells1235: 5, triads: 5, returning: 2 }[pattern];
-  if (pattern === 'updown' || n < reach + 1) return [...L, ...[...L].reverse().slice(1)];
-  const up: number[] = [];
-  const down: number[] = [];
-  const cell = (i: number, dir: 1 | -1): number[] => {
-    const at = (k: number) => L[i + dir * k];
-    switch (pattern) {
-      case 'thirds': return [at(0), at(2)];
-      case 'groups4': return [at(0), at(1), at(2), at(3)];
-      case 'cells1235': return [at(0), at(1), at(2), at(4)];
-      case 'triads': return [at(0), at(2), at(4)];
-      default: return [at(0), at(1), at(0)];
-    }
+  const width = patternWidth(pattern);
+  if (pattern === 'updown' || n < width + 2) return [...L, ...[...L].reverse().slice(1)];
+  const steps = CELLS[pattern];
+  // leaning on a note from outside the scale: the shape is the same going up and coming down
+  const leaning = steps.some((k) => k % 1 !== 0);
+  const cell = (i: number, dir: 1 | -1, turn: boolean): number[] => {
+    const notes = steps.map((k) => (k % 1 !== 0 ? L[i] - 1 : L[i + (leaning ? 1 : dir) * k]));
+    return turn ? notes.reverse() : notes;
   };
-  const width = { thirds: 2, groups4: 3, cells1235: 4, triads: 4, returning: 1 }[pattern as Exclude<PatternId, 'updown'>];
-  for (let i = 0; i + width < n; i++) up.push(...cell(i, 1));
-  for (let i = n - 1; i - width >= 0; i--) down.push(...cell(i, -1));
-  // The last upward cell already lands on the top note and the first downward cell starts there.
-  const seq = [...up, ...down];
-  if (seq[seq.length - 1] !== L[0]) seq.push(L[0]);
-  return seq;
+  const weave = pattern === 'thirdsweave';
+  const seq: number[] = [];
+  for (let i = 0; i + width < n; i++) seq.push(...cell(i, 1, weave && i % 2 === 1));
+  if (leaning) for (let i = n - 1 - width; i >= 0; i--) seq.push(...cell(i, 1, false));
+  else for (let i = n - 1, k = 0; i - width >= 0; i--, k++) seq.push(...cell(i, -1, weave && k % 2 === 1));
+  const real = seq.filter((m) => m >= floor);
+  if (real[real.length - 1] !== L[0]) real.push(L[0]);
+  return real;
 }
 
 const CYCLE_4THS = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
@@ -202,7 +259,7 @@ export function buildDrill(opts: DrillOptions, inst: DrillInstrument): string {
         : { tonic: tonicFor(concertPc, material.mode), mode: material.mode };
     const root = material.mode === 'dorian' ? spellPcInKey(concertPc, key) : key.tonic;
     const chord = `${root}${material.chord}`;
-    const notes = applyPattern(drillLadder(material, writtenPc, opts.span, inst, opts.start), opts.pattern).map((m) => Note.fromMidi(m - inst.transpose));
+    const notes = applyPattern(drillLadder(material, writtenPc, opts.span, inst, opts.start), opts.pattern, inst.bottom).map((m) => Note.fromMidi(m - inst.transpose));
 
     // Lay the notes out in bars (with a rest after each note if asked), hold the last one to the barline, then (by default) a bar's rest to breathe.
     const rest = opts.rest ?? 'end';

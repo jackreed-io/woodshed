@@ -87,7 +87,8 @@ describe('drill charts', () => {
             const written = n.midi + inst.transpose;
             expect(written).toBeGreaterThanOrEqual(inst.low);
             expect(written).toBeLessThanOrEqual(inst.top);
-            expect(allowed.has(pc(written)), `${m.id}/${p.id} note ${written}`).toBe(true);
+            const leaning = p.id === 'approach' || p.id === 'enclose';
+            expect(allowed.has(pc(written)) || (leaning && allowed.has(pc(written + 1))), `${m.id}/${p.id} note ${written}`).toBe(true);
           }
         }
       }
@@ -169,5 +170,24 @@ describe('note lengths and rests', () => {
 
   it('no rest at the end: it goes straight round again', () => {
     expect(melody({ rhythm: 4, rest: 'none' }).bars.length).toBe(melody({ rhythm: 4, rest: 'end' }).bars.length - 1);
+  });
+});
+
+describe('the newer patterns', () => {
+  const L = [60, 62, 64, 65, 67, 69, 71, 72];
+  it('3rds: forwards, turned round, and woven', () => {
+    expect(applyPattern(L, 'thirds').slice(0, 6)).toEqual([60, 64, 62, 65, 64, 67]);
+    expect(applyPattern(L, 'thirdsback').slice(0, 6)).toEqual([64, 60, 65, 62, 67, 64]);
+    expect(applyPattern(L, 'thirdsweave').slice(0, 6)).toEqual([60, 64, 65, 62, 64, 67]);
+  });
+  it('approaches from a half step below, and encloses from above then below', () => {
+    expect(applyPattern(L, 'approach').slice(0, 4)).toEqual([59, 60, 61, 62]);
+    expect(applyPattern(L, 'enclose').slice(0, 6)).toEqual([62, 59, 60, 64, 61, 62]);
+  });
+  it('never asks for a note below the instrument', () => {
+    expect(Math.min(...applyPattern(L, 'enclose', 60))).toBe(60);
+  });
+  it('always ends where it began', () => {
+    for (const p of PATTERNS) expect(applyPattern(L, p.id).at(-1)).toBe(60);
   });
 });

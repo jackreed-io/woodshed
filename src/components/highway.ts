@@ -743,6 +743,7 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     }
   };
 
+  // (a space after a color keeps it as it is when the screen is printed on paper: real keys are black and white)
   for (const m of whites) {
     const k = keyX.get(m)!;
     const on = lit.get(m);
@@ -758,9 +759,9 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
       g.addColorStop(0, hslx(on.hue, 85, on.v.bass ? 34 : 46, 1));
       g.addColorStop(1, hslx(on.hue, 92, on.v.bass ? 46 : 62, 1));
     } else {
-      g.addColorStop(0, '#b9b6d6');
-      g.addColorStop(0.25, '#e6e3f6');
-      g.addColorStop(1, '#f7f5ff');
+      g.addColorStop(0, '#cdc6b6 ');
+      g.addColorStop(0.25, '#ebe5d8 ');
+      g.addColorStop(1, '#fbf8f0 ');
     }
     ctx.fillStyle = g;
     keyPath(k, topEnd, 1, press);
@@ -770,7 +771,7 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     ctx.lineWidth = 1;
     ctx.stroke();
     // front face
-    ctx.fillStyle = on ? hslx(on.hue, 70, 30, 1) : '#8f8bb0';
+    ctx.fillStyle = on ? hslx(on.hue, 70, 30, 1) : '#a39c8c ';
     ctx.fillRect(front(k.l) + 0.6, topEnd + press, front(k.r) - front(k.l) - 1.2, face - press);
     if (o.dim && !on && !gh) {
       ctx.fillStyle = 'rgba(10, 12, 44, 0.52)';
@@ -794,7 +795,7 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
     else if (!gh && !sf && mod12(m) === 0 && !compact) {
       ctx.font = `600 ${fs * 0.72}px 'Avenir Next', 'Segoe UI', system-ui, sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(30, 30, 70, 0.45)';
+      ctx.fillStyle = 'rgba(30, 30, 70, 0.45) ';
       ctx.fillText(`C${Math.floor(m / 12) - 1}`, (front(k.l) + front(k.r)) / 2, topEnd - 5);
     }
     if (o.held?.has(m)) {
@@ -824,15 +825,15 @@ export function drawHighway(ctx: CanvasRenderingContext2D, W: number, H: number,
       g.addColorStop(0, hslx(on.hue, 85, 40, 1));
       g.addColorStop(1, hslx(on.hue, 95, 58, 1));
     } else {
-      g.addColorStop(0, '#0b0b18');
-      g.addColorStop(0.85, '#26263f');
-      g.addColorStop(1, '#3a3a5c');
+      g.addColorStop(0, '#0b0b18 ');
+      g.addColorStop(0.85, '#26263f ');
+      g.addColorStop(1, '#3a3a5c ');
     }
     ctx.fillStyle = g;
     keyPath(k, blackEnd, 0.62);
     ctx.fill();
     ctx.restore();
-    ctx.fillStyle = on ? hslx(on.hue, 70, 26, 1) : '#04040a';
+    ctx.fillStyle = on ? hslx(on.hue, 70, 26, 1) : '#04040a ';
     ctx.fillRect(front(k.l, 0.62) + 0.6, blackEnd, front(k.r, 0.62) - front(k.l, 0.62) - 1.2, face * 0.55);
     if (gh && !on) {
       ctx.fillStyle = hslx(gh.hue, 96, 60, ghostAlpha + 0.14);

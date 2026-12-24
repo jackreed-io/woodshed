@@ -6,7 +6,7 @@ import { writtenContext } from '../instruments/transpose';
 import { Chart } from '../theory/chart';
 import { engraveBar, Piece } from '../theory/engrave';
 import { octaveForSpelling, pretty } from '../theory/keys';
-import { LineNote } from '../theory/melody';
+import { LineNote, noteAt } from '../theory/melody';
 import { INK } from '../theme';
 import { describeLine, NoteInfo } from './lineInfo';
 
@@ -17,6 +17,8 @@ interface Props {
   def: InstrumentDef;
   /** Index of the note being played (-1 for none) and the current bar. */
   active: number;
+  /** Light each note as it is played. */
+  light?: boolean;
   bar: number;
   /** Keep the current system in view (used in the full-screen practice view). 'top' keeps the line being played first, with the lines to come below it. */
   follow: boolean | 'top';
@@ -33,6 +35,13 @@ interface Props {
   lowFingers?: number[];
   /** Print each note's name above it (helps while key signatures are still sinking in). */
   names?: boolean;
+  /** Plain printed music: black notes, no colours. */
+  plain?: boolean;
+  /** With `getBeat`, the line glides from note to note and bar to bar with the band, and `onNote` hears which note is on. */
+  getBeat?: () => number;
+  onNote?: (i: number) => void;
+  /** False: nothing on the page moves but the page itself. */
+  marks?: boolean;
 }
 
 const LEAD_IN = 62;
@@ -43,7 +52,7 @@ const LINE = '#5d584c';
  * rests, ties, key signatures and chord symbols, in the instrument's written
  * pitch, with noteheads in the same function colours as everywhere else.
  */
-function SheetMusicImpl({ chart, line, def, active, bar, follow, lineCursor = false, scale = 1, onPickBar, clef, fingers, lowLine, lowFingers, names = false }: Props) {
+function SheetMusicImpl({ chart, line, def, active, bar, follow, lineCursor = false, scale = 1, onPickBar, clef, fingers, lowLine, lowFingers, names = false, plain = false, getBeat, onNote, marks = true, light = true }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
@@ -237,7 +246,7 @@ function SheetMusicImpl({ chart, line, def, active, bar, follow, lineCursor = fa
     for (const id of ids.current[active] ?? []) {
       const e = host.current?.querySelector(`#${CSS.escape(id)}`);
       if (e) {
-        e.classList.add('sheet-on');
+        if (light) e.classList.add('sheet-on');
         lit.current.push(e);
       }
     }
@@ -249,7 +258,7 @@ function SheetMusicImpl({ chart, line, def, active, bar, follow, lineCursor = fa
       setLinePos({ x: (b.left + b.width / 2 - box.left) / (box.width / width), bar: Math.floor(line[active].start / chart.beatsPerBar + 1e-6) });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, rects]);
+  }, [active, rects, light]);
 
   useEffect(() => {
     const el = wrap.current;
@@ -267,16 +276,104 @@ function SheetMusicImpl({ chart, line, def, active, bar, follow, lineCursor = fa
     if (top - 40 < el.scrollTop || bottom + 40 > el.scrollTop + el.clientHeight) el.scrollTo({ top: Math.max(0, top - 50), behavior: 'smooth' });
   }, [bar, follow, rects, scale]);
 
+  // The gliding line: every note's place on the page, joined up by the band's clock.
+  const glider = useRef<HTMLDivElement>(null);
+  const live = useRef({ getBeat, onNote });
+  live.current = { getBeat, onNote };
+  const gliding = !!getBeat;
+  useEffect(() => {
+    const box = host.current?.getBoundingClientRect();
+    if (!gliding || !box || box.width <= 0 || !rects.length) return;
+    const bpb = chart.beatsPerBar;
+    const total = rects.length * bpb;
+    const stops: { beat: number; x: number }[][] = rects.map((r, b) => [{ beat: b * bpb, x: r.x + (r.x < 20 ? LEAD_IN : 6) }]);
+    line.forEach((n, i) => {
+      const e = host.current?.querySelector(`#${CSS.escape(ids.current[i]?.[0] ?? '-')}`);
+      const b = Math.floor(n.start / bpb + 1e-6);
+      if (!e || !stops[b]) return;
+      const q = e.getBoundingClientRect();
+      const x = (q.left + q.width / 2 - box.left) / (box.width / width);
+      if (n.start - b * bpb < 1e-3) stops[b] = [{ beat: n.start, x }];
+      else stops[b].push({ beat: n.start, x });
+    });
+    stops.forEach((s, b) => s.push({ beat: (b + 1) * bpb, x: rects[b].x + rects[b].w }));
+    let raf = 0;
+    let was = -2;
+    const frame = () => {
+      const raw = live.current.getBeat?.() ?? 0;
+      const beat = raw < 0 ? 0 : raw % total;
+      const s = stops[Math.floor(beat / bpb)];
+      const r = rects[Math.floor(beat / bpb)];
+      const el = glider.current;
+      if (s && r && el) {
+        const k = Math.max(0, s.findIndex((q, i) => beat >= q.beat && beat < (s[i + 1]?.beat ?? Infinity)));
+        const a = s[k];
+        const z = s[Math.min(k + 1, s.length - 1)];
+        el.style.transform = `translate(${(a.x + (z.beat > a.beat ? ((beat - a.beat) / (z.beat - a.beat)) * (z.x - a.x) : 0)).toFixed(1)}px, ${r.y - 8}px)`;
+        el.style.height = `${r.h + 16}px`;
+      }
+      const at = raw < 0 ? -1 : noteAt(line, beat, total);
+      if (at !== was) {
+        was = at;
+        live.current.onNote?.(at);
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [gliding, rects, line, width, chart]);
+
+  // With a mouse, press and drag the page about (a finger already scrolls it).
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    let from: { x: number; y: number; l: number; t: number } | null = null;
+    let moved = false;
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || e.button) return;
+      from = { x: e.clientX, y: e.clientY, l: el.scrollLeft, t: el.scrollTop };
+      moved = false;
+    };
+    const move = (e: PointerEvent) => {
+      if (!from) return;
+      if (!moved && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 6) return;
+      moved = true;
+      el.classList.add('held');
+      el.scrollLeft = from.l - (e.clientX - from.x);
+      el.scrollTop = from.t - (e.clientY - from.y);
+    };
+    const up = () => {
+      from = null;
+      el.classList.remove('held');
+    };
+    // letting go after a drag isn't a tap on a bar
+    const click = (e: MouseEvent) => {
+      if (moved) e.stopPropagation();
+      moved = false;
+    };
+    el.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    el.addEventListener('click', click, true);
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      el.removeEventListener('click', click, true);
+    };
+  }, []);
+
   const cursor = rects[bar];
   // Before the first note of a bar sounds (a rest, a held note), the line waits at the start of that bar.
   const lineBar = linePos && linePos.bar === bar ? rects[linePos.bar] : cursor;
   // (the first bar of each row starts after the clef and key signature)
   const lineX = linePos && linePos.bar === bar ? linePos.x : cursor ? cursor.x + (cursor.x < 20 ? LEAD_IN : 8) : 0;
   return (
-    <div ref={wrap} className="sheet">
+    <div ref={wrap} className={`sheet${plain ? ' plain' : ''}${marks ? '' : ' still'}`}>
       <div className="sheet-inner" style={{ width, zoom: scale }}>
-        {cursor && <div className="sheet-cursor" style={{ left: cursor.x, top: cursor.y, width: cursor.w, height: cursor.h }} />}
-        {lineCursor && lineBar && <div className="sheet-line" style={{ left: lineX, top: lineBar.y - 8, height: lineBar.h + 16 }} />}
+        {marks && cursor && <div className="sheet-cursor" style={{ left: cursor.x, top: cursor.y, width: cursor.w, height: cursor.h }} />}
+        {marks && gliding && <div ref={glider} className="sheet-line gliding" />}
+        {marks && lineCursor && !gliding && lineBar && <div className="sheet-line" style={{ left: lineX, top: lineBar.y - 8, height: lineBar.h + 16 }} />}
         <div ref={host} />
         {rects.map((r, i) => (
           <button key={i} className="sheet-bar" style={{ left: r.x, top: r.y, width: r.w, height: r.h }} onClick={() => onPickBar(i)} aria-label={`Go to bar ${i + 1}`} />

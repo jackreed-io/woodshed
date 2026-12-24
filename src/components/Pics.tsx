@@ -223,6 +223,7 @@ const PICS = {
   ),
   // which notes
   'm-arpeggio': beads(['1', '3', '5', '7']),
+  'm-357': beads(['1', '3', '5', '7'], ['3', '5', '7']),
   'm-shell': beads(['1', '3', '7']),
   'm-triad': beads(['1', '3', '5']),
   'm-root': beads(['1', '3', '5'], ['1']),
@@ -358,22 +359,34 @@ const PICS = {
       <rect x={49} y={12} width={11} height={16} rx={3} fill={AMBER} />
     </>
   ),
+  // a kit from the front: cymbals, two toms, the snare, the bass drum
   drums: (
     <>
-      <ellipse cx={14} cy={9} rx={10} ry={2.6} fill={AMBER} />
-      <path d="M14 10V36M9 36h10" {...S} />
-      <circle cx={38} cy={25} r={11} {...S} />
-      <circle cx={38} cy={25} r={5} fill={F} opacity={0.35} />
-      <path d="M46 9h13v7H46z" {...S} />
+      <path d="M10 9V37M6 38l4-5 4 5M55 7v30M51 38l4-5 4 5" {...S} strokeWidth={1.5} />
+      <ellipse cx={10} cy={9} rx={9.5} ry={2.2} fill={AMBER} />
+      <ellipse cx={55} cy={7} rx={8.8} ry={2.2} fill={AMBER} transform="rotate(12 55 7)" />
+      <path d="M20 8.5h11v8.5c-2 2.4-9 2.4-11 0zM34 8.5h11v8.5c-2 2.4-9 2.4-11 0z" fill="#d8573f" />
+      <ellipse cx={25.5} cy={8.5} rx={5.5} ry={1.9} fill="#f5efe2" stroke={F} strokeWidth={0.8} />
+      <ellipse cx={39.5} cy={8.5} rx={5.5} ry={1.9} fill="#f5efe2" stroke={F} strokeWidth={0.8} />
+      <circle cx={32.5} cy={27} r={11.4} fill="#d8573f" stroke={F} strokeWidth={1.4} />
+      <circle cx={32.5} cy={27} r={8.4} fill="#f5efe2" />
+      <circle cx={32.5} cy={27} r={2.4} fill="#d8573f" />
+      <path d="M10.5 22.500h12v5.500c-2.200 1.800-9.800 1.800-12 0z" fill="#2f8f86" />
+      <ellipse cx={16.500} cy={22.500} rx={6} ry={1.800} fill="#f5efe2" stroke={F} strokeWidth={0.8} />
     </>
   ),
+  // an upright bass, leaning, with its bow
   bass: (
-    <>
-      <path d="M31 14C24 14 25 19 26 21c-6 2-7 15 6 15s12-13 6-15c1-2 2-7-5-7z" fill={AMBER} />
-      <path d="M32 3V30M29 3h6" {...S} />
-      <path d="M28 25v5M36 25v5" stroke="#14122e" strokeWidth={1.4} />
-      <path d="M44 34 58 12" {...S} strokeWidth={1.6} />
-    </>
+    <g transform="rotate(14 32 20)">
+      <path d="M30.800 -3h2.400l.5 18h-3.400z" fill="#3a2314" stroke={F} strokeWidth={0.5} />
+      <path d="M29.600 -4.500c0-2.500 4.800-2.500 4.800 0l-.8 2.500h-3.200z" fill="#b5652b" />
+      <path d="M32 11.500c-4.200.6-7.500 2.400-7.900 5.700-.3 2.600 1.700 3.400 1.500 5.200-.2 1.800-4.300 3.500-4.300 8.600 0 5.500 5 8 10.700 8s10.700-2.500 10.700-8c0-5.100-4.100-6.800-4.300-8.600-.2-1.800 1.800-2.600 1.500-5.200-.4-3.300-3.700-5.100-7.900-5.700z" fill="#c9762f" stroke={F} strokeWidth={1} />
+      <path d="M30.400 14h3.200l.6 11.500h-4.400z" fill="#3a2314" />
+      <path d="M26.800 24.500c-1.600 1.500.9 3-.4 5M37.200 24.500c1.600 1.500-.9 3 .4 5" {...S} stroke="#3a2314" strokeWidth={1.3} />
+      <path d="M28.500 29.500h7M30.500 34.500h3" stroke="#f5efe2" strokeWidth={1.6} strokeLinecap="round" />
+      <path d="M32 39v3" stroke={F} strokeWidth={1.4} />
+      <path d="M47 34 53 2" stroke={F} strokeWidth={1.8} strokeLinecap="round" /><path d="M49.500 33.500 55 4" stroke={AMBER} strokeWidth={1} />
+    </g>
   ),
   piano: keys([], [4, 7, 12, 16]),
   // colours
@@ -386,6 +399,59 @@ const PICS = {
   'c-colours': beads(['1', '3', '5', '7', '9', '11', '13'], ['9', '11', '13']),
   'k-names': pill('F♯'),
   'k-degrees': pill('3'),
+  'read-light': (
+    <>
+      {staff(9, 5.5)}
+      {note(18, 24, F, 'a')}
+      <circle cx={34} cy={20} r={9} fill={AMBER} opacity={0.75} />
+      {note(34, 20, F, 'b')}
+      {note(50, 26, F, 'c')}
+    </>
+  ),
+  'read-page': (
+    <>
+      <rect x={12} y={2} width={40} height={36} rx={3} fill="#f5efe2" stroke="#1d1b16" strokeWidth={1.4} />
+      {[8, 10.5, 13, 15.5, 22, 24.5, 27, 29.5].map((y) => (
+        <path key={y} d={`M16 ${y}H48`} stroke="#1d1b16" strokeWidth={0.7} opacity={0.6} />
+      ))}
+      {[19, 27, 35, 43].map((x, i) => dot(x, 14 - i * 1.6, 1.8, '#1d1b16', x))}
+      {[19, 27, 35, 43].map((x, i) => dot(x, 23 + i * 1.6, 1.8, '#1d1b16', `b${x}`))}
+    </>
+  ),
+  'read-line': (
+    <>
+      {staff()}
+      {note(18, 25)}
+      {note(48, 20)}
+      <path d="M32 4V36" stroke={PINK} strokeWidth={3} strokeLinecap="round" />
+      <path d="M36 20h5m-2.500-2.500L41 20l-2.500 2.500" {...S} strokeWidth={1.6} />
+    </>
+  ),
+  'ir-list': (
+    <>
+      {[9, 20, 31].map((y) => (
+        <g key={y}>
+          <circle cx={13} cy={y} r={3} fill={AMBER} />
+          <path d={`M22 ${y}H52`} {...S} strokeWidth={3} />
+        </g>
+      ))}
+    </>
+  ),
+  'ir-share': (
+    <>
+      <path d="M24 15H19V36H45V15H40" {...S} strokeWidth={2.6} />
+      <path d="M32 25V4M25 10.500 32 3.500 39 10.500" fill="none" stroke={AMBER} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  'ir-file': (
+    <>
+      <path d="M20 3H37L46 12V37H20Z" {...S} strokeWidth={2.4} />
+      <path d="M37 3V12H46" {...S} strokeWidth={2.4} />
+      <path d="M31 30V20l8-2v10" fill="none" stroke={AMBER} strokeWidth={2.4} />
+      <ellipse cx={28.5} cy={30} rx={3} ry={2.4} fill={AMBER} />
+      <ellipse cx={36.5} cy={28} rx={3} ry={2.4} fill={AMBER} />
+    </>
+  ),
   'read-names': (
     <>
       {staff(4, 5)}

@@ -45,11 +45,28 @@ export function partDef(p: JamPart): InstrumentDef {
   return { ...base, name: p.name, short: p.name, transpose: p.transpose, transposingLabel: p.reads, fingerShift: undefined };
 }
 
-/** How much each player is shown: just the root, the chord tones, or the whole scale that fits. */
-export type Help = 'roots' | 'fifths' | 'chord' | 'scale';
+/** How much each player is shown: just the root, the chord tones, or the whole scale that fits. `shapes` is guitar only. */
+export type Help = 'roots' | 'fifths' | 'guide' | 'shapes' | 'chord' | 'scale';
 export const HELPS: { id: Help; label: string; hint: string }[] = [
   { id: 'roots', label: 'Roots', hint: 'Just the root of each chord. Start here: one safe note per chord.' },
   { id: 'fifths', label: 'Roots and 5ths', hint: "The root and its 5th above and below: a bass player's home base." },
+  { id: 'guide', label: '3rd, 5th, 7th', hint: 'The notes that say what the chord is. The bass has the root.' },
+  { id: 'shapes', label: 'Chord shapes', hint: 'One shape to hold for each chord, close to the last one.' },
   { id: 'chord', label: 'Chord tones', hint: 'Root, 3rd, 5th and 7th. Every one of them sounds right.' },
   { id: 'scale', label: 'Scale', hint: 'Chord tones plus the scale notes between them, for running lines.' },
 ];
+
+/** What a player can be shown, the tune included. */
+export type Sees = Help | 'tune';
+/**
+ * The two most useful things to show on each instrument, the first being where
+ * it starts. Horns leave the root to the bass; a guitar holds shapes.
+ */
+export function usualHelps(part: JamPart): [Help, Sees] {
+  if (part.id === 'guitar') return ['shapes', 'chord'];
+  if (part.id === 'bass') return ['fifths', 'roots'];
+  if (part.id === 'keys') return ['chord', 'tune'];
+  return ['guide', 'tune'];
+}
+/** Everything a part can be shown: chord shapes only where there are six strings to hold them on. */
+export const helpsFor = (part: JamPart) => HELPS.filter((h) => h.id !== 'shapes' || (part.strings?.length ?? 0) >= 6);

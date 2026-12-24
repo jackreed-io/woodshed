@@ -18,6 +18,7 @@ export interface StepEvents {
   kick?: number; // velocity 0–1
   snare?: number;
   hat?: number;
+  hatOpen?: number;
   /** Hi-hat closed with the foot (the "chick" on 2 and 4). */
   hatFoot?: number;
   ride?: number;

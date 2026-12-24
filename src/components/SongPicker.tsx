@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { forgetSong, importSongs, libraryKept, starSong, useLibrary } from '../state/libraryStore';
+import { Pic } from './Pics';
 import { irealToChartText, readIReal } from '../theory/ireal';
 import { readShare, searchSongs, Shared } from '../theory/library';
 import { parseChart } from '../theory/chart';
@@ -267,13 +268,26 @@ export function SongPicker({ builtIn, currentId, onPick, onShared, onEdit, onClo
             </div>
             <div className="lib-addbody">
               <div className="lib-card">
-                <h3>From iReal Pro, or a share code</h3>
-                <p>
-                  In iReal Pro, open a song or a whole playlist, tap <b>Share</b>, then <b>Copy Link</b> (or save it as a file). Paste it here. A code another Woodshed player sent you goes here too.
-                </p>
-                <textarea value={pasted} onChange={(e) => take(e.target.value)} rows={3} placeholder="Paste a link that starts irealb://, or a code that starts WS1." aria-label="Paste an iReal Pro link or a share code" spellCheck={false} autoCapitalize="off" autoCorrect="off" />
-                <label className="btn file-btn">
-                  Open a file from iReal Pro (.html)
+                <h3>Bring your songs from iReal Pro</h3>
+                <ol className="ir-steps">
+                  <li>
+                    <Pic name="ir-list" />
+                    <b>Open a playlist</b>
+                    <span>In iReal Pro. One playlist can hold hundreds of songs.</span>
+                  </li>
+                  <li>
+                    <Pic name="ir-share" />
+                    <b>Tap Share</b>
+                    <span>Pick “iReal Pro format”, then save it to your Files.</span>
+                  </li>
+                  <li>
+                    <Pic name="ir-file" />
+                    <b>Choose it here</b>
+                    <span>Every song in it lands in My songs.</span>
+                  </li>
+                </ol>
+                <label className="btn btn-primary file-btn ir-choose">
+                  Choose the file
                   <input
                     type="file"
                     accept=".html,.htm,.txt,text/html,text/plain"
@@ -284,6 +298,13 @@ export function SongPicker({ builtIn, currentId, onPick, onShared, onEdit, onClo
                     }}
                   />
                 </label>
+                <details className="nm-more ir-none">
+                  <summary>No songs in iReal Pro yet?</summary>
+                  <div className="nm-more-body">
+                    <p>Open the Forums inside iReal Pro and import a playlist there. There is one of over 1,400 jazz standards. It's free, and you don't need an account. Then come back and do the three steps.</p>
+                  </div>
+                </details>
+                <textarea value={pasted} onChange={(e) => take(e.target.value)} rows={2} placeholder="Or paste an iReal Pro code, or a code from another Woodshed player" aria-label="Paste an iReal Pro code or a share code" spellCheck={false} autoCapitalize="off" autoCorrect="off" />
                 {found?.kind === 'none' && <p className="lib-warn">No songs found in that. It needs a link that starts irealb://, or a share code that starts WS1.</p>}
                 {found?.kind === 'share' && (
                   <div className="lib-found">

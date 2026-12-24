@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseChart } from '../src/theory/chart';
 import { PRESETS } from '../src/data/presets';
-import { keyCentres } from '../src/theory/keycentres';
+import { keyAhead, keyCentres } from '../src/theory/keycentres';
 import { keyShort } from '../src/theory/keys';
 import { transposeChart } from '../src/theory/arrange';
 
@@ -98,5 +98,22 @@ describe('key centres', () => {
       expect(up.bars.map((b) => b.map((s) => `${s.centre}${s.numeral}`)), p.id).toEqual(kc.bars.map((b) => b.map((s) => `${s.centre}${s.numeral}`)));
       expect(up.centres.map((c) => c.slot), p.id).toEqual(kc.centres.map((c) => c.slot));
     }
+  });
+});
+
+describe('the key that is coming', () => {
+  const kc = keyCentres(parseChart('key: F\n| Gm7 C7 | Fmaj7 | Bbm7 Eb7 | Abmaj7 | Gm7 C7 | Fmaj7 |').chart);
+  const name = (i: number | null) => (i === null ? null : keyShort(kc.centres[i].key));
+  it('counts the bars to it, and goes round at the end', () => {
+    const a = keyAhead(kc, 0, 0);
+    expect([name(a.now), name(a.next), a.inBars]).toEqual(['F', 'A♭', 2]);
+    const b = keyAhead(kc, 3, 0);
+    expect([name(b.now), name(b.next), b.inBars]).toEqual(['A♭', 'F', 1]);
+    const c = keyAhead(kc, 5, 0);
+    expect([name(c.now), name(c.next), c.inBars]).toEqual(['F', 'A♭', 3]);
+  });
+  it('says there is none when the tune stays put', () => {
+    const one = keyCentres(parseChart('key: C\n| Dm7 G7 | Cmaj7 |').chart);
+    expect(keyAhead(one, 0, 0).next).toBeNull();
   });
 });

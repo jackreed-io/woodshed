@@ -30,6 +30,36 @@ export function setLook(l: Look) {
     /* private window */
   }
 }
+// ── paper or night ────────────────────────────────────────────────────
+export type Mode = 'paper' | 'night';
+const MODE = 'woodshed.mode.v1';
+const hear = new Set<() => void>();
+let now: Mode = (() => {
+  try {
+    return localStorage.getItem(MODE) === 'night' ? 'night' : 'paper';
+  } catch {
+    return 'paper';
+  }
+})();
+document.documentElement.dataset.mode = now;
+export const mode = () => now;
+export const onMode = (f: () => void) => {
+  hear.add(f);
+  return () => {
+    hear.delete(f);
+  };
+};
+export function setMode(m: Mode) {
+  now = m;
+  document.documentElement.dataset.mode = m;
+  seen.clear();
+  try {
+    localStorage.setItem(MODE, m);
+  } catch {
+    /* private window */
+  }
+  hear.forEach((f) => f());
+}
 const printed = () => document.documentElement.dataset.look !== 'now' && document.documentElement.dataset.look !== undefined;
 
 // ── the printing press ────────────────────────────────────────────────
@@ -60,6 +90,16 @@ export function inkOf(c: string): string {
   if (p) {
     const [h, s, l, a] = p;
     const night = h > 215 && h < 285;
+    if (now === 'paper') {
+      // on paper everything turns over: pale lettering to ink, the dark to paper, lights to solid inks
+      if (l > 82) out = `hsla(232, 34%, 13%, ${a})`;
+      else if (l < 24 && (night || s < 60)) out = `hsla(41, 58%, ${94 - l * 0.5}%, ${a})`;
+      else if (night && s < 60) out = `hsla(36, 20%, 42%, ${a})`;
+      // reds, blues and violets carry white lettering, which has become ink: keep them light enough to read it on
+      else out = `hsla(${h}, ${Math.min(s, 100) * 0.72}%, ${h > 222 && h < 262 ? Math.max(62, Math.min(70, l)) : h > 205 || h < 18 ? Math.max(40, Math.min(60, l * 0.88)) : Math.max(28, Math.min(38, l * 0.56))}%, ${a})`;
+      seen.set(c, out);
+      return out;
+    }
     if (l > 82) out = `hsla(41, 62%, ${Math.min(l, 93)}%, ${a})`;
     else if (l < 22 && (night || s < 60)) out = `hsla(230, 24%, ${6 + l * 0.42}%, ${a})`;
     else if (night && s < 60) out = `hsla(40, 22%, ${l * 0.9}%, ${a * 0.8})`;
