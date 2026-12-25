@@ -1,4 +1,5 @@
 import { clarinetFingerings } from '../instruments/clarinetFingerings';
+import { WindDiagram } from './WindDiagram';
 import { fluteFingering, saxFingering, trumpetValves, violinSpot } from '../instruments/otherFingerings';
 import { JamPart } from '../instruments/parts';
 import { ClarinetDiagram } from './ClarinetDiagram';
@@ -76,15 +77,13 @@ function Flute({ midi, width }: { midi: number; width: number }) {
 }
 
 /** Which string and which finger, in first position. */
-function Violin({ midi }: { midi: number }) {
+function Violin({ midi, width }: { midi: number; width: number }) {
   const s = violinSpot(midi);
   if (!s) return <small className="pf-none">higher than 1st position</small>;
   return (
-    <div className="pf-violin">
-      <span className="pf-string">{s.string} string</span>
-      <b>{s.finger === 0 ? 'open' : s.finger}</b>
-      {s.finger > 0 && <small>{s.place === 'low' ? 'low' : s.place === 'high' ? 'high' : ''} finger</small>}
-    </div>
+    <span className="pf-violin">
+      <WindDiagram fingering={{ ...s, kind: 'violin' }} width={width} />
+    </span>
   );
 }
 
@@ -110,6 +109,6 @@ export function PartFingering({ part, midi, width = 54 }: { part: JamPart; midi:
   }
   if (part.id === 'alto-sax' || part.id === 'tenor-sax') return <Sax midi={midi} width={width} />;
   if (part.id === 'flute') return <Flute midi={midi} width={width} />;
-  if (part.id === 'violin') return <Violin midi={midi} />;
+  if (part.id === 'violin') return <Violin midi={midi} width={width * 1.15} />;
   return null;
 }

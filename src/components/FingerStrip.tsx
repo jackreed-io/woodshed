@@ -63,7 +63,7 @@ export function FingerStrip({ part, notes, tune }: { part: JamPart; notes?: Pane
       </aside>
     );
   return (
-    <aside className={`jr-fingers jr-fingers-fit${part.id === 'trumpet' || part.id === 'violin' ? ' jr-fit-rows' : ''}`}>
+    <aside className={`jr-fingers jr-fingers-fit${part.id === 'trumpet' ? ' jr-fit-rows' : ''}`}>
       <span className="jr-f-label">Fits now</span>
       {notes.fit.map((n) => (
         <div key={n.midi} className="jr-f small">
