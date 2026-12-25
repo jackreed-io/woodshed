@@ -4,8 +4,8 @@
  * `npm run dev`). Only a scrambled form of the password is here; to change it, run
  * `python3 scripts/new_password.py`, which prints a new one and rewrites the two lines below.
  */
-const SALT = '02ef5c24417d637eb6158ebf5d877cec';
-const SCRAMBLED = '4587c4a011acf85cb145a22f33226577b66106a103e28be052a281fb50238440';
+const SALT = '87cff128154911b6fc63f018e7eebc16';
+const SCRAMBLED = '7a019b9ba462e23d0218022256906032e9e0f338e249097b1acbe034bc52eb84';
 
 const COOKIE = 'woodshed-door';
 const DAYS = 180;
