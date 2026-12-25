@@ -560,6 +560,7 @@ export function App() {
     window.scrollTo({ top: 0 });
   };
   const chooseInstrument = (id: InstrumentId, readsAs?: ClarinetReads) => {
+    window.scrollTo(0, 0);
     // a lesson piece on the stand comes along in the new instrument's own notes
     const on = settings.isDrill ? undefined : sightPieceOf(settings.chartText);
     const mine = on && sightById(on.id, wordsFor(instrumentDef(id, readsAs ?? reads)), id)?.text;

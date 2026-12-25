@@ -513,3 +513,4 @@
 .song-kind > span { display: inline-flex; align-items: center; gap: 6px; }
 .song-go .ease { grid-column: 1 / -1; }
 .read-help .tiles { margin-bottom: 6px; }
+.listen .ls-chord { color: #cfc6ae; } /* no chord: the colored ones are set in the player */

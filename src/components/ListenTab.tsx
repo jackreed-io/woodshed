@@ -94,7 +94,7 @@ export function ListenTab({ onOpen, onSongs }: Props) {
         last = key;
         added++;
       } catch (e) {
-        trouble.push(e instanceof HearError ? `“${title}” ${WHY[e.why]}` : `“${title}” couldn’t be kept: this browser has no room for it, or is in private mode.`);
+        trouble.push(e instanceof HearError ? `“${title}” ${WHY[e.why]}` : `“${title}” ${WHY.other}`);
       }
     }
     setBusy(null);
@@ -128,6 +128,7 @@ export function ListenTab({ onOpen, onSongs }: Props) {
         <input ref={input} type="file" multiple accept="audio/*,.mp3,.m4a,.wav,.json,.woodshed" hidden onChange={(e) => void add(e.target.files).then(() => (e.target.value = ''))} />
       </div>
       {note && <p className="lt-note">{note}</p>}
+      {songs?.some((s) => s.forNow) && <p className="lt-note">This browser is full or private, so new recordings are here only until you close the page.</p>}
       {busy && (
         <div className="lt-busy" role="status">
           <Pic name="recordings" />
