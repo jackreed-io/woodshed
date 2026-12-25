@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Note } from 'tonal';
 import { parseChord } from '../theory/chords';
 import { mod12, pretty } from '../theory/keys';
-import { DegreeSpec, GUITAR_SHAPES, guitarVoicing, GuitarVoicing, pianoVoicings, PianoVoicing, smoothest, VoicedNote } from '../theory/voicings';
+import { DegreeSpec, GUITAR_SHAPES, guitarVoicing, GuitarVoicing, pianoVoicings, PianoVoicing, smoothest, spellVoiced, VoicedNote } from '../theory/voicings';
 import { ROLE_COLORS } from '../theme';
 
 interface Props {
@@ -36,7 +36,7 @@ const AUTO = 'rootless-auto';
 const SHORT: Record<string, string> = { shell: 'Shell', 'rootless-a': 'Rootless, 3rd low', 'rootless-b': 'Rootless, 7th low', lush: 'Two-hand spread', barron: 'Stacked 5ths', sowhat: '“So What”', sixnine: 'Stacked 4ths', upper: 'Upper structure', shell6: 'Shell, 6th string', shell5: 'Shell, 5th string', ninth5: '9th', thirteen6: '13th', drop3: 'Drop 3', drop2: 'Drop 2' };
 
 /** A four-octave keyboard showing exactly which keys a voicing uses, and with which hand. */
-function VoicingKeyboard({ notes, onHear }: { notes: VoicedNote[]; onHear: (midi: number) => void }) {
+function VoicingKeyboard({ notes, nameOf, onHear }: { notes: VoicedNote[]; nameOf: (n: VoicedNote) => string; onHear: (midi: number) => void }) {
   // four octaves on a wide screen; on a phone just the octaves in use, so no hand is out of sight
   const narrow = window.innerWidth < 700;
   const low = Math.min(narrow ? 127 : 36, ...notes.map((n) => n.midi - mod12(n.midi)));
@@ -58,7 +58,7 @@ function VoicingKeyboard({ notes, onHear }: { notes: VoicedNote[]; onHear: (midi
       </text>
       {!black && (
         <text x={x} y={y - 15} textAnchor="middle" className="vk-name">
-          {pretty(Note.pitchClass(Note.fromMidi(n.midi)))}
+          {nameOf(n)}
         </text>
       )}
     </>
@@ -105,7 +105,7 @@ function VoicingKeyboard({ notes, onHear }: { notes: VoicedNote[]; onHear: (midi
 }
 
 /** A guitar chord box: strings left to right (low E first), frets top to bottom. */
-function ChordBox({ v }: { v: GuitarVoicing }) {
+function ChordBox({ v, nameOf }: { v: GuitarVoicing; nameOf: (n: { midi: number; degree: string }) => string }) {
   const used = v.frets.filter((f): f is number => f !== null);
   const first = Math.max(1, Math.min(...used));
   const SX = 26;
@@ -137,7 +137,7 @@ function ChordBox({ v }: { v: GuitarVoicing }) {
             {n.degree}
           </text>
           <text x={x(n.string)} y={26 + 4 * FY + 14} textAnchor="middle" className="cb-name">
-            {pretty(Note.pitchClass(Note.fromMidi(n.midi)))}
+            {nameOf(n)}
           </text>
         </g>
       ))}
@@ -157,6 +157,8 @@ export function VoicingsPanel({ symbol: at, song, chords, tab, pianoId, guitarId
   const symbol = picked && chords.includes(picked) ? picked : at;
   const play = useRef(false);
   const chord = useMemo(() => (symbol ? parseChord(symbol) : null), [symbol]);
+  // named as the chord spells them: the 3rd of D is F♯, never G♭
+  const nameOf = (n: { midi: number; degree: string }) => pretty(chord ? spellVoiced(chord, n) : Note.pitchClass(Note.fromMidi(n.midi)));
   const options = useMemo(() => (chord ? pianoVoicings(chord) : []), [chord]);
   const previous = useRef<number[] | null>(null);
 
@@ -251,13 +253,13 @@ export function VoicingsPanel({ symbol: at, song, chords, tab, pianoId, guitarId
                 ♪ Hear it
               </button>
             </div>
-            {tab === 'piano' && piano && <VoicingKeyboard notes={piano.notes} onHear={(m) => onHear([m])} />}
-            {tab === 'guitar' && (guitar ? <ChordBox v={guitar} /> : <p className="muted">That shape doesn't fit this chord.</p>)}
+            {tab === 'piano' && piano && <VoicingKeyboard nameOf={nameOf} notes={piano.notes} onHear={(m) => onHear([m])} />}
+            {tab === 'guitar' && (guitar ? <ChordBox nameOf={nameOf} v={guitar} /> : <p className="muted">That shape doesn't fit this chord.</p>)}
             {sounding.length > 0 && (
               <div className="vc-notes" role="group" aria-label="The notes, low to high">
                 {((tab === 'piano' ? piano?.notes : guitar?.notes) ?? []).map((n, i) => (
                   <button key={i} style={{ background: SPEC_COLOR[n.spec] }} onClick={() => onHear([n.midi])} title="Hear this note">
-                    <b>{pretty(Note.pitchClass(Note.fromMidi(n.midi)))}</b> {n.degree}
+                    <b>{nameOf(n)}</b> {n.degree}
                   </button>
                 ))}
               </div>

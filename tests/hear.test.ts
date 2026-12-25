@@ -6,6 +6,7 @@ import { parseChart } from '../src/theory/chart';
 import { parseChord } from '../src/theory/chords';
 import { ChordNet, KIND_TONES, KINDS, readNet } from '../src/theory/hear/chordNet';
 import { findBars, findChords, NoBeat } from '../src/theory/hear/findChords';
+import { RATE, swingBeats } from '../src/theory/hear/beats';
 import { SR, tuningOf, decimate } from '../src/theory/hear/sound';
 
 /** A made-up band: chords struck on each beat, the root in the bass on the one, a click of a drum. */
@@ -94,6 +95,41 @@ describe('chords from a recording', () => {
 
   it('will not read a file that is not the model', () => {
     expect(() => readNet(new ArrayBuffer(3033180))).toThrow();
+  });
+});
+
+describe('fast swing', () => {
+  /** Starts in a trio: ride and walking bass on every beat, the skip before each strong beat, comping on it. */
+  const trio = (bpm: number, swung: boolean, walking: boolean) => {
+    const n = Math.round(60 * RATE);
+    const all = new Float64Array(n);
+    const low = new Float64Array(n);
+    const hit = (e: Float64Array, t: number, v: number) => {
+      const f = Math.round(t * RATE);
+      if (f < n) e[f] += v;
+    };
+    const beat = 60 / bpm;
+    for (let i = 0; 0.5 + (i + 1) * beat < 60; i++) {
+      const t = 0.5 + i * beat;
+      hit(all, t, 2);
+      if (walking || i % 2 === 0) hit(low, t, 2.5);
+      if (i % 2) hit(all, t + beat * (swung ? 0.66 : 0.5), 3);
+    }
+    return { all, low, half: Array.from({ length: Math.floor(59 / (2 * beat)) }, (_, i) => 0.5 + beat * 1.66 + i * 2 * beat) };
+  };
+  it('finds every beat when it was counted in half', () => {
+    const { all, low, half } = trio(200, true, true);
+    const b = swingBeats(half, all, low)!;
+    expect(b).not.toBeNull();
+    const on = b.filter((t) => Math.abs((t - 0.5) / 0.3 - Math.round((t - 0.5) / 0.3)) < 0.15);
+    expect(on.length / b.length).toBeGreaterThan(0.95);
+    expect(b.length).toBeGreaterThan(180);
+  });
+  it('leaves a straight song, and one whose bass does not walk, alone', () => {
+    for (const [swung, walking] of [[false, true], [true, false]]) {
+      const { all, low, half } = trio(200, swung, walking);
+      expect(swingBeats(half, all, low)).toBeNull();
+    }
   });
 });
 

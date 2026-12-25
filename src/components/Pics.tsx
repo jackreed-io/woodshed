@@ -745,6 +745,12 @@ const PICS = {
     </>
   ),
   recordings: [5, 13, 9, 17, 12, 6, 14, 8, 4].map((h, i) => <path key={i} d={`M${8 + i * 6} ${20 - h}V${20 + h}`} stroke={F} strokeWidth={3} strokeLinecap="round" />),
+  tell: (
+    <>
+      <path d="M12 7h40a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H30l-9 7v-7h-9a4 4 0 0 1-4-4V11a4 4 0 0 1 4-4z" {...S} />
+      {[22, 32, 42].map((x) => dot(x, 18.5, 2.6))}
+    </>
+  ),
   // the melody dial: the notes the tune leans on stay, the ones between go
   'e-0': (
     <>

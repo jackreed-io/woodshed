@@ -1,6 +1,6 @@
 import type { ListenAnalysis } from '../listen';
 import { spellPcInKey } from '../keys';
-import { findBeats, onsets, RATE, settleBeats } from './beats';
+import { findBeats, onsets, RATE, settleBeats, swingBeats } from './beats';
 import { ChordNet, CLASSES, KIND_TONES, KINDS, runNet } from './chordNet';
 import { BINS, CHUNK_FRAMES, CHUNK_SECONDS, decimate, PitchView, SR, tuningOf } from './sound';
 
@@ -39,6 +39,8 @@ export function smoothest(scores: Float64Array[], change: (t: number) => number)
   return path.reverse();
 }
 
+/** How much the bass counts for on the one. */
+const BASS = 2;
 /** Runs of the same thing: [value, from, to). */
 function runs(path: number[]): [number, number, number][] {
   const out: [number, number, number][] = [];
@@ -108,12 +110,17 @@ export async function findChords(sound: Float32Array, { title, net, onProgress, 
   const frames = chunks * CHUNK_FRAMES;
   const probs = new Float32Array(frames * CLASSES);
   const chroma = new Float32Array(frames * 12);
+  const bass = new Float32Array(frames * 12);
   const per = (CHUNK_SECONDS * SR) / 4;
   for (let c = 0; c < chunks; c++) {
     const from = Math.round(c * per);
     const loud = view.chunk(low, from);
     probs.set(runNet(net, loud), c * CHUNK_FRAMES * CLASSES);
-    for (let t = 0; t < CHUNK_FRAMES; t++) for (let b = 0; b < BINS; b++) chroma[(c * CHUNK_FRAMES + t) * 12 + (Math.round(b / 2) % 12)] += loud[t * BINS + b];
+    for (let t = 0; t < CHUNK_FRAMES; t++) for (let b = 0; b < BINS; b++) {
+      const at = (c * CHUNK_FRAMES + t) * 12 + (Math.round(b / 2) % 12);
+      chroma[at] += loud[t * BINS + b];
+      if (b < 44) bass[at] += loud[t * BINS + b];
+    }
     onProgress?.(0.1 + (0.88 * (c + 1)) / chunks);
     await rest?.();
   }
@@ -126,13 +133,15 @@ export async function findChords(sound: Float32Array, { title, net, onProgress, 
   });
   const held = runs(heard);
   const moves = held.filter(([, a, b], i) => i && b - a > 6 && held[i - 1][2] - held[i - 1][1] > 6).map(([, a]) => (a * CHUNK_SECONDS) / CHUNK_FRAMES);
-  beats = settleBeats(beats, moves, all, thump);
+  const swung = swingBeats(beats, all, thump);
+  beats = swung ?? settleBeats(beats, moves, all, thump);
 
   // ── what sounds on each beat ──
   const nb = beats.length;
   const frameAt = (s: number) => Math.max(0, Math.min(frames - 1, Math.round((s * CHUNK_FRAMES) / CHUNK_SECONDS)));
   const on: Float64Array[] = [];
   const tones: Float64Array[] = [];
+  const deep: Float64Array[] = []; // the bass: which pitch it is on at the start of each beat
   for (let i = 0; i < nb; i++) {
     const a = frameAt(beats[i]);
     const z = Math.max(a + 1, frameAt(beats[i + 1] ?? Math.min(duration, beats[i] + (beats[i] - beats[i - 1]))));
@@ -143,6 +152,10 @@ export async function findChords(sound: Float32Array, { title, net, onProgress, 
       for (let k = 0; k < 12; k++) ch[k] += chroma[f * 12 + k];
     }
     on.push(p);
+    const under = new Float64Array(12);
+    for (let f = a; f < Math.max(a + 1, z - 1); f++) for (let k = 0; k < 12; k++) under[k] += bass[f * 12 + k];
+    const sum = under.reduce((x, v) => x + v, 0) || 1;
+    deep.push(under.map((v) => v / sum));
     const top = Math.max(...ch) || 1;
     const v = new Float64Array(12);
     for (let k = 0; k < 168; k++) for (const iv of KIND_TONES[k % 14]) v[(Math.floor(k / 14) + iv) % 12] += p[k];
@@ -157,10 +170,18 @@ export async function findChords(sound: Float32Array, { title, net, onProgress, 
     const f = Math.round(beats[i] * RATE);
     let hit = 0;
     for (let k = f - 2; k <= f + 2; k++) hit = Math.max(hit, thump[k] ?? 0);
-    return (i && s !== first[i - 1] ? 1 : 0) + 0.12 * Math.min(4, hit);
+    // on the one the bass is mostly on the root, and after it walks off
+    const home = s < 168 ? deep[i][Math.floor(s / 14)] : 0;
+    return (i && s !== first[i - 1] ? 1 : 0) + 0.12 * Math.min(4, hit) + 0.6 * home;
   });
   const { beatsPerBar, firstDownbeat } = findBars(lean);
-  const chordsAt = smoothest(say, (t) => {
+  // the bass mostly plays the root on the one: it tells apart chords made of the same notes (Am7 and C6)
+  const told = say.map((v, i) => {
+    const b = (((i - firstDownbeat) % beatsPerBar) + beatsPerBar) % beatsPerBar;
+    const w = BASS * (b === 0 ? 1 : beatsPerBar === 4 && b === 2 ? 0.5 : 0);
+    return w ? v.map((x, k) => (k < 168 ? x + w * Math.log(deep[i][Math.floor(k / 14)] + 0.05) : x + w * Math.log(0.12))) : v;
+  });
+  const chordsAt = smoothest(told, (t) => {
     const b = (((t - firstDownbeat) % beatsPerBar) + beatsPerBar) % beatsPerBar;
     return b === 0 ? 1.4 : beatsPerBar === 4 && b === 2 ? 2 : 2.8;
   });

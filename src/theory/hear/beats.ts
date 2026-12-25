@@ -131,10 +131,11 @@ function periods(o: Float64Array): Float64Array {
 }
 
 /** The beats, in seconds: the run of evenly spaced moments that lands on the most starts (Ellis, 2007). */
-export function findBeats(o: Float64Array): number[] {
+export function findBeats(o: Float64Array, faster = 1): number[] {
   const n = o.length;
   if (n < RATE * 3) return [];
   const per = periods(o);
+  if (faster !== 1) for (let i = 0; i < n; i++) per[i] /= faster;
   const smooth = new Float64Array(n);
   for (let i = 0; i < n; i++) smooth[i] = 0.25 * (o[i - 1] ?? 0) + 0.5 * o[i] + 0.25 * (o[i + 1] ?? 0);
   const score = new Float64Array(n);
@@ -167,6 +168,39 @@ export function findBeats(o: Float64Array): number[] {
   return beats;
 }
 
+/** How strongly things start around these moments, on average. */
+function around(e: Float64Array, at: number[]): number {
+  let s = 0;
+  for (const t of at) {
+    const f = Math.round(t * RATE);
+    let m = 0;
+    for (let k = f - 2; k <= f + 2; k++) m = Math.max(m, e[k] ?? 0);
+    s += m;
+  }
+  return s / Math.max(1, at.length) + 0.05;
+}
+
+/**
+ * Fast swing sounds like a song at half the speed. Two things give it away, the ones a player goes
+ * by: a bass that walks on every beat, and a skip two thirds of the way to the next one. When both
+ * are there at twice the speed, these are the real beats; otherwise null.
+ */
+export function swingBeats(slow: number[], all: Float64Array, low: Float64Array): number[] | null {
+  const gap = (b: number[]) => b.slice(1).map((x, i) => x - b[i]).sort((x, y) => x - y)[(b.length - 1) >> 1];
+  if (slow.length < 12) return null;
+  const bpm = 120 / gap(slow);
+  if (bpm < 130 || bpm > 255) return null;
+  const fast = findBeats(all.map((v, i) => v + 2 * low[i]), 2);
+  if (fast.length < slow.length * 1.6) return null;
+  // a band that swings keeps time; beats that lurch are a wrong guess
+  const mid = gap(fast);
+  const lurch = fast.slice(1).reduce((x, b, i) => x + Math.abs(b - fast[i] - mid), 0) / fast.length / mid;
+  if (lurch > 0.06) return null;
+  const part = (f: number) => fast.slice(1).map((x, i) => fast[i] + f * (x - fast[i]));
+  const walk = Math.min(around(low, fast.filter((_, i) => i % 2 === 0)), around(low, fast.filter((_, i) => i % 2 === 1)));
+  const skip = around(all, part(0.66)) / around(all, part(0.4));
+  return walk > 1.1 && walk > 1.5 * around(low, part(0.45)) && skip > 1.15 ? fast : null;
+}
 /**
  * The beat can lock onto the "and" when the off-beats are the loud ones (a strummed backbeat, a
  * reggae chop). Chords change on the beat more than between beats, so they settle it.
@@ -175,16 +209,6 @@ export function findBeats(o: Float64Array): number[] {
 export function settleBeats(beats: number[], changes: number[], all: Float64Array, low: Float64Array): number[] {
   if (beats.length < 3) return beats;
   const mids = beats.slice(1).map((b, i) => (b + beats[i]) / 2);
-  const level = (e: Float64Array, at: number[]) => {
-    let s = 0;
-    for (const t of at) {
-      const f = Math.round(t * RATE);
-      let m = 0;
-      for (let k = f - 2; k <= f + 2; k++) m = Math.max(m, e[k] ?? 0);
-      s += m;
-    }
-    return s / at.length + 0.05;
-  };
   let onBeat = 0;
   let between = 0;
   let i = 0;
@@ -195,7 +219,7 @@ export function settleBeats(beats: number[], changes: number[], all: Float64Arra
     if (ph < 0.25 || ph >= 0.75) onBeat++;
     else between++;
   }
-  const lean = Math.log((between + 3) / (onBeat + 3)) + 2 * Math.log(level(all, mids) / level(all, beats)) + Math.log(level(low, mids) / level(low, beats));
+  const lean = Math.log((between + 3) / (onBeat + 3)) + 2 * Math.log(around(all, mids) / around(all, beats)) + Math.log(around(low, mids) / around(low, beats));
   if (lean < 0.5) return beats;
   const first = beats[0] - (beats[1] - beats[0]) / 2;
   return first > 0 ? [first, ...mids] : mids;

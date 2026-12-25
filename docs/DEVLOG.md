@@ -2,6 +2,23 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.68 — A password, a fiddle audit, and swing (25 Dec 2026)
+
+Jack: "I just want my friends to test it. Let's audit the fiddle part. And maybe we should make this password protected."
+
+- **A password on the web address.** Friends type it once on each device. Until then nothing of the app is sent, only a plain page with the name. To change it: `python3 scripts/new_password.py`, then push.
+- **Tell Jack.** A button at the foot of every page opens an email with the version, instrument and device filled in. It shows once `VITE_FEEDBACK_EMAIL` is set in the Vercel project.
+- **Fiddle audit, five fixes:** fingers on the outside strings are no longer cut off; the finger panel in Jam shows your first notes during the count-in (it was blank then, on every wind instrument too); *With friends* opens with your own instrument; the first scale is D, on two open strings; and sharps are named as sharps (F♯ in a D chord, not G♭), also in *Rich chords*.
+- **Recordings in Safari.** In a private window the song was worked out and then lost. Now it opens, and is kept when the browser allows it.
+- **Swing.** Fast swing used to be counted in half, between the beats. It now listens for a walking bass and the swung skip. On eight made-up swing tunes kept back for the test, right beats went from 2 of 8 to 7 of 8, and right chord roots from 80% to 88%.
+- Home opens at the top after you pick an instrument, and *N.C.* can be read.
+
+![Your fiddle's first notes, ready in the count-in](screenshots/v68-jam.png)
+![With friends opens with your instrument](screenshots/v68-friends.png)
+![The first scale on fiddle](screenshots/v68-scale.png)
+![Tell Jack](screenshots/v68-tell.png)
+![The password page](screenshots/v68-password-phone.png)
+
 ## v0.67 — Chords from your recordings, a fiddle, and an easier melody (24 Dec 2026)
 
 Jack: "Let's try chords from our own recordings. You could also give it a web address. I also am curious about adding in a fiddle feature." And then: "We should categorize the songs on whether they have the official melody, and their difficulty. And maybe a way to dynamically make the melody easier."

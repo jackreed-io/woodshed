@@ -28,7 +28,7 @@ export const PARTS: JamPart[] = [
   { id: 'clarinet', name: 'Clarinet', icon: '🎷', transpose: 2, reads: 'in B♭', low: 55, high: 79, kind: 'line' },
   { id: 'clarinet-c', name: 'Clarinet (read in C)', icon: '🎷', transpose: 0, low: 53, high: 77, kind: 'line' },
   { id: 'flute', name: 'Flute', icon: '🪈', transpose: 0, low: 62, high: 86, kind: 'line' },
-  { id: 'violin', name: 'Violin', icon: '🎻', transpose: 0, low: 55, high: 79, kind: 'line' },
+  { id: 'violin', name: 'Fiddle', icon: '🎻', transpose: 0, low: 55, high: 79, kind: 'line' },
   { id: 'alto-sax', name: 'Alto sax', icon: '🎷', transpose: 9, reads: 'in E♭', low: 60, high: 84, kind: 'line' },
   { id: 'tenor-sax', name: 'Tenor sax', icon: '🎷', transpose: 14, reads: 'in B♭', low: 60, high: 84, kind: 'line' },
   { id: 'trumpet', name: 'Trumpet', icon: '🎺', transpose: 2, reads: 'in B♭', low: 58, high: 79, kind: 'line' },
@@ -67,6 +67,11 @@ export function usualHelps(part: JamPart): [Help, Sees] {
   if (part.id === 'bass') return ['fifths', 'roots'];
   if (part.id === 'keys') return ['chord', 'tune'];
   return ['guide', 'tune'];
+}
+/** With friends, before anyone has changed it: you, and the friend who most likely has a guitar. */
+export function firstPlayers(mine: PartId): { part: PartId; help: Help; notes: 'staff'; show: 'fits' }[] {
+  const friend: PartId = mine === 'guitar' ? 'bass' : 'guitar';
+  return [mine, friend].map((part) => ({ part, help: usualHelps(partOf(part))[0] as Help, notes: 'staff', show: 'fits' }));
 }
 /** Everything a part can be shown: chord shapes only where there are six strings to hold them on. */
 export const helpsFor = (part: JamPart) => HELPS.filter((h) => h.id !== 'shapes' || (part.strings?.length ?? 0) >= 6);

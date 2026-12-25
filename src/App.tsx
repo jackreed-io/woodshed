@@ -16,6 +16,7 @@ import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
 import { PickInstrument } from './components/PickInstrument';
 import { ReadingLane } from './components/ReadingLane';
+import { TellJack } from './components/TellJack';
 import { HardDots, ShareSheet, SongEntry, SongPicker } from './components/SongPicker';
 import { Pic, PicName, Tile, Tiles } from './components/Pics';
 import { drillLists, setDrillLists, useDrillLists } from './state/drillListStore';
@@ -74,7 +75,7 @@ import { deleteSong, getSong, ListenSong, saveSong } from './state/listenStore';
 import { chartOf } from './theory/listen';
 import { ListenTab } from './components/ListenTab';
 import { ListenPlayer } from './components/ListenPlayer';
-import type { PartId } from './instruments/parts';
+import { firstPlayers, type PartId } from './instruments/parts';
 import { ROLE_COLORS } from './theme';
 
 interface Position {
@@ -566,7 +567,9 @@ export function App() {
     const mine = on && sightById(on.id, wordsFor(instrumentDef(id, readsAs ?? reads)), id)?.text;
     update({ instruments: [id, ...settings.instruments.filter((i) => i !== id)].slice(0, 1), chosen: true, voicingTab: id === 'guitar' ? 'guitar' : 'piano', ...(readsAs ? { clarinetReads: readsAs } : {}), ...(mine ? { chartText: mine, keyShift: 0 } : {}),
       // a fiddle comes out of its case with a fiddle tune on the stand
-      ...(id === 'fiddle' && !settings.isDrill && settings.chartText === PRESETS[0].text ? { chartText: FIDDLE_TUNES[0].text, keyShift: 0, tempo: null, ...feelFor(FIDDLE_TUNES[0].text) } : {}) });
+      ...(id === 'fiddle' && !settings.isDrill && settings.chartText === PRESETS[0].text ? { chartText: FIDDLE_TUNES[0].text, keyShift: 0, tempo: null, ...feelFor(FIDDLE_TUNES[0].text) } : {}),
+      // and its first scale is D, on two open strings
+      ...(id === 'fiddle' && JSON.stringify(settings.drill) === JSON.stringify(DEFAULT_SETTINGS.drill) ? { drill: { ...settings.drill, tonicPc: 2 } } : {}) });
     setPicking(false);
   };
 
@@ -607,6 +610,12 @@ export function App() {
     beforeSwaps.current = settings.isDrill ? { chartText: settings.songText || PRESETS[0].text, tempo: null, style: null, keyShift, loop, practice } : changesOf(chartText) ? null : { chartText, tempo: was, style: feel, keyShift, loop, practice };
     startJam({ material: 'arpeggio' }, { chartText: changesChart(p.id, 'plain'), isDrill: false, loop: null, keyShift: 0, tempo: null, style: null, practice: { ...settings.practice, tempoStep: 0, keyStep: 0, nextVersion: true } });
   };
+  /** The player's own instrument as a part in With friends and in recordings. */
+  const myPart: PartId =
+    lead.id === 'clarinet' ? (reads === 'c' ? 'clarinet-c' : 'clarinet') : lead.id === 'fiddle' ? 'violin' : lead.id === 'piano' ? 'keys' : (lead.id as PartId);
+  // until someone changes the players, With friends opens with yours
+  const untouched = !settings.jamPlayers?.length || JSON.stringify(settings.jamPlayers) === JSON.stringify(DEFAULT_SETTINGS.jamPlayers);
+  const jamPlayers = untouched ? firstPlayers(myPart) : settings.jamPlayers;
   const openJamRoom = () => {
     update({ ...songBack(), source: 'band' });
     setJamRoom(true);
@@ -1085,7 +1094,7 @@ export function App() {
           stems={listening.stems}
           readsName={lead.transposingLabel ? `${lead.short} (${lead.transposingLabel})` : lead.short}
           readsTranspose={lead.transpose}
-          myPart={lead.id === 'clarinet' ? (reads === 'c' ? 'clarinet-c' : 'clarinet') : lead.view === 'wind' ? (lead.id === 'fiddle' ? 'violin' : (lead.id as PartId)) : 'keys'}
+          myPart={lead.view === 'wind' ? myPart : 'keys'}
           onFix={(analysis) => {
             const next = { ...listening, analysis };
             setListening(next);
@@ -1116,7 +1125,7 @@ export function App() {
           playing={playing}
           countIn={pos.countIn}
           tempo={tempo}
-          players={settings.jamPlayers?.length ? settings.jamPlayers : DEFAULT_SETTINGS.jamPlayers}
+          players={jamPlayers}
           onPlayers={(jamPlayers) => update({ jamPlayers })}
           onTogglePlay={togglePlay}
           onStop={stopPlay}
@@ -1801,7 +1810,7 @@ export function App() {
 
         {tab === 'jam' && (
           <JamTab
-            players={settings.jamPlayers?.length ? settings.jamPlayers : DEFAULT_SETTINGS.jamPlayers}
+            players={jamPlayers}
             song={songNow}
             keys={isPiano}
             onEcho={lead.view === 'wind' ? startEcho : undefined}
@@ -1831,6 +1840,7 @@ export function App() {
 
       </main>
 
+      <TellJack playing={lead.short} />
       <footer>Woodshed · chords are in concert pitch · tap any note, key or dot to hear it</footer>
 
       {editing && (

@@ -83,6 +83,7 @@ export function staffAccidentals(events: HighwayEvent[], beatsPerBar: number, si
   return out;
 }
 const flatName = (m: number) => pretty(Note.pitchClass(Note.fromMidi(m)));
+const sharpName = (m: number) => pretty(Note.pitchClass(Note.fromMidiSharps(m)));
 /** The five lines of the treble staff: E4 G4 B4 D5 F5. */
 const STAFF_LINES = [30, 32, 34, 36, 38];
 
@@ -104,8 +105,10 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   const botPad = 10;
   // rows: one per semitone (boxes), or one per staff step (staff)
   // the staff always shows all five of its lines, whatever stretch of the instrument the music uses
-  const loStep = Math.min(staffStep(o.low, flatName(o.low)) - 1, STAFF_LINES[0] - 1);
-  const hiStep = Math.max(staffStep(o.high, flatName(o.high)) + 1, STAFF_LINES[4] + 1);
+  // black keys on the ladder are named the way the key writes them: F♯ in D, not G♭
+  const nameOf = (o.keySig ?? 0) > 0 ? sharpName : flatName;
+  const loStep = Math.min(staffStep(o.low, nameOf(o.low)) - 1, STAFF_LINES[0] - 1);
+  const hiStep = Math.max(staffStep(o.high, nameOf(o.high)) + 1, STAFF_LINES[4] + 1);
   const rows = staff ? hiStep - loStep + 1 : o.high - o.low + 1;
   // On a staff, a line and the next space are one step apart; keep them close enough to read as a staff.
   const rowH = Math.min((H - topPad - botPad) / rows, staff ? (small ? 15 : 26) : Infinity);
@@ -134,7 +137,7 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   const pageEnd = pageStart + pageLen;
   const ppb = (W - playX - 6 - lead) / shown;
   const rowOfMidi = (m: number) => m - o.low;
-  const rowOfNote = (n: { midi: number; name?: string }) => (staff ? staffStep(n.midi, n.name ?? flatName(n.midi)) - loStep : rowOfMidi(n.midi));
+  const rowOfNote = (n: { midi: number; name?: string }) => (staff ? staffStep(n.midi, n.name ?? nameOf(n.midi)) - loStep : rowOfMidi(n.midi));
   const yOfRow = (r: number) => H - botPad - slack / 2 - (r + 0.5) * rowH;
   const xOf = (beat: number) => playX + lead + (beat - pageStart) * ppb;
 
@@ -211,7 +214,7 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     }
   }
   if (o.marker && o.marker.above >= o.low && o.marker.above < o.high) {
-    const r = staff ? staffStep(o.marker.above, flatName(o.marker.above)) - loStep : rowOfMidi(o.marker.above);
+    const r = staff ? staffStep(o.marker.above, nameOf(o.marker.above)) - loStep : rowOfMidi(o.marker.above);
     const y = yOfRow(r) - rowH / 2;
     ctx.setLineDash([6, 5]);
     ctx.strokeStyle = 'rgba(242, 184, 75, 0.6)';
@@ -319,7 +322,7 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
   const beams: { beam: Beam; members: { p: Piece; x: number }[] }[] = [];
   if (melodic) {
     const all = [...piecesOf.entries()]
-      .flatMap(([e, ps]) => ps.map((q) => ({ ...q, step: staffStep(e.plan.voicing.notes[0].midi, e.plan.voicing.notes[0].name ?? flatName(e.plan.voicing.notes[0].midi)) })))
+      .flatMap(([e, ps]) => ps.map((q) => ({ ...q, step: staffStep(e.plan.voicing.notes[0].midi, e.plan.voicing.notes[0].name ?? nameOf(e.plan.voicing.notes[0].midi)) })))
       .sort((a, b) => a.beat - b.beat);
     for (const [i, j] of beamGroups(all)) {
       {
@@ -438,7 +441,7 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     }
     ctx.restore();
   }
-  const textOf = (n: RoadNote) => (marks === 'degrees' ? dg(n.degree) : marks === 'shapes' || marks === 'none' ? '' : (n.name ?? flatName(n.midi)));
+  const textOf = (n: RoadNote) => (marks === 'degrees' ? dg(n.degree) : marks === 'shapes' || marks === 'none' ? '' : (n.name ?? nameOf(n.midi)));
   ctx.save();
   ctx.beginPath();
   ctx.rect(playX, 0, W - playX, H);
@@ -492,7 +495,7 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
           ctx.fillStyle = hsl(hue, 90, 62, 0.22 * alpha);
           ctx.fillRect(x0, y - ry * 0.32, Math.max(0, x1 - x0), ry * 0.64);
         }
-        const step = staffStep(n.midi, n.name ?? flatName(n.midi));
+        const step = staffStep(n.midi, n.name ?? nameOf(n.midi));
         ctx.strokeStyle = 'rgba(240, 237, 255, 0.98)';
         ctx.lineWidth = small ? 1.8 : 2.2;
         const ledger = (st: number) => {
@@ -725,7 +728,7 @@ export function drawSideRoad(ctx: CanvasRenderingContext2D, W: number, H: number
     ctx.lineWidth = on ? 2 : gh ? 1.6 : 1;
     ctx.stroke();
     ctx.setLineDash([]);
-    const name = on?.n.name ?? gh?.n.name ?? sf?.n.name ?? (staff ? LETTERS[((step % 7) + 7) % 7] : flatName(midi!));
+    const name = on?.n.name ?? gh?.n.name ?? sf?.n.name ?? (staff ? LETTERS[((step % 7) + 7) % 7] : nameOf(midi!));
     ctx.font = `800 ${on ? nameSize * 1.05 : nameSize}px ${FONT}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';

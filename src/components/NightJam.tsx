@@ -738,8 +738,11 @@ export function NightJam(p: Props) {
   // Clarinet: what the fingering panel shows. One note at a time when a line is being played, otherwise the chord's notes.
   const single = !fretted && play !== 'free';
   const toneOf = (midi: number): FitTone | null => (cur ? jobOf(cur.chord, cur.key, midi) : null);
+  // before the first beat it shows the first chord, so the fingers are ready
+  const ready = cur ?? next;
+  const readyTones = ready ? materialTones(ready.chord, ready.key, material).filter((t) => !t.soft) : [];
   const chordNotes: [number, FitTone][] = [];
-  if (!fretted && cur && !single) for (let m = built.range.low; m <= built.range.high; m++) for (const t of tones) if (t.pc === mod12(m)) chordNotes.push([m, t]);
+  if (!fretted && ready && !single) for (let m = built.range.low; m <= built.range.high; m++) for (const t of readyTones) if (t.pc === mod12(m)) chordNotes.push([m, t]);
   const showSide = !fretted && jam.fingerings;
   // The floating Now / Next cards only suit the highway; the sideways layouts carry chord names along their top edge.
   const cards = fretted && jam.layout === 'highway';

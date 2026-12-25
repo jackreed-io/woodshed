@@ -1,3 +1,4 @@
+import { firstPlayers, partOf } from '../src/instruments/parts';
 import { describe, expect, it } from 'vitest';
 import { FIDDLE_TUNES } from '../src/data/fiddleTunes';
 import { windFingerings } from '../src/instruments/windFingerings';
@@ -40,5 +41,13 @@ describe('fiddle tunes', () => {
     const notes = [...new Set(parseChart(text).chart.melody.map((n) => n.midi))].sort();
     expect(notes).toEqual([62, 64, 66]); // D, E, F♯
     expect(windFingerings('fiddle', 62)[0]).toMatchObject({ kind: 'violin', string: 'D', finger: 0 });
+  });
+});
+
+describe('With friends', () => {
+  it('opens with your own instrument, and a guitar (or a bass for a guitarist)', () => {
+    expect(firstPlayers('violin').map((p) => p.part)).toEqual(['violin', 'guitar']);
+    expect(firstPlayers('guitar').map((p) => p.part)).toEqual(['guitar', 'bass']);
+    expect(partOf('violin').name).toBe('Fiddle');
   });
 });
