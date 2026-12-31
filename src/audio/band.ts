@@ -82,7 +82,7 @@ export class Band {
   onExternalStop?: () => void;
   private ready = false;
   /** Which recordings are in (each part stands on its own). */
-  private has: Record<SampleSet, boolean> = { piano: false, bass: false, drums: false, clarinet: false, guitar: false, flute: false, 'alto-sax': false, 'tenor-sax': false, trumpet: false, fiddle: false };
+  private has: Partial<Record<SampleSet, boolean>> = { piano: false, bass: false, drums: false, clarinet: false, guitar: false, flute: false, 'alto-sax': false, 'tenor-sax': false, trumpet: false, fiddle: false };
   private voice: LeadVoice = 'piano';
   private leads: Partial<Record<LeadVoice, Tone.Sampler>> = {};
   private leadBus!: Tone.Gain;

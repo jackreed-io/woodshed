@@ -27,3 +27,11 @@ for n in E2 Ab2 C3 E3 Ab3 C4 E4 Ab4 C5 E5; do curl -sf -o "$T/gt-$n.mp3" $M/elec
 for n in G3 Bb3 Db4 E4 G4 Bb4 Db5 E5 G5 Bb5; do curl -sf -o "$T/fd-$n.mp3" $M/violin-mp3/$n.mp3; done
 HERE=$(pwd); SCRIPT="$HERE/../../scripts/make_lead_samples.py"
 (cd "$T" && python3 "$SCRIPT"); for d in clarinet flute alto-sax tenor-sax trumpet guitar fiddle; do mkdir -p $d; cp "$T"/out/$d/*.mp3 $d/; done
+
+# Open strings for the tuning page: violin from the FatBoy soundfont (CC-BY-SA 3.0) and nylon guitar, as the ukulele, from Musyng Kite
+# (CC-BY-SA 3.0), via gleitz. Changes made: vibrato taken out, put exactly at A = 440, the violin's notes lengthened.
+V=https://raw.githubusercontent.com/gleitz/midi-js-soundfonts/gh-pages/FatBoy
+U=$(mktemp -d)
+for n in G3 D4 A4 E5; do curl -sf -o "$U/fd-$n.mp3" $V/violin-mp3/$n.mp3; done
+for n in G4 C4 E4 A4; do curl -sf -o "$U/uk-$n.mp3" $M/acoustic_guitar_nylon-mp3/$n.mp3; done
+python3 "$HERE/../../scripts/make_tuning_samples.py" "$U" "$HERE"
