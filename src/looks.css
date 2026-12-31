@@ -521,3 +521,42 @@
 .tell p { margin: 0; font-size: 14px; }
 .tell p span { user-select: all; -webkit-user-select: all; font-weight: 600; white-space: nowrap; }
 .stage .tell { display: none; }
+
+/* Tune up: a small door beside the heading, and its page of strings and keys */
+.doors-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 2px 12px; }
+:root[data-look='torn'] .doors-head h2 { margin: 0; }
+.tune-door { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 18px 4px 10px; border: 0; border-radius: 4px; background: var(--p-paper) 0 0 / 380px; color: #14162a; font: inherit; font-size: 17px; cursor: pointer; }
+.tune-door .pic { width: 45px; height: 28px; color: #a93425; }
+.tune-page { max-width: 760px; margin-inline: auto; width: 100%; }
+.tune-page h2 { margin: 0 0 12px; }
+.tu-strings { display: flex; justify-content: center; margin: 18px auto 0; max-width: 560px; border-radius: 10px; background: #3a2a1f; overflow: hidden; }
+.tu-bass, .tu-ukulele, .tu-violin { max-width: 420px; }
+.tu-string { position: relative; flex: 1; min-width: 0; height: 300px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.tu-string b { position: relative; z-index: 1; display: grid; place-items: center; width: min(58px, 88%); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; background: #f7edd8; color: #14162a; font-size: 25px; }
+.tu-string span { position: absolute; top: 0; bottom: 0; left: 50%; translate: -50% 0; background: linear-gradient(90deg, #a98f63, #f3e3bd 45%, #a98f63); }
+.tu-string:hover { background: rgba(255, 255, 255, 0.06); }
+.tu-string.on { background: rgba(242, 184, 75, 0.22); }
+.tu-string.on b { background: #f2b84b; }
+.tu-string.on span { animation: tu-ring 0.09s linear infinite alternate; }
+@keyframes tu-ring { from { transform: translateX(-2px); } to { transform: translateX(2px); } }
+@media (prefers-reduced-motion: reduce) { .tu-string.on span { animation: none; } }
+.tu-legend { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 16px 0 0; font-size: 15px; }
+.tu-legend i, .tu-key i { font-style: normal; font-weight: 700; color: #a93425; }
+.tu-keys { position: relative; display: flex; gap: 3px; height: 230px; margin: 10px auto 0; max-width: 620px; }
+.tu-key { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; padding: 0 0 12px; border: 1px solid #b9a67c; border-radius: 0 0 8px 8px; background: #fffdf6; color: #14162a; font: inherit; cursor: pointer; }
+.tu-key b { font-size: 24px; line-height: 1.1; }
+.tu-key i { font-size: 16px; }
+.tu-key.black { position: absolute; top: 0; width: 9.2%; height: 60%; padding-bottom: 8px; border-color: #14162a; background: #14162a; color: #f7edd8; }
+.tu-key.black b { font-size: 17px; }
+.tu-key.black i { font-size: 14px; color: #ffb3a3; }
+.tu-key.on, .tu-key.black.on { background: #f2b84b; color: #14162a; }
+.tu-key.on i, .tu-key.black.on i { color: #8a2417; }
+.tu-under { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 14px 28px; margin-top: 14px; }
+.tu-octave { display: flex; gap: 6px; }
+.tu-octave .btn { min-height: 46px; padding: 0 18px; }
+.tu-finger { display: flex; align-items: center; gap: 12px; min-width: 150px; min-height: 151px; font-size: 17px; }
+.tu-finger b { font-size: 24px; }
+.tu-foot { margin: 14px 0 0; text-align: center; font-size: 16px; }
+.tu-foot small { margin-left: 10px; color: var(--muted); font-size: 13px; }
+@media (max-width: 700px) { .tune-page .tiles { gap: 5px; } .tune-page .tile > span { font-size: 12px; } .tu-key b { font-size: 21px; } .tu-key.black { width: 11%; } .tu-key.black b { font-size: 14px; } .tu-key.black i { font-size: 13px; } .tu-keys { height: 210px; } .tu-string { height: 260px; } }
+:root[data-mode='night'][data-look='torn'] .tu-strings { filter: invert(1) hue-rotate(180deg); }

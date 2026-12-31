@@ -2,6 +2,23 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.69 — Tune up (31 Dec 2026)
+
+Jack: "Is there a tuning mode? Where you can press a note to play? I need to tune my clarinet to F." And: "For guitar, bass, ukulele, violin and then also just any note for anything."
+
+- **Tune up** is a button on Home, beside *Or just play*. It opens on your own instrument.
+- **Guitar, bass, ukulele, violin:** tap a string and it plays until you tap again. Plucked strings are plucked over and over; the violin holds.
+- **Any note:** a keyboard in three octaves, and the note holds. On clarinet, sax and trumpet each key also has your own name for the note in red, and the fingering comes up. For F on a B♭ clarinet, you finger G.
+- **In tune:** the recordings were measured and set to A = 440. The violin's vibrato is taken out, so the note stays still.
+- You tune by ear. It doesn't listen to you.
+
+![Tune up, on Home](screenshots/v69-home.png)
+![F, and what a clarinet fingers](screenshots/v69-any-note.png)
+![Violin strings](screenshots/v69-violin.png)
+![Guitar, on a phone](screenshots/v69-guitar-phone.png)
+![Any note on alto sax, on a phone](screenshots/v69-alto-phone.png)
+![Bass, at night](screenshots/v69-bass-night.png)
+
 ## v0.68 — A password, a fiddle audit, and swing (25 Dec 2026)
 
 Jack: "I just want my friends to test it. Let's audit the fiddle part. And maybe we should make this password protected."
