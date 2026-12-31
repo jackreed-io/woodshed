@@ -1,4 +1,5 @@
 import { FIDDLE_TUNES } from './fiddleTunes';
+import { SOLOS } from './solos';
 import { TUNES } from './tunes';
 
 export interface Preset {
@@ -51,6 +52,7 @@ style: swing
   },
   ...TUNES,
   ...FIDDLE_TUNES,
+  ...SOLOS,
   {
     // "Fazon" — Sopwith Camel (1973). Changes only (no melody, per the bundled-tunes rule),
     // typed in from the Chordify chord sheet Jack exported (♩ = 86). Chordify works the chords

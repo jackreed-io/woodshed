@@ -2,6 +2,22 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.70 — Solos to learn (31 Dec 2026)
+
+Jack: "Can you find some reasonable clarinet solos for me to learn, beginner, intermediate, but fun? I just want to try doing a solo on a jazzy song or a funky song."
+
+- **Solos to learn** is a new shelf at the top of the song list, with four solos. Each has the band, the fingerings, looping, *Learn it in pieces* and the *Easier* dial, like any song.
+- **Two-Chord Strut:** a funky solo of our own, not from a record. Sixteen bars, one octave, and you never cross the clarinet's break.
+- **Camp Meeting Blues, 1923:** the slow clarinet solo from King Oliver's band that Duke Ellington turned into *Creole Love Call*. Twelve bars, mostly a two-note rocking figure.
+- **Dippermouth Blues, 1923:** Johnny Dodds's chorus.
+- **St. Louis Blues, 1921:** Larry Shields, two choruses of long wails and one great lick that comes back.
+- **Where the notes come from:** measured from the old records, which are free to use now, and checked against them again. They are an octave lower than on the records, so they sit where a newer player is comfortable. Slides are written as plain notes.
+
+![Solos to learn, in the song list](screenshots/v70-list.png)
+![Camp Meeting Blues, with fingerings](screenshots/v70-camp-read.png)
+![St. Louis Blues](screenshots/v70-stlouis-read.png)
+![Two-Chord Strut on a phone](screenshots/v70-strut-phone.png)
+
 ## v0.69.1 — Read in C is back on every horn (31 Dec 2026)
 
 Jack: "Where is C read for the instruments?"
