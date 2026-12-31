@@ -382,7 +382,6 @@
 
 /* By night the panels are turned over; the player's photo is turned back, so it never shows as a negative. */
 :root[data-mode='night'][data-look='torn'] .plan::after, :root[data-mode='night'][data-look='torn'] .panel .game-card::after { filter: invert(1) hue-rotate(180deg) brightness(1.05); }
-@media (min-width: 861px) and (max-width: 1240px) { :root[data-look='torn'] .ic-strip { gap: 5px; padding-inline: 12px 9px; } :root[data-look='torn'] .ic-strip b { font-size: 18px; } .ic-strip .ic-reads button { min-width: 36px; padding: 0 5px; } .ic-strip .ic-reads small { display: none; } }
 
 /* ── v0.65: the player stands whole on the card ── */
 @media (min-width: 701px) { :root[data-look='torn'] .plan::after { bottom: -9px; } }

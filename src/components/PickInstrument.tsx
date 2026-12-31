@@ -52,12 +52,11 @@ export function PickInstrument({ current, reads, onPick, onCancel }: Props) {
                 <b aria-hidden="true">{short}</b>
                 {own && (
                   <span className="ic-reads" role="group" aria-label={`How you read the ${short.toLowerCase()}`}>
-                    <small aria-hidden="true">read in</small>
                     <button className={on && reads === 'bb' ? 'on' : ''} onClick={() => onPick(id, 'bb')} aria-label={`Read in ${own}`} title={`Read ${own} parts, as printed for this instrument`}>
-                      <i>Read</i> {own}
+                      Read {own}
                     </button>
                     <button className={on && reads === 'c' ? 'on' : ''} onClick={() => onPick(id, 'c')} aria-label="Read in C" title="Read concert pitch, like a piano chart. Every note shows the fingering that makes it sound.">
-                      <i>Read</i> C
+                      Read C
                     </button>
                   </span>
                 )}

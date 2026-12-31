@@ -2,6 +2,16 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.69.1 — Read in C is back on every horn (31 Dec 2026)
+
+Jack: "Where is C read for the instruments?"
+
+- **Read C was cut off.** On a wide window, *Switch instrument* put the name and both buttons on one row, and *C* ran off the edge of the card. Now the name has its own row and *Read B♭* (or *E♭*) and *Read C* sit side by side under it, on clarinet, alto sax, tenor sax and trumpet, at every screen width.
+- **Upright iPad:** three players to a row instead of five, so the buttons fit there too.
+
+![Read C on every horn](screenshots/v691-pick.png)
+![The same on a phone](screenshots/v691-pick-phone.png)
+
 ## v0.69 — Tune up (31 Dec 2026)
 
 Jack: "Is there a tuning mode? Where you can press a note to play? I need to tune my clarinet to F." And: "For guitar, bass, ukulele, violin and then also just any note for anything."
