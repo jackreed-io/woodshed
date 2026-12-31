@@ -50,6 +50,7 @@ import { CHRISTMAS } from './data/moreTunes';
 import { PRESETS } from './data/presets';
 import { TUNES } from './data/tunes';
 import { FIDDLE_IDS, FIDDLE_TUNES } from './data/fiddleTunes';
+import { SOLO_GROOVE, SOLO_IDS, SOLOS } from './data/solos';
 import { easyShiftOf, gentleTempo } from './theory/easyKey';
 import { SightReads, sightById, sightLevels, sightPieceOf, sightReading } from './theory/sightread';
 import { changesChart, changesOf, nextInRotation, PROGRESSIONS } from './theory/changes';
@@ -92,7 +93,7 @@ const LEGEND: Role[] = ['root', 'third', 'fifth', 'seventh', 'extension', 'blue'
 /** The songs that come with the app, for the song list. */
 const BUILT_IN: SongEntry[] = PRESETS.map((x) => {
   const { chart } = parseChart(x.text);
-  return { id: x.id, title: chart.title, tune: chart.melody.length > 0, hard: hardness(chart), christmas: CHRISTMAS.has(x.id), fiddle: FIDDLE_IDS.has(x.id) };
+  return { id: x.id, title: chart.title, tune: chart.melody.length > 0, hard: hardness(chart), christmas: CHRISTMAS.has(x.id), fiddle: FIDDLE_IDS.has(x.id), solo: SOLO_IDS.has(x.id) };
 });
 /** Tunes for the everyday plan, easiest first: fewer different notes, fewer quick ones, a smaller stretch. */
 const easyFirst = PRESETS.filter((x) => TUNES.some((t) => t.id === x.id)).map((x) => {
@@ -483,8 +484,12 @@ export function App() {
   latest.current = settings;
   const onRegister = useCallback((id: InstrumentId, reg: string) => update({ registers: { ...latest.current.registers, [id]: reg } }), [update]);
   const onFocusFret = useCallback((id: InstrumentId, fret: number | null) => update({ focusFret: { ...latest.current.focusFret, [id]: fret } }), [update]);
-  /** A fiddle tune gets a string band behind it: bass on the beat, a chop off it. */
-  const feelFor = (text: string): Partial<Settings> => (FIDDLE_TUNES.some((t) => t.text === text) ? { style: 'straight', groove: 'boom-chick' } : { style: null });
+  /** A fiddle tune gets a string band behind it (bass on the beat, a chop off it), and a solo its own drums. */
+  const feelFor = (text: string): Partial<Settings> => {
+    if (FIDDLE_TUNES.some((t) => t.text === text)) return { style: 'straight', groove: 'boom-chick' };
+    const groove = grooveById(SOLO_GROOVE[SOLOS.find((s) => s.text === text)?.id ?? '']);
+    return groove ? { style: groove.feel, groove: groove.id } : { style: null };
+  };
   const loadChart = (text: string, how: Partial<Settings> = {}) => update({ session: null, choruses: settings.session ? 0 : settings.choruses, chartText: text, tempo: null, ...feelFor(text), barOneAt: 0, isDrill: false, keyShift: 0, loop: null, ...how });
   /** A set-up another player shared: the song (kept in My songs unless it is a built-in one), its key, tempo and loop. */
   const loadShared = (sh: Shared) => {

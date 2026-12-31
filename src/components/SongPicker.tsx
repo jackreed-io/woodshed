@@ -18,6 +18,8 @@ export interface SongEntry {
   hard?: Hard;
   christmas?: boolean;
   fiddle?: boolean;
+  /** What someone made up on the spot, written out to learn. */
+  solo?: boolean;
 }
 
 interface Props {
@@ -139,7 +141,7 @@ export function SongPicker({ builtIn, fiddler, currentId, onPick, onShared, onEd
   const sections: { label: string; rows: Row[] }[] = useMemo(() => {
     if (q.trim() || filter !== 'all') return [{ label: '', rows }];
     const easyUp = (list: Row[]) => [...list].sort((a, b) => (a.hard ?? 2) - (b.hard ?? 2));
-    const tunes = rows.filter((r) => r.kind === 'tune' && r.tune && !r.christmas && !r.fiddle);
+    const tunes = rows.filter((r) => r.kind === 'tune' && r.tune && !r.christmas && !r.fiddle && !r.solo);
     const recent = lib.recent
       .map((id) => byId.get(id))
       .filter((r): r is Row => !!r && rows.includes(r))
@@ -149,6 +151,7 @@ export function SongPicker({ builtIn, fiddler, currentId, onPick, onShared, onEd
       { label: 'Played lately', rows: recent },
       ...(fiddler ? [fiddle] : []),
       { label: 'My songs', rows: rows.filter((r) => r.kind === 'mine') },
+      { label: 'Solos to learn', rows: easyUp(rows.filter((r) => r.solo)) },
       ...([1, 2, 3] as const).map((h) => ({ label: `With the melody · ${HARD_NAMES[h].toLowerCase()}`, rows: tunes.filter((r) => r.hard === h) })),
       ...(fiddler ? [] : [fiddle]),
       { label: 'Christmas tunes', rows: easyUp(rows.filter((r) => r.christmas)) },

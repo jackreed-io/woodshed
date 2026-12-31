@@ -10,6 +10,7 @@ import { fitLine } from '../src/theory/melody';
 import { newPiece, sightPieceOf, sightReading } from '../src/theory/sightread';
 import { FIDDLE_IDS } from '../src/data/fiddleTunes';
 import { PRESETS } from '../src/data/presets';
+import { SOLOS } from '../src/data/solos';
 
 const drillInst = (id: (typeof INSTRUMENT_ORDER)[number]) => {
   const d = INSTRUMENTS[id];
@@ -34,6 +35,8 @@ describe('nobody is shown a note their instrument has not got', () => {
   it('fits every song with a tune, as written and in its easy key, by whole octaves alone (and in every key unless it is very wide)', () => {
     const songs = PRESETS.filter((p) => !FIDDLE_IDS.has(p.id)).map((p) => parseChart(p.text).chart).filter((c) => c.melody.length);
     expect(songs.length).toBeGreaterThan(8);
+    // a solo off a record keeps its two octaves: whole on the clarinet it was played on, a few notes folded in on a tenor
+    const solo = new Set(SOLOS.map((s) => parseChart(s.text).chart.title));
     for (const id of INSTRUMENT_ORDER) {
       const { hard, comfort } = soundingReach(INSTRUMENTS[id]);
       for (const c of songs)
@@ -42,7 +45,8 @@ describe('nobody is shown a note their instrument has not got', () => {
           const wide = Math.max(...m) - Math.min(...m) > 19;
           const from = transposeChart(c, k).melody;
           const to = fitLine(from, hard, comfort);
-          expect(new Set(to.map((n, i) => n.midi - from[i].midi)).size, `${id} ${c.title} ${k}`).toBeLessThanOrEqual(wide && (k !== 0 || id === 'fiddle') && k !== easyShiftOf(c, INSTRUMENTS[id]) ? 2 : 1);
+          const folds = solo.has(c.title) ? wide && (id !== 'clarinet' || k !== 0) : wide && (k !== 0 || id === 'fiddle') && k !== easyShiftOf(c, INSTRUMENTS[id]);
+          expect(new Set(to.map((n, i) => n.midi - from[i].midi)).size, `${id} ${c.title} ${k}`).toBeLessThanOrEqual(folds ? 2 : 1);
           expect(to.every((n) => n.midi >= hard[0] && n.midi <= hard[1]), `${id} ${c.title} ${k}`).toBe(true);
         }
     }
