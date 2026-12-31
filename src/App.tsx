@@ -309,7 +309,7 @@ export function App() {
   const sessionNext = useRef<() => void>(() => undefined);
   const drillDone = useRef<() => void>(() => undefined);
   const levelNow = useRef(1);
-  /** The reading screen's Help sheet. */
+  /** The reading screen's Views sheet (called Help until v0.70.1). */
   const [helpOpen, setHelpOpen] = useState(false);
   useDrillLists();
   /** The changes lab's last substitution played, so a plain round in between doesn't lose the place. */
@@ -1295,12 +1295,12 @@ export function App() {
             </div>
             <button className={`btn read-help-btn${helpOpen ? ' on' : ''}`} aria-expanded={helpOpen} aria-controls="read-help" title="Names, colors, fingerings, and how big the music is" onClick={() => setHelpOpen(!helpOpen)}>
               <Pic name={`read-${readHelp}`} />
-              <span>Help</span>
+              <span>Views</span>
             </button>
             {helpOpen && (
               <>
                 <div className="read-scrim" onClick={() => setHelpOpen(false)} aria-hidden="true" />
-                <div className="read-help" id="read-help" role="dialog" aria-label="Help with reading" onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setHelpOpen(false))}>
+                <div className="read-help" id="read-help" role="dialog" aria-label="Views" onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setHelpOpen(false))}>
                   {easeTiles && <b>The melody</b>}
                   {easeTiles}
                   <b>On the notes</b>

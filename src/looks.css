@@ -391,7 +391,7 @@
 .jr-who b .pic { width: 34px; height: 21px; vertical-align: -4px; margin-right: 2px; }
 .night-btn > .pic { width: 26px; height: 17px; vertical-align: -3px; }
 .echo-big { letter-spacing: -0.01em; }
-/* the reading screen: three choices in the bar, the rest under Help */
+/* the reading screen: three choices in the bar, the rest under Views */
 .stage .play-panel .panel-head .read-tools { overflow: visible !important; -webkit-mask: none; mask: none; flex-wrap: nowrap; }
 .read-tools { position: relative; }
 .read-help-btn.btn { display: grid; place-items: center; align-content: center; gap: 1px; min-width: 58px; min-height: 48px; padding: 4px 8px; border-radius: 12px; }
