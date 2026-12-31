@@ -16,6 +16,7 @@ import { NightJam } from './components/NightJam';
 import { SongMenu } from './components/SongMenu';
 import { PickInstrument } from './components/PickInstrument';
 import { ReadingLane } from './components/ReadingLane';
+import { TunePage } from './components/TunePage';
 import { TellJack } from './components/TellJack';
 import { HardDots, ShareSheet, SongEntry, SongPicker } from './components/SongPicker';
 import { Pic, PicName, Tile, Tiles } from './components/Pics';
@@ -664,7 +665,7 @@ export function App() {
   keyHandler.current = (e) => {
     const tag = (e.target as HTMLElement | null)?.tagName ?? '';
     if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(tag)) return;
-    if (e.key === ' ') {
+    if (e.key === ' ' && settings.tab !== 'tune') {
       e.preventDefault();
       void togglePlay();
     } else if (e.key === 'Escape' && stage && !document.fullscreenElement) leaveStage();
@@ -1540,10 +1541,10 @@ export function App() {
               onPath={(p) => setPath(planInput.inst, p)}
               onLevel={(n) => setPath(planInput.inst, 'daily', n)}
             />
-            <Doors doors={doors} />
+            <Doors doors={doors} onTune={() => goTab('tune')} />
           </>
         )}
-        {(tab === 'listen' || tab === 'harmony') && (
+        {(tab === 'listen' || tab === 'harmony' || tab === 'tune') && (
           <button className="page-back" onClick={() => goTab('home')}>
             ‹ Home
           </button>
@@ -1828,6 +1829,8 @@ export function App() {
             }}
           />
         )}
+
+        {tab === 'tune' && <TunePage key={lead.id} lead={lead} />}
 
         {tab === 'listen' && (
           <ListenTab onSongs={() => goTab('play')}

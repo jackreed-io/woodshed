@@ -744,6 +744,12 @@ const PICS = {
       <path d="M7 35v-6a8 8 0 0 1 8-8h6a8 8 0 0 1 8 8v6M35 35v-6a8 8 0 0 1 8-8h6a8 8 0 0 1 8 8v6" {...S} strokeWidth={3} />
     </>
   ),
+  tuneup: (
+    <>
+      <path d="M24 5v13a8 8 0 0 0 16 0V5M32 26v10" {...S} strokeWidth={4} />
+      <path d="M16 8c-3 4-3 9 0 13M48 8c3 4 3 9 0 13M10 5c-5 6-5 13 0 19M54 5c5 6 5 13 0 19" {...S} stroke={AMBER} />
+    </>
+  ),
   recordings: [5, 13, 9, 17, 12, 6, 14, 8, 4].map((h, i) => <path key={i} d={`M${8 + i * 6} ${20 - h}V${20 + h}`} stroke={F} strokeWidth={3} strokeLinecap="round" />),
   tell: (
     <>
@@ -920,6 +926,15 @@ const PICS = {
       <path d="M32 -6V30" stroke={AMBER} strokeWidth={3} />
       <path d="M28.5 -8h7v6h-7z" fill={F} />
       <path d="M28 32h8" stroke="#7a3f06" strokeWidth={2} />
+    </g>
+  ),
+  ukulele: (
+    <g transform="rotate(38 32 20)">
+      <path d="M32 17c-5 0-7 3-5.5 6.5-4.5 2-5 13 5.5 13s10-11 5.5-13C39 20 37 17 32 17z" fill={AMBER} />
+      {dot(32, 25, 2.8, '#7a3f06')}
+      <path d="M32 0V30" stroke={F} strokeWidth={3} />
+      <path d="M28.5 -3h7v6h-7z" fill={F} />
+      <path d="M28.5 32h7" stroke="#7a3f06" strokeWidth={2} />
     </g>
   ),
   bassguitar: (

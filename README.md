@@ -30,6 +30,7 @@
 
 See [docs/DEVLOG.md](docs/DEVLOG.md) for what each update added, with pictures.
 
+- **Tune up** — tap an open string (guitar, bass, ukulele, violin) or any note and it sounds until you tap again. Horn players see their own name for the note and its fingering.
 - **Real-sounding band** — sampled grand piano, upright bass and drum kit; walking bass, voice-led rootless comping, ride-cymbal swing.
 - **Full-range drills** — clarinet scales and arpeggios from low E to high G with every register's fingerings.
 - **Chord voicings** — for the chord of the moment, on piano (shell, rootless A/B with smooth voice-leading, lush spread, stacked-5ths minor 11, "So What", 6/9, upper structure) or guitar (shells, 9th, 13th, drop 2, drop 3), each explained and playable.
@@ -120,7 +121,7 @@ One rule runs through everything: **harmony is stored in concert pitch**, and ea
 
 ## Credits
 
-Band samples: Salamander Grand Piano by Alexander Holm (CC-BY 3.0), via [Tonejs/audio](https://github.com/Tonejs/audio); upright bass, drum kit, clarinet, flute, alto and tenor sax, trumpet, fiddle (violin) and jazz guitar from the Musyng Kite soundfont (CC-BY-SA 3.0; the horns and guitar were mixed to mono, levelled, and the horns' held notes lengthened), via [gleitz](https://github.com/gleitz/midi-js-soundfonts) and [paulrosen](https://github.com/paulrosen/midi-js-soundfonts) midi-js-soundfonts. The *Bye Bye Blackbird* melody was checked against the [Openbook](https://github.com/veltzer/openbook) lead sheet. Re-download with `scripts/fetch_samples.sh`.
+Band samples: Salamander Grand Piano by Alexander Holm (CC-BY 3.0), via [Tonejs/audio](https://github.com/Tonejs/audio); upright bass, drum kit, clarinet, flute, alto and tenor sax, trumpet, fiddle (violin) and jazz guitar from the Musyng Kite soundfont (CC-BY-SA 3.0; the horns and guitar were mixed to mono, levelled, and the horns' held notes lengthened), via [gleitz](https://github.com/gleitz/midi-js-soundfonts) and [paulrosen](https://github.com/paulrosen/midi-js-soundfonts) midi-js-soundfonts. The *Bye Bye Blackbird* melody was checked against the [Openbook](https://github.com/veltzer/openbook) lead sheet. The tuning page's violin strings are from the FatBoy soundfont and its ukulele is Musyng Kite's nylon guitar (both CC-BY-SA 3.0, via gleitz; put exactly at A = 440, the violin's vibrato taken out and its notes lengthened). Re-download with `scripts/fetch_samples.sh`.
 
 Chords in recordings: the trained numbers of BTC, from "A Bi-Directional Transformer for Musical Chord Recognition" (Jonggwon Park and others, ISMIR 2019), [jayg996/BTC-ISMIR19](https://github.com/jayg996/BTC-ISMIR19), MIT License, Copyright (c) 2019 Jonggwon Park ([license](docs/licenses/BTC-LICENSE.txt)). The code that runs them is ours.
 

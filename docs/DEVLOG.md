@@ -2,15 +2,32 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
-## v0.68.1 — Read in C is back on every horn (30 Dec 2026)
+## v0.69.1 — Read in C is back on every horn (31 Dec 2026)
 
 Jack: "Where is C read for the instruments?"
 
 - **Read C was cut off.** On a wide window, *Switch instrument* put the name and both buttons on one row, and *C* ran off the edge of the card. Now the name has its own row and *Read B♭* (or *E♭*) and *Read C* sit side by side under it, on clarinet, alto sax, tenor sax and trumpet, at every screen width.
 - **Upright iPad:** three players to a row instead of five, so the buttons fit there too.
 
-![Read C on every horn](screenshots/v681-pick.png)
-![The same on a phone](screenshots/v681-pick-phone.png)
+![Read C on every horn](screenshots/v691-pick.png)
+![The same on a phone](screenshots/v691-pick-phone.png)
+
+## v0.69 — Tune up (31 Dec 2026)
+
+Jack: "Is there a tuning mode? Where you can press a note to play? I need to tune my clarinet to F." And: "For guitar, bass, ukulele, violin and then also just any note for anything."
+
+- **Tune up** is a button on Home, beside *Or just play*. It opens on your own instrument.
+- **Guitar, bass, ukulele, violin:** tap a string and it plays until you tap again. Plucked strings are plucked over and over; the violin holds.
+- **Any note:** a keyboard in three octaves, and the note holds. On clarinet, sax and trumpet each key also has your own name for the note in red, and the fingering comes up. For F on a B♭ clarinet, you finger G.
+- **In tune:** the recordings were measured and set to A = 440. The violin's vibrato is taken out, so the note stays still.
+- You tune by ear. It doesn't listen to you.
+
+![Tune up, on Home](screenshots/v69-home.png)
+![F, and what a clarinet fingers](screenshots/v69-any-note.png)
+![Violin strings](screenshots/v69-violin.png)
+![Guitar, on a phone](screenshots/v69-guitar-phone.png)
+![Any note on alto sax, on a phone](screenshots/v69-alto-phone.png)
+![Bass, at night](screenshots/v69-bass-night.png)
 
 ## v0.68 — A password, a fiddle audit, and swing (25 Dec 2026)
 

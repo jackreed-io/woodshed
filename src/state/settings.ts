@@ -113,7 +113,7 @@ export interface Settings {
   /** Has the player picked their instrument yet (shows the welcome screen until then). */
   chosen: boolean;
   /** Which part of the app is open. */
-  tab: 'home' | 'play' | 'practice' | 'harmony' | 'jam' | 'listen';
+  tab: 'home' | 'play' | 'practice' | 'harmony' | 'jam' | 'listen' | 'tune';
   /** Jam Room: who is playing what, and how much help each gets. */
   jamPlayers: { part: string; help: Help; notes?: 'staff' | 'boxes'; show?: 'fits' | 'tune'; fingers?: boolean }[];
   /** Which set of starting choices `jamPlayers` was saved with. */
