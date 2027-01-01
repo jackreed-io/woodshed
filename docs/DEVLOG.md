@@ -2,6 +2,15 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.70.1 — Help is now Views (31 Dec 2026)
+
+Jack: "The menu that says 'help' where you can change displays of stuff should read like 'views' or something."
+
+- **Views** is the new name of the *Help* button on the reading screen. What's inside is the same: the melody, names and colors on the notes, fingerings, the moving line, and the size of the music.
+
+![The Views menu](screenshots/v701-views.png)
+![The same on a phone](screenshots/v701-views-phone.png)
+
 ## v0.70 — Solos to learn (31 Dec 2026)
 
 Jack: "Can you find some reasonable clarinet solos for me to learn, beginner, intermediate, but fun? I just want to try doing a solo on a jazzy song or a funky song."
