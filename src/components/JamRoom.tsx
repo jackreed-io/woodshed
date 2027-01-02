@@ -2,9 +2,10 @@ import { press } from '../look';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { FingerStrip, PanelNotes, panelNotes } from './FingerStrip';
 import { hasFingering } from './PartFingering';
-import { Help, HELPS, helpsFor, JamPart, partDef, partOf, PARTS, Sees, usualHelps } from '../instruments/parts';
+import { Help, HELPS, helpsFor, JamPart, partDef, partOf, PARTS, partTuneReach, Sees, usualHelps } from '../instruments/parts';
 import { Chart } from '../theory/chart';
 import { fitTones, gripChoices, gripFret, JamChord, jamChords, jobOf, nearestGrip, neckSpots, placeOnNeck } from '../theory/jam';
+import { fitLine } from '../theory/melody';
 import { mod12, pretty, keySignature } from '../theory/keys';
 import { Note } from 'tonal';
 import { drawFretRoad, FretEvent, FretNote, ShapeSlot } from './fretRoad';
@@ -59,25 +60,23 @@ function buildRoad(chart: Chart, part: JamPart, help: Help, show: 'fits' | 'tune
   if (show === 'tune' && chart.melody.length) {
     // the tune, in this player's key, moved by octaves into a comfortable range for the instrument
     const chordAt = (beat: number) => Math.max(0, chords.findIndex((c) => beat >= c.start - 1e-6 && beat < c.start + c.beats - 1e-6));
-    const written = chart.melody.map((n) => n.midi + part.transpose);
-    const mid = (part.low + part.high) / 2;
-    const avg = written.reduce((a, m) => a + m, 0) / written.length;
-    const shift = Math.round((mid - avg) / 12) * 12;
+    const { hard, comfort } = partTuneReach(part);
+    const melody = fitLine(chart.melody, hard, comfort);
     chords.forEach((c, i) => {
       if (part.kind === 'fret') frets.push({ key: `c${i}`, start: c.start, end: c.start + c.beats, symbol: c.symbol, rootPc: c.chord.rootPc, label: c.symbol, box: null, notes: [] });
       else keys.push({ key: `c${i}`, start: c.start, end: c.start + c.beats, plan: { symbol: c.symbol, chord: c.chord, voicing: { notes: [] }, bass: null } });
     });
-    chart.melody.forEach((n, k) => {
+    melody.forEach((n, k) => {
       const c = chords[chordAt(n.start)];
       if (!c) return;
-      const m = n.midi + part.transpose + shift;
+      const m = n.midi + part.transpose;
       const job = jobOf(c.chord, c.key, m);
       if (part.kind === 'fret') {
         const s = placeOnNeck(m - 12, strings, 0, 5, 12);
         frets.push({ key: `n${k}`, start: n.start, end: n.start + n.beats, symbol: c.symbol, rootPc: c.chord.rootPc, label: null, box: null, notes: [{ string: s.string, fret: s.fret, spec: job.spec, degree: job.degree, name: job.name, soft: false }] });
       } else keys.push({ key: `n${k}`, start: n.start, end: n.start + n.beats, label: null, plan: { symbol: c.symbol, chord: c.chord, voicing: { notes: [{ midi: m, spec: job.spec, degree: job.degree, name: job.name }] }, bass: null } });
     });
-    const ms = written.map((m) => m + shift);
+    const ms = melody.map((n) => n.midi + (part.kind === 'fret' ? 0 : part.transpose));
     return { chords, keys, frets, shapes, tuning, low: Math.min(part.low, Math.min(...ms) - 2), high: Math.max(part.high, Math.max(...ms) + 2) };
   }
   // a few notes: each one once, in the easy octave. Every chord tone or a scale: all over
@@ -330,8 +329,8 @@ export function JamRoom(p: Props) {
                   </small>
                 </span>
                 <span className="jr-now">
-                  <b style={{ color: cur ? chordColor(cur.chord.rootPc, 1, 72) : undefined }}>{cur ? cur.symbol : next ? next.symbol : '—'}</b>
-                  {next && cur && <small>then {next.symbol}</small>}
+                  <b style={{ color: cur ? chordColor(cur.chord.rootPc, 1, 72) : undefined }}>{cur ? pretty(cur.symbol) : next ? pretty(next.symbol) : '—'}</b>
+                  {next && cur && <small>then {pretty(next.symbol)}</small>}
                 </span>
               </header>
               {minus(i, r.part.name)}

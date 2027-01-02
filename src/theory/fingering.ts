@@ -5,8 +5,9 @@ import { mod12 } from './keys';
  * finger choices (1 = thumb … 5 = little finger). The costs encode the rules a
  * teacher would give: keep the hand in position, pass the thumb under after
  * 3 or 4, keep the thumb off black keys, start and finish on the outside fingers.
- * It reproduces the standard scale and arpeggio fingerings and gives sensible
- * fingering for any melody or drill pattern.
+ * It gives sensible fingering for any melody or drill pattern. Straight scales
+ * and triad arpeggios don't go through it: those have one fingering everybody
+ * teaches, and it is written out below (`bookFingering`).
  */
 
 export type Hand = 'R' | 'L';
@@ -62,11 +63,80 @@ function fivePosition(midis: number[], hand: Hand): number[] | null {
   return isBlack(lo) ? null : out;
 }
 
+/** One octave of fingers from the tonic up, then the finger on the very bottom and the very top note. */
+type Book = [octave: string, bottom: number, top: number];
+const C_RIGHT: Book = ['1231234', 1, 5];
+const C_LEFT: Book = ['1432132', 5, 1];
+const B_LEFT: Book = ['1321432', 4, 1];
+const FLAT_LEFT: Book = ['3214321', 3, 3];
+const F_RIGHT: Book = ['1234123', 1, 4];
+// by tonic, C first
+const SCALES: Record<Hand, Record<'major' | 'minor', Book[]>> = {
+  R: {
+    major: [C_RIGHT, ['2312341', 2, 2], C_RIGHT, ['3123412', 3, 3], C_RIGHT, F_RIGHT, ['2341231', 2, 2], C_RIGHT, ['3412312', 3, 3], C_RIGHT, ['4123123', 4, 4], C_RIGHT],
+    minor: [C_RIGHT, ['3412312', 3, 3], C_RIGHT, ['3123412', 3, 3], C_RIGHT, F_RIGHT, ['3412312', 3, 3], C_RIGHT, ['3412312', 3, 3], C_RIGHT, ['4123123', 4, 4], C_RIGHT],
+  },
+  L: {
+    major: [C_LEFT, FLAT_LEFT, C_LEFT, FLAT_LEFT, C_LEFT, C_LEFT, ['4321321', 4, 4], C_LEFT, FLAT_LEFT, C_LEFT, FLAT_LEFT, B_LEFT],
+    minor: [C_LEFT, FLAT_LEFT, C_LEFT, ['2143213', 2, 2], C_LEFT, C_LEFT, ['4321321', 4, 4], C_LEFT, FLAT_LEFT, C_LEFT, ['2132143', 2, 2], B_LEFT],
+  },
+};
+function triadBook(tonic: number, minor: boolean, hand: Hand): Book {
+  const white = !isBlack(tonic);
+  const third = isBlack(tonic + (minor ? 3 : 4));
+  // all white-key roots, and the two chords that are all black keys, keep the thumb on the root
+  if (white || (third && isBlack(tonic + 7))) return hand === 'R' ? ['123', 1, 5] : [!minor && third && white ? '132' : '142', 5, 1];
+  if (mod12(tonic) === 10) return hand === 'L' ? ['421', 4, 4] : minor ? ['231', 2, 2] : ['412', 4, 4];
+  return hand === 'R' ? ['412', 4, 4] : ['214', 2, 2];
+}
+
+/**
+ * The fingering in every scale book, for a line that runs straight up and/or
+ * down a seven-note scale or a triad between two tonics. Null for anything else,
+ * and for a scale whose notes would put the thumb on a black key that way.
+ */
+function bookFingering(midis: number[], hand: Hand): number[] | null {
+  const lo = Math.min(...midis);
+  const hi = Math.max(...midis);
+  if (hi === lo || (hi - lo) % 12) return null;
+  const steps = [...new Set(midis.map((m) => mod12(m - lo)))].sort((a, b) => a - b);
+  if (steps.length !== 7 && steps.join() !== '0,4,7' && steps.join() !== '0,3,7') return null;
+  const size = steps.length;
+  const rank = midis.map((m) => Math.floor((m - lo) / 12) * size + steps.indexOf(mod12(m - lo)));
+  const last = ((hi - lo) / 12) * size;
+  for (let i = 1; i < rank.length; i++) {
+    if (Math.abs(rank[i] - rank[i - 1]) !== 1) return null;
+    if (i > 1 && rank[i] === rank[i - 2] && rank[i - 1] !== 0 && rank[i - 1] !== last) return null; // turns only at the ends
+  }
+  const minor = !steps.includes(4);
+  const [octave, bottom, top] = size === 3 ? triadBook(lo, minor, hand) : SCALES[hand][minor ? 'minor' : 'major'][mod12(lo)];
+  const out = rank.map((r) => (r === 0 ? bottom : r === last ? top : Number(octave[r % size])));
+  if (size === 7 && out.some((f, i) => f === 1 && isBlack(midis[i]))) return null;
+  return out;
+}
+
+/** A drill that goes through several keys, cut where each new scale starts (up an octave or more and back to the same note). Null for any other line. */
+function scalesInARow(midis: number[]): number[][] | null {
+  const out: number[][] = [];
+  for (let i = 0; i < midis.length; ) {
+    let j = i + 1;
+    while (j < midis.length && midis[j] > midis[j - 1]) j++;
+    if (midis[j - 1] - midis[i] < 12 || (midis[j - 1] - midis[i]) % 12) return null;
+    while (j < midis.length && midis[j] < midis[j - 1] && midis[j - 1] > midis[i]) j++;
+    if (midis[j - 1] !== midis[i]) return null;
+    out.push(midis.slice(i, j));
+    i = j;
+  }
+  return out.length > 1 ? out : null;
+}
+
 export function pianoFingering(midis: number[], hand: Hand): number[] {
   const n = midis.length;
   if (n === 0) return [];
-  const still = fivePosition(midis, hand);
-  if (still) return still;
+  const row = scalesInARow(midis);
+  if (row) return row.flatMap((one) => pianoFingering(one, hand));
+  const book = bookFingering(midis, hand) ?? fivePosition(midis, hand);
+  if (book) return book;
   const hi = Math.max(...midis);
   const lo = Math.min(...midis);
 

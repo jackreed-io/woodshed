@@ -2,6 +2,26 @@
 
 What changed in each update, newest first, with pictures. Updated with every release.
 
+## v0.71 — Every fingering checked (2 Jan 2027)
+
+Jack: "Can you double check all of the fingerings for all of the instruments and just make sure that all of the diagrams are accurate for all the instruments and all of the keys and for all the songs?"
+
+Every note of every instrument was compared with a published chart, then every song with a tune was run through all 12 keys on every instrument. Clarinet and trumpet were right already. These were wrong or not the usual way, and are fixed:
+
+- **Flute, high D** showed the fingering for A. It now lifts the first finger, as it should.
+- **Flute B♭** is now first finger of each hand, the one the charts give first. The thumb B♭ is there as the second choice.
+- **Sax B♭** is now the side key, the one the charts give first, with the bis key as the second choice. **Low B♭, B and C♯** now show the low C key as well.
+- **Fiddle flats:** E♭ and A♭ (and B♭ on the E string) are a low 4th finger when the music spells them as flats, and a high 3rd when it says D♯ or G♯.
+- **Piano scales and arpeggios:** straight scales and major and minor arpeggios now have the finger numbers from the scale books, in every key and both hands. Before, several were odd, such as two-octave C major and most of the flat keys.
+- **Which key is down:** sax side, palm and little-finger keys, and the flute's two lowest keys, are drawn as a group, so you can tell which one to press without reading the words.
+- **With friends:** the flute, sax and trumpet fingerings were nearly white on the paper look, so you could hardly see them. They are now in ink. On guitar and bass, the tune often jumped octaves in the middle of a phrase; now it stays whole.
+- **It stays right:** the charts are written into the tests, so a wrong fingering can't come back unnoticed.
+
+![Some of the corrected fingerings](screenshots/v71-fixed.png)
+![With friends: fingerings you can see, and the tune whole on bass](screenshots/v71-friends.png)
+![The same on a phone](screenshots/v71-friends-phone.png)
+![B♭ major on piano, fingered as the scale books have it](screenshots/v71-piano.png)
+
 ## v0.70.1 — Help is now Views (31 Dec 2026)
 
 Jack: "The menu that says 'help' where you can change displays of stuff should read like 'views' or something."

@@ -83,7 +83,7 @@ export function NoteStrip({ notes, clef, rangeLow, rangeHigh, fingerings, inst, 
           />
           <div className="cards" style={{ paddingLeft: CLEF_W }}>
             {row.map((n) => {
-              const options = fingerings ? windFingerings(inst, n.midi + fingerShift) : [];
+              const options = fingerings ? windFingerings(inst, n.midi + fingerShift, n.tone.name) : [];
               const index = (alt[n.midi] ?? 0) % Math.max(1, options.length);
               const fingering = options[index];
               const words = fingering ? windWords(fingering) : [];

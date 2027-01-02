@@ -89,8 +89,8 @@ describe('flute fingerings', () => {
   it('F♯ uses the right hand ring finger, not the middle', () => {
     expect(holes(66)).toBe('111001');
   });
-  it('B♭ uses the thumb lever, C lets the thumb go, C♯ is (nearly) all open', () => {
-    expect(fluteFingering(70)!.thumb).toBe('bb');
+  it('B♭ is first finger of each hand, C lets the thumb go, C♯ is (nearly) all open', () => {
+    expect([fluteFingering(70)!.thumb, holes(70)]).toEqual(['b', '100100']);
     expect(fluteFingering(72)!.thumb).toBeNull();
     expect(holes(73)).toBe('000000');
   });

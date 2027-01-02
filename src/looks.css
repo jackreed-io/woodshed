@@ -490,7 +490,7 @@
 :root[data-look='torn']:not([data-mode='night']) .ls-beat.has.at { background: hsl(var(--h) 82% 64%); outline: 3px solid #14162a; outline-offset: -3px; }
 /* fiddle: header icon in ink, finger panel readable on paper */
 :root[data-look='torn'][data-inst='fiddle'] .inst-switch > .pic { filter: brightness(0) opacity(0.85); }
-:root[data-mode='paper'][data-look='torn'] :is(.jr-f small, .pf-sax small, .pf-trumpet small, .pf-violin small, .pf-violin .pf-string, .pf-none) { color: #4a4335; }
+:root[data-mode='paper'][data-look='torn'] .jr-f small { color: #4a4335; }
 @media (min-width: 701px) { .listen .jr-fingers { width: 132px; } }
 .listen .night-exit { margin-left: auto; }
 /* songs by melody and difficulty */

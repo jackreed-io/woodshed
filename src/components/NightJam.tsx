@@ -1251,7 +1251,7 @@ export function NightJam(p: Props) {
                     );
                   }
                   const t = midi !== null ? toneOf(midi) : null;
-                  const all = midi !== null ? windFingerings(def.id, midi + shift) : [];
+                  const all = midi !== null ? windFingerings(def.id, midi + shift, t?.name) : [];
                   const pick = size === 'big' && alt.midi === midi ? alt.i % Math.max(1, all.length) : 0;
                   const f = all[pick] ?? null;
                   return (
@@ -1277,7 +1277,7 @@ export function NightJam(p: Props) {
             ) : (
               <div className="jam-grid">
                 {chordNotes.slice(0, 9).map(([midi, t]) => {
-                  const f = windFingerings(def.id, midi + shift)[0];
+                  const f = windFingerings(def.id, midi + shift, t.name)[0];
                   return (
                     <div key={midi} className="jam-finger tiny">
                       <div className="jf-name">
