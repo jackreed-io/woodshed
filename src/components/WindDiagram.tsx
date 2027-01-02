@@ -56,7 +56,7 @@ export function WindDiagram({ fingering: f, width = 54, x, y }: Props) {
     const at = strings.indexOf(f.string);
     const X = (i: number) => 14 + i * 10.4; // room for a finger on the outside strings
     const Y = (half: number) => 34 + half * 15.5;
-    const half = f.finger === 0 ? 0 : { 1: 2, 2: 4, 3: 5, 4: 7 }[f.finger as 1 | 2 | 3 | 4] + (f.finger === 1 && f.place === 'low' ? -1 : f.finger === 2 && f.place === 'low' ? -1 : f.finger === 3 && f.place === 'high' ? 1 : 0);
+    const half = f.finger === 0 ? 0 : { 1: 2, 2: 4, 3: 5, 4: 7 }[f.finger as 1 | 2 | 3 | 4] + (f.finger === 1 && f.place === 'low' ? -1 : f.finger === 2 && f.place === 'low' ? -1 : f.finger === 3 && f.place === 'high' ? 1 : f.finger === 4 && f.place === 'low' ? -1 : 0);
     return (
       <svg {...box} aria-label={windWords(f).join(', ')}>
         {[2, 4, 5].map((h) => (
@@ -93,17 +93,21 @@ export function WindDiagram({ fingering: f, width = 54, x, y }: Props) {
         <Holes holes={f.holes} />
         {f.gs && key(true, CX + 13, 73, 5, 2.6)}
         {key(f.eb, CX + 13, 131, 3.4, 5.4)}
-        {f.foot && key(true, CX + 2, 143, 6.5, 3.4)}
+        {/* the two foot keys past it, C♯ then C, drawn together so it's plain which one is down */}
+        {f.foot && key(f.foot.startsWith('C♯'), CX + 2, 143, 6.5, 3.2)}
+        {f.foot && key(f.foot === 'low C', CX + 2, 151.5, 6.5, 3.2)}
       </svg>
     );
   const has = (w: string) => f.extra.some((e) => e.startsWith(w));
   const low = f.extra.find((e) => /^LH pinky (B♭|B|C♯)$/.test(e));
+  // keys that come in a group are drawn as a group whenever one is down, so it's plain which one
+  const any = (...ws: string[]) => ws.some(has);
   return (
     <svg {...box} aria-label="sax fingering">
       <ellipse cx="9.5" cy="36" rx="4.6" ry="7.4" fill={f.octave ? INK : 'none'} stroke={INK} strokeWidth={1.5} />
-      {['palm D', 'palm E♭', 'palm F'].map((w, i) => has(w) && <g key={w}>{key(true, CX + 11, 12 + i * 8.5, 5, 2.8)}</g>)}
+      {any('palm') && ['palm D', 'palm E♭', 'palm F'].map((w, i) => <g key={w}>{key(has(w), CX + 13, 8 + i * 8.5, 5, 2.8)}</g>)}
       <Holes holes={f.holes} />
-      {has('bis') && <circle cx={CX} cy={44} r={2.6} fill={INK} />}
+      {has('bis') && <circle cx={CX + 9.5} cy={44} r={3.2} fill={INK} />}
       {has('LH pinky G♯') && key(true, CX + 13, 73, 5, 2.6)}
       {low && (
         <g>
@@ -113,9 +117,9 @@ export function WindDiagram({ fingering: f, width = 54, x, y }: Props) {
           </text>
         </g>
       )}
-      {has('side E') && key(true, CX - 13, 92, 2.6, 5)}
-      {has('RH pinky E♭') && key(true, CX + 2, 138, 6.5, 3.2)}
-      {has('RH pinky C') && key(true, CX + 2, 146, 6.5, 3.2)}
+      {any('side') && ['side E', 'side C', 'side B♭'].map((w, i) => <g key={w}>{key(has(w), CX - 14, 88 + i * 11.5, 2.6, 4.8)}</g>)}
+      {any('RH pinky') && key(has('RH pinky E♭'), CX + 2, 138, 6.5, 3.2)}
+      {any('RH pinky') && key(has('RH pinky C'), CX + 2, 146.5, 6.5, 3.2)}
     </svg>
   );
 }

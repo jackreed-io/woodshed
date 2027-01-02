@@ -1,8 +1,8 @@
 /**
- * Beginner fingerings for the Jam Room's other single-line instruments, in the
- * pitch each player reads (written pitch). The standard first fingering only:
- * enough to find a note while jamming, not a full alternate-fingering chart.
- * Clarinet fingerings are in clarinetFingerings.ts; flute is not here yet.
+ * Fingerings for every single-line instrument but the clarinet (which has
+ * clarinetFingerings.ts), in the pitch each player reads (written pitch). The
+ * usual fingering first, and a second one only where players really use both.
+ * Checked note by note against published charts in tests/fingering-charts.test.ts.
  */
 
 /** B♭ trumpet valves for a written note: [] = open, e.g. [1, 3]. Written F♯3 (54) to C6 (84). */
@@ -42,18 +42,26 @@ const SAX_MIDDLE: SaxFingering[] = [
   sx('123'), // G
   sx('123', ['LH pinky G♯']), // G♯
   sx('12'), // A
-  sx('1', ['bis key']), // B♭
+  sx('12', ['side B♭']), // B♭ (the other way is SAX_BIS)
   sx('1'), // B
   sx('2'), // C
   sx(''), // C♯ (all open)
 ];
 
+/** The other everyday B♭: first finger over two keys at once. Easier when there is no B♮ nearby. */
+const SAX_BIS = sx('1', ['bis key']);
+
+/** The second way to finger a sax note, where there is a common one. */
+export function saxOther(written: number): SaxFingering | null {
+  return written === 70 ? SAX_BIS : written === 82 ? { ...SAX_BIS, octave: true } : null;
+}
+
 /** Saxophone (alto, tenor, soprano, bari all finger alike) for a written note, B♭3 (58) to F6 (89). */
 export function saxFingering(written: number): SaxFingering | null {
-  if (written === 58) return sx('123456', ['LH pinky B♭']);
-  if (written === 59) return sx('123456', ['LH pinky B']);
+  if (written === 58) return sx('123456', ['LH pinky B♭', 'RH pinky C']);
+  if (written === 59) return sx('123456', ['LH pinky B', 'RH pinky C']);
   if (written === 60) return sx('123456', ['RH pinky C']);
-  if (written === 61) return sx('123456', ['LH pinky C♯']);
+  if (written === 61) return sx('123456', ['LH pinky C♯', 'RH pinky C']);
   if (written >= 62 && written <= 73) return SAX_MIDDLE[written - 62];
   if (written >= 74 && written <= 85) return { ...SAX_MIDDLE[written - 74], octave: true };
   if (written === 86) return sx('', ['palm D'], true);
@@ -97,6 +105,12 @@ export function violinSpot(midi: number): ViolinSpot | null {
   return { string, ...VIOLIN_FINGER[midi - open] };
 }
 
+/** The same spot as a flat: A♭ on the D string, E♭ on the A string, B♭ on the E string are a low 4th finger, where G♯, D♯ and A♯ are a high 3rd. */
+export function violinLowFourth(midi: number): ViolinSpot | null {
+  const s = violinSpot(midi);
+  return s?.finger === 3 && s.place === 'high' ? { string: s.string, finger: 4, place: 'low' } : null;
+}
+
 export interface FluteFingering {
   /** Left thumb on the B key (the usual thumb key); 'bb' = the B♭ thumb lever instead. */
   thumb: 'b' | 'bb' | null;
@@ -135,7 +149,7 @@ const FLUTE: Record<number, FluteFingering> = {
   67: fl('T 123|---'),
   68: fl('T 123|---', { gs: true }),
   69: fl('T 12-|---'),
-  70: fl('B 1--|---'),
+  70: fl('T 1--|1--'), // the other way is FLUTE_THUMB
   71: fl('T 1--|---'),
   72: fl('- 1--|---'),
   73: fl('- ---|---'),
@@ -143,7 +157,7 @@ const FLUTE: Record<number, FluteFingering> = {
   74: fl('T -23|123', { eb: false }),
   75: fl('T -23|123'),
   // third octave
-  86: fl('T 12-|---'),
+  86: fl('T -23|---'),
   87: fl('T 123|123', { gs: true }),
   88: fl('T 12-|12-'),
   89: fl('T 1-3|1--'),
@@ -151,6 +165,9 @@ const FLUTE: Record<number, FluteFingering> = {
   91: fl('- 123|---'),
 };
 for (let m = 76; m <= 85; m++) FLUTE[m] = FLUTE[m - 12];
+
+/** The other everyday B♭: the thumb lever. Stays down in flat keys, but not for passages with a B♮. */
+export const fluteOther = (midi: number): FluteFingering | null => (midi === 70 || midi === 82 ? fl('B 1--|---') : null);
 
 export function fluteFingering(midi: number): FluteFingering | null {
   return FLUTE[midi] ?? null;

@@ -4,7 +4,8 @@ import { parseChord } from '../theory/chords';
 import { fitTones, jobOf } from '../theory/jam';
 import { keySignature, Key, transposeKey } from '../theory/keys';
 import { beatAt, chordFor, keyOf, ListenAnalysis, octaveInto, quantizeLine, spanAt } from '../theory/listen';
-import { JamPart } from '../instruments/parts';
+import { JamPart, partTuneReach } from '../instruments/parts';
+import { placeLine } from '../theory/melody';
 import { HighwayEvent } from './highway';
 import { drawSideRoad } from './sideRoad';
 import { FingerStrip, PanelNotes, panelNotes } from './FingerStrip';
@@ -59,11 +60,13 @@ export function ListenPlayAlong({ analysis: a, time, part, source, notation }: P
         part.low,
         part.high,
       );
+      // never a note the instrument hasn't got
+      const hard = partTuneReach(part).hard.map((x) => x + t) as [number, number];
       grid.forEach((n, k) => {
         const b = n.start - fd;
         const c = chordAt(b);
         if (!c?.chord) return;
-        const m = n.midi + t + shift;
+        const [m] = placeLine([n], t + shift, hard).map((x) => x.midi);
         const job = jobOf(c.chord, c.key, m);
         events.push({ key: `n${k}`, start: b, end: b + n.beats, label: null, plan: { symbol: c.symbol, chord: c.chord, voicing: { notes: [{ midi: m, spec: job.spec, degree: job.degree, name: job.name }] }, bass: null } });
         low = Math.min(low, m - 2);

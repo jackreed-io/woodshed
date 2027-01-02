@@ -315,7 +315,7 @@ function ReadingLaneImpl({ chart, line, def, clef: clefOverride, getBeat, onNote
           for (let s = -2; s >= note.step; s -= 2) ledgers.push(s);
           for (let s = 10; s <= note.step; s += 2) ledgers.push(s);
           const mine = Math.min(fingerW, fw(px, music.room[q.note]));
-          const f = q.first && showFingers && x - lastFinger >= mine + 1 ? windFingerings(def.id, note.written + (def.fingerShift ?? 0))[0] : undefined;
+          const f = q.first && showFingers && x - lastFinger >= mine + 1 ? windFingerings(def.id, note.written + (def.fingerShift ?? 0), note.name)[0] : undefined;
           if (f) lastFinger = x;
           const flag = !beam && FLAGS[q.p.dur];
           const tieTo = x + DUR_BEATS[q.p.dur] * px * (q.p.triplet ? 2 / 3 : 1) - HEAD - 1;

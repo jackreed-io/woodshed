@@ -1,4 +1,5 @@
-import { InstrumentDef, INSTRUMENTS } from './defs';
+import { InstrumentDef, instrumentDef, INSTRUMENTS } from './defs';
+import { soundingReach } from './ranges';
 
 /**
  * The instruments a player can pick in the Jam Room. Lighter than an
@@ -43,6 +44,17 @@ export const partOf = (id: string): JamPart => PARTS.find((p) => p.id === id) ??
 export function partDef(p: JamPart): InstrumentDef {
   const base = p.kind === 'fret' ? (p.id === 'bass' ? INSTRUMENTS.bass : INSTRUMENTS.guitar) : INSTRUMENTS.piano;
   return { ...base, name: p.name, short: p.name, transpose: p.transpose, transposingLabel: p.reads, fingerShift: undefined };
+}
+
+/** Where a tune can go for a part, in sounding notes: the notes it has, and where it sits well (on a neck, open position, which is what the panel shows). */
+export function partTuneReach(p: JamPart): { hard: [number, number]; comfort: [number, number] } {
+  if (p.strings) {
+    const [low, top] = [p.strings[0], p.strings[p.strings.length - 1]];
+    return { hard: [low, top + 12], comfort: [low, top + 5] };
+  }
+  if (p.id === 'keys') return soundingReach(INSTRUMENTS.piano);
+  if (p.id === 'violin') return soundingReach(INSTRUMENTS.fiddle);
+  return p.id === 'clarinet-c' ? soundingReach(instrumentDef('clarinet', 'c')) : soundingReach(INSTRUMENTS[p.id as 'clarinet']);
 }
 
 /** How much each player is shown: just the root, the chord tones, or the whole scale that fits. `shapes` is guitar only. */

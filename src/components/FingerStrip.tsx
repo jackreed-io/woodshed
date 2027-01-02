@@ -53,7 +53,7 @@ export function FingerStrip({ part, notes, tune }: { part: JamPart; notes?: Pane
             {n ? (
               <>
                 <b>{n.name}</b>
-                <PartFingering part={part} midi={n.midi} width={size === 'big' ? 50 : 36} />
+                <PartFingering part={part} midi={n.midi} name={n.name} width={size === 'big' ? 50 : 36} />
               </>
             ) : (
               <b>–</b>
@@ -63,12 +63,12 @@ export function FingerStrip({ part, notes, tune }: { part: JamPart; notes?: Pane
       </aside>
     );
   return (
-    <aside className={`jr-fingers jr-fingers-fit${part.id === 'trumpet' ? ' jr-fit-rows' : ''}`}>
+    <aside className="jr-fingers jr-fingers-fit">
       <span className="jr-f-label">Fits now</span>
       {notes.fit.map((n) => (
         <div key={n.midi} className="jr-f small">
           <b>{n.name}</b>
-          <PartFingering part={part} midi={n.midi} width={32} />
+          <PartFingering part={part} midi={n.midi} name={n.name} width={32} />
         </div>
       ))}
     </aside>

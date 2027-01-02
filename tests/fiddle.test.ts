@@ -15,7 +15,7 @@ describe('fiddle tunes', () => {
       expect(warnings).toEqual([]);
       expect([16, 17]).toContain(chart.bars.length);
       expect(chart.melody.at(-1)!.start + chart.melody.at(-1)!.beats).toBeLessThanOrEqual(totalBeats(chart));
-      for (const n of chart.melody) expect(windFingerings('fiddle', n.midi), String(n.midi)).toHaveLength(1);
+      for (const n of chart.melody) expect(windFingerings('fiddle', n.midi), String(n.midi)).not.toHaveLength(0);
       // (Angelina Baker hangs on the 5th, which is what makes it go round)
       expect(mod12(chart.melody.at(-1)!.midi)).toBe(mod12(pcOf(chart.key.tonic) + (t.id === 'angelina-baker' ? 7 : 0)));
     });
